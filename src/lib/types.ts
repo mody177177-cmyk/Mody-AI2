@@ -1,0 +1,44 @@
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: number;
+  liked?: boolean;
+  disliked?: boolean;
+}
+
+export interface ChatThread {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type ThemeMode = 'dark' | 'light';
+
+export type Language = 'en' | 'de';
+
+export interface UserSettings {
+  language: Language;
+  theme: ThemeMode;
+  tokensRemaining: number;
+  unlimitedTokens: boolean;
+  username: string;
+  fontSize: 'small' | 'medium' | 'large';
+  sendWithEnter: boolean;
+  showTimestamps: boolean;
+  showTokenCount: boolean;
+}
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  language: 'en',
+  theme: 'dark',
+  tokensRemaining: 100,
+  unlimitedTokens: false,
+  username: '',
+  fontSize: 'medium',
+  sendWithEnter: true,
+  showTimestamps: true,
+  showTokenCount: true,
+};
