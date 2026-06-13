@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     for (let i = 0; i < MODELS.length; i++) {
       try {
-        const response = await callAIMLAPI(apiKey, MODELS[i], cleanMessages);
+        const response = await callGroqAPI(apiKey, MODELS[i], cleanMessages);
         if (response.status === 429) { await sleep(1500); continue; }
         if (!response.ok || !response.body) continue;
         return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
