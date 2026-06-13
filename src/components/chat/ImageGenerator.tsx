@@ -80,21 +80,32 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
 
     try {
       const fullPrompt = `${prompt.trim()}, ${selectedStyle.value}`;
-      const encodedPrompt = encodeURIComponent(fullPrompt);
       const seed = Math.floor(Math.random() * 999999);
-      // Use the Pollinations URL directly — no pre-fetch needed
-      const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${selectedRatio.width}&height=${selectedRatio.height}&seed=${seed}&nologo=true`;
+
+      const params = new URLSearchParams({
+        prompt: fullPrompt,
+        width: String(selectedRatio.width),
+        height: String(selectedRatio.height),
+        seed: String(seed),
+      });
+
+      const res = await fetch(`/api/generate-image?${params.toString()}`);
+
+      if (!res.ok) throw new Error('Generation failed');
+
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
 
       const newImage: GeneratedImage = {
         id: `${Date.now()}-${seed}`,
-        url,
+        url: blobUrl,
         prompt: prompt.trim(),
         timestamp: Date.now(),
       };
 
       setImages(prev => [newImage, ...prev]);
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError('Image generation failed. Please try again.');
     } finally {
       setIsGenerating(false);
     }
@@ -225,7 +236,7 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
             {isGenerating ? (
               <>
                 <RefreshCw size={16} className="animate-spin" />
-                Generating... (this may take ~10 seconds)
+                Generating image... (~20-40 seconds, please wait)
               </>
             ) : (
               <>
