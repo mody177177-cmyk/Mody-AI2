@@ -10,6 +10,7 @@ import WelcomeScreen from './WelcomeScreen';
 import TypingIndicator from './TypingIndicator';
 import EvilChatView from './EvilChatView';
 import ComingSoon from './ComingSoon';
+import ImageGenerator from './ImageGenerator';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
 import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
@@ -254,8 +255,26 @@ export default function ChatView() {
     </button>
   );
 
-  // Coming Soon
-  if (activeMode === 'image' || activeMode === 'video' || activeMode === 'code' || activeMode === 'more') {
+  // Image Generator
+  if (activeMode === 'image') {
+    return (
+      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
+        <Sidebar {...sidebarProps} />
+        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+          <header className={`flex items-center h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+            {headerBtn}
+          </header>
+          <div className="flex-1 overflow-hidden">
+            <ImageGenerator language={lang} />
+          </div>
+        </div>
+        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
+      </div>
+    );
+  }
+
+  // Coming Soon (video, code, more)
+  if (activeMode === 'video' || activeMode === 'code' || activeMode === 'more') {
     return (
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
