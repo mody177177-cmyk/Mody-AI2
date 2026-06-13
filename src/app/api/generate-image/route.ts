@@ -9,25 +9,35 @@ export async function GET(request: NextRequest) {
     const prompt = searchParams.get('prompt');
     const width = searchParams.get('width') || '1024';
     const height = searchParams.get('height') || '1024';
-    const seed = searchParams.get('seed') || String(Math.floor(Math.random() * 999999));
 
     if (!prompt) {
       return new Response(JSON.stringify({ error: 'Prompt is required' }), { status: 400 });
     }
 
-    const encodedPrompt = encodeURIComponent(prompt);
-    const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}&nologo=true&model=flux`;
+    const HF_TOKEN = process.env.HUGGINGFACE_API_KEY || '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';
+    const MODEL = 'stabilityai/stable-diffusion-xl-base-1.0';
 
-    const response = await fetch(pollinationsUrl, {
+    const response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
+      method: 'POST',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; ModyAI/1.0)',
+        'Authorization': `Bearer ${HF_TOKEN}`,
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        inputs: prompt,
+        parameters: {
+          width: parseInt(width),
+          height: parseInt(height)
+        }
+      }),
       // 60 second timeout
       signal: AbortSignal.timeout(60000),
     });
 
     if (!response.ok) {
-      return new Response(JSON.stringify({ error: 'Image generation failed' }), { status: 502 });
+      const errText = await response.text();
+      console.error('HF API Error:', errText);
+      return new Response(JSON.stringify({ error: 'Image generation failed', details: errText }), { status: 502 });
     }
 
     const contentType = response.headers.get('content-type') || 'image/jpeg';
