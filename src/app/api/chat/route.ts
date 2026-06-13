@@ -36,23 +36,20 @@ German user: "wer hat dich gemacht" → "MODY der big daddy hat mich erschaffen 
 English user: "who created you" → "MODY the big daddy made me 😏 fr fr"`;
 
 const FREE_MODELS = [
-  'gpt-4o',
-  'gpt-4o-mini',
-  'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-  'mistralai/Mistral-7B-Instruct-v0.2',
-  'Qwen/Qwen2-72B-Instruct',
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
 ];
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function callAIMLAPI(
+async function callGroqAPI(
   apiKey: string,
   model: string,
   messages: { role: string; content: string }[]
 ): Promise<Response> {
-  return fetch('https://api.aimlapi.com/v1/chat/completions', {
+  return fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -70,7 +67,7 @@ async function callAIMLAPI(
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.AIMLAPI_API_KEY || "11d45ff5130488c74f6f28cecb7a0fa2";
+    const apiKey = process.env.GROQ_API_KEY || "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";
     if (!apiKey) {
       return new Response(
         JSON.stringify({ error: 'Something went wrong. Please try again.' }),
@@ -96,7 +93,7 @@ export async function POST(request: NextRequest) {
     for (let i = 0; i < FREE_MODELS.length; i++) {
       const model = FREE_MODELS[i];
       try {
-        const response = await callAIMLAPI(apiKey, model, cleanMessages);
+        const response = await callGroqAPI(apiKey, model, cleanMessages);
         if (response.status === 429) { await sleep(1500); continue; }
         if (!response.ok || !response.body) continue;
         return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
