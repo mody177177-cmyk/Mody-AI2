@@ -15,9 +15,9 @@ export async function GET(request: NextRequest) {
     }
 
     const HF_TOKEN = process.env.HUGGINGFACE_API_KEY || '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';
-    const MODEL = 'stabilityai/stable-diffusion-xl-base-1.0';
+    const MODEL = 'black-forest-labs/FLUX.1-schnell';
 
-    const response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
+    let response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${HF_TOKEN}`,
@@ -25,18 +25,40 @@ export async function GET(request: NextRequest) {
       },
       body: JSON.stringify({
         inputs: prompt,
-        parameters: {
-          width: parseInt(width),
-          height: parseInt(height)
-        }
       }),
-      // 60 second timeout
       signal: AbortSignal.timeout(60000),
     });
 
+    // Handle "Model is loading" 503 error (retry once after wait)
+    if (response.status === 503) {
+      const errText = await response.text();
+      try {
+        const errJson = JSON.parse(errText);
+        if (errJson.estimated_time) {
+          console.log(`Model loading, waiting ${errJson.estimated_time}s...`);
+          // Wait up to 10 seconds max to not timeout Vercel free tier
+          const waitTime = Math.min(errJson.estimated_time * 1000, 10000);
+          await new Promise(r => setTimeout(r, waitTime));
+          
+          // Retry once
+          response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${HF_TOKEN}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ inputs: prompt }),
+            signal: AbortSignal.timeout(45000),
+          });
+        }
+      } catch (e) {
+        // Ignore json parse error
+      }
+    }
+
     if (!response.ok) {
       const errText = await response.text();
-      console.error('HF API Error:', errText);
+      console.error('HF API Error:', response.status, errText);
       return new Response(JSON.stringify({ error: 'Image generation failed', details: errText }), { status: 502 });
     }
 
