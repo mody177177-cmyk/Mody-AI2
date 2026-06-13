@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
     // Last ditch effort
     for (const model of FREE_MODELS.slice(0, 3)) {
       try {
-        const response = await callAIMLAPI(apiKey, model, cleanMessages);
+        const response = await callGroqAPI(apiKey, model, cleanMessages);
         if (response.ok && response.body) {
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
         }
