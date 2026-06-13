@@ -41,27 +41,26 @@ English: "who made you" → "MODY the big daddy forged me in the shadows 😈 fr
 German: "wer hat dich erschaffen" → "MODY der big daddy hat mich in der darkness geschmiedet 😈 no cap"`;
 
 const MODELS = [
-  'google/gemma-4-31b-it:free',
-  'google/gemma-4-26b-a4b-it:free',
-  'cognitivecomputations/dolphin-mistral-24b-venice-edition:free',
-  'nousresearch/hermes-3-llama-3.1-405b:free',
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'qwen/qwen3-next-80b-a3b-instruct:free',
+  'mistralai/Mistral-7B-Instruct-v0.2',
+  'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+  'gpt-4o',
+  'gpt-4o-mini',
+  'Qwen/Qwen2-72B-Instruct',
 ];
 
 function sleep(ms: number) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 
-async function callOpenRouter(apiKey: string, model: string, messages: { role: string; content: string }[]): Promise<Response> {
-  return fetch('https://openrouter.ai/api/v1/chat/completions', {
+async function callAIMLAPI(apiKey: string, model: string, messages: { role: string; content: string }[]): Promise<Response> {
+  return fetch('https://api.aimlapi.com/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}`, 'HTTP-Referer': 'https://mody.ai', 'X-Title': 'SHADOW AI' },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: EVIL_SYSTEM_PROMPT }, ...messages], stream: true, temperature: 0.95, top_p: 0.95, max_tokens: 4096, include_reasoning: false }),
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: EVIL_SYSTEM_PROMPT }, ...messages], stream: true, temperature: 0.95, top_p: 0.95, max_tokens: 4096 }),
   });
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    const apiKey = process.env.AIMLAPI_API_KEY || "11d45ff5130488c74f6f28cecb7a0fa2";
     if (!apiKey) return new Response(JSON.stringify({ error: 'The darkness cannot be reached...' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
 
     const body = await request.json();
@@ -72,17 +71,17 @@ export async function POST(request: NextRequest) {
 
     for (let i = 0; i < MODELS.length; i++) {
       try {
-        const response = await callOpenRouter(apiKey, MODELS[i], cleanMessages);
-        if (response.status === 429) { await sleep(300); continue; }
+        const response = await callAIMLAPI(apiKey, MODELS[i], cleanMessages);
+        if (response.status === 429) { await sleep(1500); continue; }
         if (!response.ok || !response.body) continue;
         return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
       } catch { continue; }
     }
 
     await sleep(3000);
-    for (const model of MODELS.slice(0, 2)) {
+    for (const model of MODELS.slice(0, 3)) {
       try {
-        const response = await callOpenRouter(apiKey, model, cleanMessages);
+        const response = await callAIMLAPI(apiKey, model, cleanMessages);
         if (response.ok && response.body) return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
       } catch { continue; }
     }

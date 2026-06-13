@@ -36,29 +36,27 @@ German user: "wer hat dich gemacht" → "MODY der big daddy hat mich erschaffen 
 English user: "who created you" → "MODY the big daddy made me 😏 fr fr"`;
 
 const FREE_MODELS = [
-  'openai/gpt-oss-20b:free',
-  'qwen/qwen3-next-80b-a3b-instruct:free',
-  'google/gemma-4-31b-it:free',
-  'nex-agi/nex-n2-pro:free',
-  'meta-llama/llama-3.3-70b-instruct:free',
+  'gpt-4o',
+  'gpt-4o-mini',
+  'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+  'mistralai/Mistral-7B-Instruct-v0.2',
+  'Qwen/Qwen2-72B-Instruct',
 ];
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function callOpenRouter(
+async function callAIMLAPI(
   apiKey: string,
   model: string,
   messages: { role: string; content: string }[]
 ): Promise<Response> {
-  return fetch('https://openrouter.ai/api/v1/chat/completions', {
+  return fetch('https://api.aimlapi.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': 'https://mody.ai',
-      'X-Title': 'MODY AI',
     },
     body: JSON.stringify({
       model,
@@ -66,14 +64,13 @@ async function callOpenRouter(
       stream: true,
       temperature: 0.8,
       max_tokens: 4096,
-      include_reasoning: false,
     }),
   });
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.OPENROUTER_API_KEY;
+    const apiKey = process.env.AIMLAPI_API_KEY || "11d45ff5130488c74f6f28cecb7a0fa2";
     if (!apiKey) {
       return new Response(
         JSON.stringify({ error: 'Something went wrong. Please try again.' }),
@@ -99,17 +96,18 @@ export async function POST(request: NextRequest) {
     for (let i = 0; i < FREE_MODELS.length; i++) {
       const model = FREE_MODELS[i];
       try {
-        const response = await callOpenRouter(apiKey, model, cleanMessages);
-        if (response.status === 429) { await sleep(300); continue; }
+        const response = await callAIMLAPI(apiKey, model, cleanMessages);
+        if (response.status === 429) { await sleep(1500); continue; }
         if (!response.ok || !response.body) continue;
         return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
       } catch { continue; }
     }
 
-    await sleep(2000);
-    for (const model of FREE_MODELS.slice(0, 2)) {
+    await sleep(3000);
+    // Last ditch effort
+    for (const model of FREE_MODELS.slice(0, 3)) {
       try {
-        const response = await callOpenRouter(apiKey, model, cleanMessages);
+        const response = await callAIMLAPI(apiKey, model, cleanMessages);
         if (response.ok && response.body) {
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
         }
