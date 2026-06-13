@@ -82,16 +82,8 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
       const fullPrompt = `${prompt.trim()}, ${selectedStyle.value}`;
       const encodedPrompt = encodeURIComponent(fullPrompt);
       const seed = Math.floor(Math.random() * 999999);
-      const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${selectedRatio.width}&height=${selectedRatio.height}&seed=${seed}&nologo=true&enhance=true`;
-
-      // Pre-fetch to ensure image loads
-      const img = new Image();
-      img.src = url;
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Image failed to load'));
-        setTimeout(() => resolve(), 25000); // 25s timeout
-      });
+      // Use the Pollinations URL directly — no pre-fetch needed
+      const url = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${selectedRatio.width}&height=${selectedRatio.height}&seed=${seed}&nologo=true`;
 
       const newImage: GeneratedImage = {
         id: `${Date.now()}-${seed}`,
@@ -102,7 +94,7 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
 
       setImages(prev => [newImage, ...prev]);
     } catch {
-      setError('Image generation failed. Please try again.');
+      setError('Something went wrong. Please try again.');
     } finally {
       setIsGenerating(false);
     }
@@ -258,12 +250,26 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {images.map(img => (
                   <div key={img.id} className={`group relative rounded-2xl overflow-hidden border ${card}`}>
+                    {/* Loading skeleton shown until image loads */}
+                    <div className={`absolute inset-0 ${isDark ? 'bg-white/5' : 'bg-black/5'} animate-pulse`} />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={img.url}
                       alt={img.prompt}
-                      className="w-full h-64 object-cover"
+                      className="relative w-full h-64 object-cover"
                       loading="lazy"
+                      onLoad={e => {
+                        // Remove skeleton once loaded
+                        const el = (e.target as HTMLImageElement).previousElementSibling as HTMLElement;
+                        if (el) el.style.display = 'none';
+                      }}
+                      onError={e => {
+                        // Show error placeholder
+                        const imgEl = e.target as HTMLImageElement;
+                        imgEl.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="256"><rect fill="%23333" width="400" height="256"/><text x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" fill="%23888" font-size="14">Failed to load image</text></svg>';
+                        const el = imgEl.previousElementSibling as HTMLElement;
+                        if (el) el.style.display = 'none';
+                      }}
                     />
                     {/* Overlay */}
                     <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3">
