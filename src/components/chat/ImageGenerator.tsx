@@ -82,25 +82,34 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
       const fullPrompt = `${prompt.trim()}, ${selectedStyle.value}`;
       const seed = Math.floor(Math.random() * 999999);
 
-      // We use Puter.js which is 100% free and requires no API key
-      const puter = (window as any).puter;
-      if (!puter) {
-        throw new Error('Puter.js is not loaded');
+      const params = new URLSearchParams({
+        prompt: fullPrompt,
+        width: String(selectedRatio.width),
+        height: String(selectedRatio.height),
+        seed: String(seed),
+      });
+
+      const res = await fetch(`/api/generate-image?${params.toString()}`);
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Generation failed');
       }
 
-      const imgElement = await puter.ai.txt2img(fullPrompt);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
       
       const newImage: GeneratedImage = {
         id: `${Date.now()}-${seed}`,
-        url: imgElement.src,
+        url: blobUrl,
         prompt: prompt.trim(),
         timestamp: Date.now(),
       };
 
       setImages(prev => [newImage, ...prev]);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError('Image generation failed. Please try again.');
+      setError(err.message || 'Image generation failed. Please try again.');
     } finally {
       setIsGenerating(false);
     }
