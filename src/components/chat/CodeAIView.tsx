@@ -1,9 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { Code, Send, Square, RotateCcw, Copy, Check } from 'lucide-react';
-import { useTheme } from '@/components/providers/ThemeProvider';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Terminal, Send, Square, RotateCcw, Copy, Check, ChevronRight, Cpu } from 'lucide-react';
 import type { Language } from '@/lib/types';
 import ReactMarkdown from 'react-markdown';
 
@@ -19,22 +18,20 @@ interface CodeAIViewProps {
 
 const SUGGESTIONS = {
   en: [
-    'Write a React hook for debouncing',
-    'Explain async/await vs Promises',
-    'Fix my Python code: def sum(a,b) return a+b',
-    'Write a binary search algorithm in TypeScript',
+    { label: 'React Hook', prompt: 'Write a custom React hook for debouncing input values' },
+    { label: 'Binary Search', prompt: 'Implement binary search in TypeScript with full type safety' },
+    { label: 'SQL Query', prompt: 'Write an optimized SQL query to find the top 10 customers by revenue' },
+    { label: 'API Debug', prompt: 'Why would a Next.js API route return 405 Method Not Allowed?' },
   ],
   de: [
-    'Schreib einen React Hook für Debouncing',
-    'Erkläre async/await vs Promises',
-    'Erstelle eine REST API mit Express.js',
-    'Schreib einen Binärsuche-Algorithmus in TypeScript',
+    { label: 'React Hook', prompt: 'Schreib einen Custom React Hook für Debouncing' },
+    { label: 'Binäre Suche', prompt: 'Implementiere Binäre Suche in TypeScript mit vollständiger Typsicherheit' },
+    { label: 'SQL Query', prompt: 'Schreib eine optimierte SQL-Abfrage für die Top 10 Kunden nach Umsatz' },
+    { label: 'API Debug', prompt: 'Warum gibt eine Next.js API Route 405 Method Not Allowed zurück?' },
   ],
 };
 
 export default function CodeAIView({ language }: CodeAIViewProps) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -42,6 +39,7 @@ export default function CodeAIView({ language }: CodeAIViewProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const streamRef = useRef('');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -54,6 +52,7 @@ export default function CodeAIView({ language }: CodeAIViewProps) {
     const allMessages = [...messages, userMsg];
     setMessages(allMessages);
     setInput('');
+    if (textareaRef.current) { textareaRef.current.style.height = '44px'; }
     setIsWaiting(true);
 
     const assistantId = (Date.now() + 1).toString();
@@ -95,7 +94,9 @@ export default function CodeAIView({ language }: CodeAIViewProps) {
             const parsed = JSON.parse(data);
             if (parsed.content) {
               streamRef.current += parsed.content;
-              setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: streamRef.current } : m));
+              setMessages(prev => prev.map(m =>
+                m.id === assistantId ? { ...m, content: streamRef.current } : m
+              ));
             }
           } catch {}
         }
@@ -107,7 +108,7 @@ export default function CodeAIView({ language }: CodeAIViewProps) {
           if (last?.role === 'assistant' && last.content === '') {
             return [...prev.slice(0, -1), { id: assistantId, role: 'assistant', content: 'Something went wrong. Please try again.' }];
           }
-          return [...prev, { id: assistantId, role: 'assistant', content: 'Something went wrong. Please try again.' }];
+          return prev;
         });
       }
     } finally {
@@ -117,12 +118,6 @@ export default function CodeAIView({ language }: CodeAIViewProps) {
     }
   }, [messages, isStreaming]);
 
-  const handleStop = () => {
-    abortRef.current?.abort();
-    setIsStreaming(false);
-    setIsWaiting(false);
-  };
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -130,136 +125,183 @@ export default function CodeAIView({ language }: CodeAIViewProps) {
     }
   };
 
+  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInput(e.target.value);
+    e.target.style.height = '44px';
+    e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
+  };
+
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className={`px-6 py-4 border-b flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-            <Code size={16} className="text-violet-400" />
-          </div>
-          <div>
-            <div className={`text-sm font-semibold ${isDark ? 'text-dark-text' : 'text-light-text'}`}>
-              MODY Code
-            </div>
-            <div className={`text-xs ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
-              {language === 'de' ? 'KI-gestützter Code-Assistent' : 'AI-powered coding assistant'}
-            </div>
-          </div>
-          <span className="ml-auto text-[9px] px-2 py-0.5 rounded bg-violet-500/10 text-violet-400 font-medium">NEW</span>
+    <div className="flex flex-col h-full bg-[#0a0a0f]">
+      {/* Top bar — editor-style */}
+      <div className="flex items-center gap-3 px-5 py-3 border-b border-white/[0.06] bg-[#0d0d14] flex-shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-red-500/80" />
+          <div className="w-2 h-2 rounded-full bg-yellow-500/80" />
+          <div className="w-2 h-2 rounded-full bg-green-500/80" />
+        </div>
+        <div className="flex items-center gap-2 ml-3">
+          <Terminal size={14} className="text-violet-400" />
+          <span className="text-xs font-mono text-white/60">mody-code — chat</span>
+        </div>
+        <div className="ml-auto flex items-center gap-1.5">
+          <Cpu size={12} className="text-violet-400/60" />
+          <span className="text-[10px] font-mono text-white/30">mody-core-v1</span>
         </div>
       </div>
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center px-4 py-8">
-            <div className="w-16 h-16 rounded-2xl bg-violet-500/10 flex items-center justify-center mb-4">
-              <Code size={32} className="text-violet-400" />
-            </div>
-            <h2 className={`text-lg font-semibold mb-1 ${isDark ? 'text-dark-text' : 'text-light-text'}`}>
-              {language === 'de' ? 'MODY Code' : 'MODY Code'}
-            </h2>
-            <p className={`text-sm text-center mb-8 ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
-              {language === 'de'
-                ? 'Frag mich alles über Code — ich schreibe, erkläre und debugge.'
-                : 'Ask me anything about code — I write, explain, and debug.'}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg">
+          <div className="h-full flex flex-col items-center justify-center px-6 py-12">
+            {/* Animated icon */}
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="mb-8"
+            >
+              <div className="w-20 h-20 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
+                <Terminal size={36} className="text-violet-400" />
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="text-center mb-10"
+            >
+              <h2 className="text-2xl font-bold text-white mb-2 tracking-tight">MODY Code</h2>
+              <p className="text-sm text-white/40 font-mono">
+                {language === 'de'
+                  ? '// Dein KI-Coding-Partner — schreib, debug, erkläre'
+                  : '// Your AI coding partner — write, debug, explain'}
+              </p>
+            </motion.div>
+
+            {/* Suggestion chips */}
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="grid grid-cols-2 gap-2 w-full max-w-md"
+            >
               {SUGGESTIONS[language].map((s, i) => (
                 <button
                   key={i}
-                  onClick={() => sendMessage(s)}
-                  className={`text-left px-4 py-3 rounded-xl text-sm border transition-colors ${
-                    isDark
-                      ? 'border-dark-border hover:border-violet-500/50 hover:bg-violet-500/5 text-dark-text-secondary hover:text-dark-text'
-                      : 'border-light-border hover:border-violet-400/50 hover:bg-violet-50 text-light-text-secondary hover:text-light-text'
-                  }`}
+                  onClick={() => sendMessage(s.prompt)}
+                  className="group text-left px-4 py-3 rounded-lg border border-white/[0.06] bg-white/[0.02] hover:bg-violet-500/10 hover:border-violet-500/30 transition-all"
                 >
-                  {s}
+                  <div className="flex items-center gap-2 mb-1">
+                    <ChevronRight size={11} className="text-violet-400/60 group-hover:text-violet-400 transition-colors" />
+                    <span className="text-[10px] font-mono text-violet-400/60 group-hover:text-violet-400 transition-colors">{s.label}</span>
+                  </div>
+                  <p className="text-xs text-white/40 group-hover:text-white/60 transition-colors leading-relaxed">{s.prompt}</p>
                 </button>
               ))}
-            </div>
+            </motion.div>
           </div>
         ) : (
-          <div className="max-w-3xl mx-auto px-4 py-4 space-y-6">
-            {messages.map((msg) => (
-              <MessageBlock key={msg.id} message={msg} isDark={isDark} isStreaming={isStreaming && msg.role === 'assistant' && msg === messages[messages.length - 1]} />
-            ))}
+          <div className="max-w-3xl mx-auto px-4 py-6 space-y-8">
+            <AnimatePresence initial={false}>
+              {messages.map((msg, i) => (
+                <motion.div
+                  key={msg.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <MessageBlock
+                    message={msg}
+                    isStreaming={isStreaming && i === messages.length - 1 && msg.role === 'assistant'}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+
             {isWaiting && (
-              <div className="flex gap-3">
-                <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0">
-                  <Code size={14} className="text-violet-400" />
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex items-center gap-3"
+              >
+                <div className="w-7 h-7 rounded-md bg-violet-500/10 border border-violet-500/20 flex items-center justify-center flex-shrink-0">
+                  <Terminal size={13} className="text-violet-400" />
                 </div>
-                <div className={`flex items-center gap-1.5 px-4 py-3 rounded-xl ${isDark ? 'bg-white/5' : 'bg-black/5'}`}>
+                <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
                   {[0, 1, 2].map(i => (
-                    <motion.div key={i} className="w-1.5 h-1.5 rounded-full bg-violet-400"
-                      animate={{ opacity: [0.3, 1, 0.3] }}
+                    <motion.div
+                      key={i}
+                      className="w-1 h-1 rounded-full bg-violet-400"
+                      animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.2, 0.8] }}
                       transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
                     />
                   ))}
                 </div>
-              </div>
+              </motion.div>
             )}
             <div ref={messagesEndRef} />
           </div>
         )}
       </div>
 
-      {/* Input */}
-      <div className={`px-4 py-3 border-t flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+      {/* Input bar */}
+      <div className="px-4 py-4 border-t border-white/[0.06] bg-[#0d0d14] flex-shrink-0">
         <div className="max-w-3xl mx-auto">
-          <div className={`flex items-end gap-2 rounded-xl border p-2 ${isDark ? 'bg-dark-input border-dark-border' : 'bg-light-input border-light-border'}`}>
+          <div className="flex items-end gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 focus-within:border-violet-500/40 transition-colors">
             <textarea
+              ref={textareaRef}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={handleInput}
               onKeyDown={handleKeyDown}
-              placeholder={language === 'de' ? 'Frag mich über Code...' : 'Ask me about code...'}
+              placeholder={language === 'de' ? '// Frag mich über Code...' : '// Ask me about code...'}
               rows={1}
-              className={`flex-1 resize-none bg-transparent text-sm outline-none py-1.5 px-2 max-h-40 ${isDark ? 'text-dark-text placeholder:text-dark-text-secondary' : 'text-light-text placeholder:text-light-text-secondary'}`}
-              style={{ minHeight: '36px' }}
-              onInput={(e) => {
-                const target = e.target as HTMLTextAreaElement;
-                target.style.height = 'auto';
-                target.style.height = `${Math.min(target.scrollHeight, 160)}px`;
-              }}
+              className="flex-1 resize-none bg-transparent text-sm outline-none py-2 px-2 font-mono text-white placeholder:text-white/20"
+              style={{ minHeight: '44px', maxHeight: '160px' }}
             />
-            {isStreaming ? (
-              <button onClick={handleStop} className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors">
-                <Square size={16} />
-              </button>
-            ) : (
-              <button
-                onClick={() => sendMessage(input)}
-                disabled={!input.trim()}
-                className="p-2 rounded-lg bg-violet-500 text-white hover:bg-violet-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <Send size={16} />
-              </button>
-            )}
+            <div className="flex gap-1.5 pb-0.5">
+              {messages.length > 0 && (
+                <button
+                  onClick={() => setMessages([])}
+                  className="p-2 rounded-lg text-white/20 hover:text-white/50 hover:bg-white/5 transition-colors"
+                  title={language === 'de' ? 'Neu starten' : 'Reset'}
+                >
+                  <RotateCcw size={14} />
+                </button>
+              )}
+              {isStreaming ? (
+                <button onClick={() => { abortRef.current?.abort(); setIsStreaming(false); setIsWaiting(false); }}
+                  className="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors">
+                  <Square size={14} />
+                </button>
+              ) : (
+                <button
+                  onClick={() => sendMessage(input)}
+                  disabled={!input.trim()}
+                  className="p-2 rounded-lg bg-violet-500 text-white hover:bg-violet-600 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Send size={14} />
+                </button>
+              )}
+            </div>
           </div>
-          {messages.length > 0 && (
-            <button
-              onClick={() => { setMessages([]); setInput(''); }}
-              className={`mt-2 flex items-center gap-1.5 text-xs ${isDark ? 'text-dark-text-secondary hover:text-dark-text' : 'text-light-text-secondary hover:text-light-text'}`}
-            >
-              <RotateCcw size={11} />
-              {language === 'de' ? 'Neue Unterhaltung' : 'New conversation'}
-            </button>
-          )}
+          <p className="mt-2 text-[10px] text-white/15 font-mono text-center">
+            {language === 'de' ? 'Shift+Enter für neue Zeile · Enter zum Senden' : 'Shift+Enter for new line · Enter to send'}
+          </p>
         </div>
       </div>
     </div>
   );
 }
 
-function MessageBlock({ message, isDark, isStreaming }: { message: Message; isDark: boolean; isStreaming: boolean }) {
+function MessageBlock({ message, isStreaming }: { message: Message; isStreaming: boolean }) {
   const [copied, setCopied] = useState(false);
 
   if (message.role === 'user') {
     return (
       <div className="flex justify-end">
-        <div className={`max-w-[80%] px-4 py-2.5 rounded-xl text-sm ${isDark ? 'bg-white/10 text-dark-text' : 'bg-black/5 text-light-text'}`}>
+        <div className="max-w-[80%] px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/20 text-sm text-white/80 font-mono leading-relaxed">
           {message.content}
         </div>
       </div>
@@ -274,35 +316,55 @@ function MessageBlock({ message, isDark, isStreaming }: { message: Message; isDa
 
   return (
     <div className="flex gap-3">
-      <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-        <Code size={14} className="text-violet-400" />
+      <div className="w-7 h-7 rounded-md bg-violet-500/10 border border-violet-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+        <Terminal size={13} className="text-violet-400" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className={`prose prose-sm max-w-none text-sm ${isDark ? 'prose-invert' : ''}`}>
+        <div className="text-sm text-white/85 leading-relaxed">
           <ReactMarkdown
             components={{
+              p({ children }) {
+                return <p className="mb-3 last:mb-0 text-white/75">{children}</p>;
+              },
+              strong({ children }) {
+                return <strong className="text-white font-semibold">{children}</strong>;
+              },
+              ul({ children }) {
+                return <ul className="list-none space-y-1 mb-3 pl-2">{children}</ul>;
+              },
+              li({ children }) {
+                return (
+                  <li className="flex gap-2 text-white/65">
+                    <span className="text-violet-400 mt-0.5 flex-shrink-0">›</span>
+                    <span>{children}</span>
+                  </li>
+                );
+              },
               code({ node, className, children, ...props }: any) {
                 const isBlock = !props.inline;
                 const lang = className?.replace('language-', '') || '';
                 const code = String(children).replace(/\n$/, '');
                 if (isBlock) {
-                  return <CodeBlock code={code} lang={lang} isDark={isDark} />;
+                  return <CodeBlock code={code} lang={lang} />;
                 }
                 return (
-                  <code className={`px-1.5 py-0.5 rounded text-xs font-mono ${isDark ? 'bg-white/10 text-violet-300' : 'bg-black/5 text-violet-600'}`} {...props}>
+                  <code className="px-1.5 py-0.5 rounded text-xs font-mono bg-violet-500/10 text-violet-300 border border-violet-500/20">
                     {children}
                   </code>
                 );
               },
+              h1({ children }) { return <h1 className="text-lg font-bold text-white mb-2 mt-4">{children}</h1>; },
+              h2({ children }) { return <h2 className="text-base font-semibold text-white mb-2 mt-4">{children}</h2>; },
+              h3({ children }) { return <h3 className="text-sm font-semibold text-white/90 mb-1.5 mt-3">{children}</h3>; },
             }}
           >
             {message.content}
           </ReactMarkdown>
         </div>
         {!isStreaming && message.content && (
-          <button onClick={copyAll} className={`mt-2 flex items-center gap-1 text-xs transition-colors ${isDark ? 'text-dark-text-secondary hover:text-dark-text' : 'text-light-text-secondary hover:text-light-text'}`}>
-            {copied ? <Check size={11} /> : <Copy size={11} />}
-            {copied ? 'Copied!' : 'Copy'}
+          <button onClick={copyAll} className="mt-3 flex items-center gap-1.5 text-[11px] font-mono text-white/20 hover:text-white/50 transition-colors">
+            {copied ? <Check size={11} className="text-green-400" /> : <Copy size={11} />}
+            {copied ? 'copied!' : 'copy response'}
           </button>
         )}
       </div>
@@ -310,7 +372,7 @@ function MessageBlock({ message, isDark, isStreaming }: { message: Message; isDa
   );
 }
 
-function CodeBlock({ code, lang, isDark }: { code: string; lang: string; isDark: boolean }) {
+function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const [copied, setCopied] = useState(false);
 
   const copy = () => {
@@ -320,15 +382,27 @@ function CodeBlock({ code, lang, isDark }: { code: string; lang: string; isDark:
   };
 
   return (
-    <div className={`relative rounded-xl overflow-hidden border my-3 ${isDark ? 'border-white/10 bg-[#0d0d0d]' : 'border-black/10 bg-gray-950'}`}>
-      <div className={`flex items-center justify-between px-4 py-2 border-b ${isDark ? 'border-white/5' : 'border-black/10'}`}>
-        <span className="text-xs text-violet-400 font-mono">{lang || 'code'}</span>
-        <button onClick={copy} className="flex items-center gap-1 text-xs text-gray-400 hover:text-white transition-colors">
-          {copied ? <Check size={11} /> : <Copy size={11} />}
-          {copied ? 'Copied!' : 'Copy'}
+    <div className="relative rounded-xl overflow-hidden border border-white/[0.08] my-4 bg-[#070710]">
+      {/* Code header bar */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06] bg-white/[0.02]">
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1">
+            <div className="w-2 h-2 rounded-full bg-white/10" />
+            <div className="w-2 h-2 rounded-full bg-white/10" />
+            <div className="w-2 h-2 rounded-full bg-white/10" />
+          </div>
+          <span className="text-[10px] font-mono text-violet-400/70 ml-1">{lang || 'code'}</span>
+        </div>
+        <button
+          onClick={copy}
+          className="flex items-center gap-1.5 text-[10px] font-mono text-white/25 hover:text-white/60 transition-colors"
+        >
+          {copied ? <Check size={10} className="text-green-400" /> : <Copy size={10} />}
+          {copied ? 'copied!' : 'copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 text-xs font-mono text-gray-200 leading-relaxed">
+      {/* Code content */}
+      <pre className="overflow-x-auto p-5 text-[13px] font-mono text-white leading-[1.7] tracking-wide">
         <code>{code}</code>
       </pre>
     </div>
