@@ -214,6 +214,21 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
               onChange={(v) => update({ showTokenCount: v })}
               isDark={isDark}
             />
+            
+            {/* Personality Setting */}
+            <SettingItem label={lang === 'de' ? 'Persönlichkeit' : 'Personality'} isDark={isDark}>
+              <select
+                value={settings.personality || 'balanced'}
+                onChange={(e) => update({ personality: e.target.value as any })}
+                className={`px-3 py-2 rounded-lg text-sm border ${isDark ? 'bg-dark-input border-dark-border text-dark-text' : 'bg-light-input border-light-border text-light-text'}`}
+              >
+                <option value="balanced">{lang === 'de' ? 'Ausgewogen (Standard)' : 'Balanced (Default)'}</option>
+                <option value="professional">{lang === 'de' ? 'Professionell' : 'Professional'}</option>
+                <option value="friendly">{lang === 'de' ? 'Freundlich' : 'Friendly'}</option>
+                <option value="concise">{lang === 'de' ? 'Kurz & Knapp' : 'Concise'}</option>
+                <option value="creative">{lang === 'de' ? 'Kreativ' : 'Creative'}</option>
+              </select>
+            </SettingItem>
           </div>
         </div>
       </div>

@@ -29,6 +29,7 @@ export interface UserSettings {
   sendWithEnter: boolean;
   showTimestamps: boolean;
   showTokenCount: boolean;
+  personality: 'balanced' | 'professional' | 'friendly' | 'concise' | 'creative';
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -41,4 +42,5 @@ export const DEFAULT_SETTINGS: UserSettings = {
   sendWithEnter: true,
   showTimestamps: true,
   showTokenCount: true,
+  personality: 'balanced',
 };

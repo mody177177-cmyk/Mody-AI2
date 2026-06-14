@@ -11,6 +11,7 @@ import TypingIndicator from './TypingIndicator';
 import EvilChatView from './EvilChatView';
 import ComingSoon from './ComingSoon';
 import ImageGenerator from './ImageGenerator';
+import CodeAIView from './CodeAIView';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
 import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
@@ -143,7 +144,7 @@ export default function ChatView() {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: allMessages }),
+        body: JSON.stringify({ messages: allMessages, personality: settings.personality || 'balanced' }),
         signal: controller.signal,
       });
 
@@ -273,8 +274,8 @@ export default function ChatView() {
     );
   }
 
-  // Coming Soon (video, code, more)
-  if (activeMode === 'video' || activeMode === 'code' || activeMode === 'more') {
+  // Coming Soon (video, more — image/code now have own views)
+  if (activeMode === 'video' || activeMode === 'more' || activeMode === 'image') {
     return (
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
@@ -299,6 +300,24 @@ export default function ChatView() {
             <div className="absolute top-3 left-3 z-10">{headerBtn}</div>
           )}
           <SettingsView settings={settings} onSettingsChange={handleSettingsChange} onUnlockTokens={handleUnlockTokens} />
+        </div>
+        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
+      </div>
+    );
+  }
+
+  // Code AI
+  if (activeMode === 'code') {
+    return (
+      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
+        <Sidebar {...sidebarProps} />
+        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+          <header className={`flex items-center h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+            {headerBtn}
+          </header>
+          <div className="flex-1 overflow-hidden">
+            <CodeAIView language={lang} />
+          </div>
         </div>
         <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
       </div>

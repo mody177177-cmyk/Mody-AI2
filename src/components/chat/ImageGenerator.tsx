@@ -109,7 +109,8 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
 
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Generation failed');
+          const errMsg = errData.details || errData.error || 'Generation failed';
+          throw new Error(`API Error: ${errMsg}`);
         }
 
         blob = await res.blob();

@@ -76,12 +76,12 @@ export default function Sidebar({
   if (olderThreads.length) groups.push({ label: t('older', lang), threads: olderThreads });
 
   const MODULES = [
-    { id: 'chat' as const, label: t('modyChat', lang), icon: MessageSquare, evil: false, badge: null },
-    { id: 'evil' as const, label: t('shadowMode', lang), icon: Skull, evil: true, badge: '18+' },
-    { id: 'image' as const, label: t('imageAi', lang), icon: Image, evil: false, badge: 'BETA' },
-    { id: 'video' as const, label: t('videoAi', lang), icon: Video, evil: false, badge: 'BETA' },
-    { id: 'code' as const, label: t('codeAi', lang), icon: Code, evil: false, badge: 'BETA' },
-    { id: 'more' as const, label: t('moreTools', lang), icon: Sparkles, evil: false, badge: 'BETA' },
+    { id: 'chat' as const, label: t('modyChat', lang), icon: MessageSquare, evil: false, badge: null, soon: false },
+    { id: 'evil' as const, label: t('shadowMode', lang), icon: Skull, evil: true, badge: '18+', soon: false },
+    { id: 'code' as const, label: t('codeAi', lang), icon: Code, evil: false, badge: 'NEW', soon: false },
+    { id: 'image' as const, label: t('imageAi', lang), icon: Image, evil: false, badge: 'SOON', soon: true },
+    { id: 'video' as const, label: t('videoAi', lang), icon: Video, evil: false, badge: 'SOON', soon: true },
+    { id: 'more' as const, label: t('moreTools', lang), icon: Sparkles, evil: false, badge: 'SOON', soon: true },
   ];
 
   return (
@@ -126,22 +126,27 @@ export default function Sidebar({
               return (
                 <button
                   key={mod.id}
-                  onClick={() => onModeChange(mod.id)}
+                  onClick={() => !mod.soon && onModeChange(mod.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm mb-0.5 transition-all ${
-                    isActive
-                      ? mod.evil
-                        ? 'bg-gradient-to-r from-red-900/40 to-red-800/20 text-red-300 border border-red-800/50'
-                        : isDark ? 'bg-white/10 text-dark-text' : 'bg-black/5 text-light-text'
-                      : mod.evil
-                        ? isDark ? 'text-red-400/70 hover:bg-red-900/20 hover:text-red-300' : 'text-red-500/70 hover:bg-red-100 hover:text-red-600'
-                        : isDark ? 'text-dark-text-secondary hover:bg-white/5 hover:text-dark-text' : 'text-light-text-secondary hover:bg-black/5 hover:text-light-text'
+                    mod.soon
+                      ? isDark ? 'opacity-40 cursor-not-allowed text-dark-text-secondary' : 'opacity-40 cursor-not-allowed text-light-text-secondary'
+                      : isActive
+                        ? mod.evil
+                          ? 'bg-gradient-to-r from-red-900/40 to-red-800/20 text-red-300 border border-red-800/50'
+                          : isDark ? 'bg-white/10 text-dark-text' : 'bg-black/5 text-light-text'
+                        : mod.evil
+                          ? isDark ? 'text-red-400/70 hover:bg-red-900/20 hover:text-red-300' : 'text-red-500/70 hover:bg-red-100 hover:text-red-600'
+                          : isDark ? 'text-dark-text-secondary hover:bg-white/5 hover:text-dark-text' : 'text-light-text-secondary hover:bg-black/5 hover:text-light-text'
                   }`}
                 >
                   <Icon size={16} />
                   <span className="flex-1 text-left">{mod.label}</span>
                   {mod.badge && (
                     <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
-                      mod.evil ? 'bg-red-900/30 text-red-400' : isDark ? 'bg-white/10 text-dark-text-secondary' : 'bg-black/10 text-light-text-secondary'
+                      mod.evil ? 'bg-red-900/30 text-red-400'
+                      : mod.soon ? isDark ? 'bg-white/5 text-dark-text-secondary/60' : 'bg-black/5 text-light-text-secondary/60'
+                      : mod.badge === 'NEW' ? 'bg-accent/20 text-accent'
+                      : isDark ? 'bg-white/10 text-dark-text-secondary' : 'bg-black/10 text-light-text-secondary'
                     }`}>
                       {mod.badge}
                     </span>
