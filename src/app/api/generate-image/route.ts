@@ -15,7 +15,8 @@ export async function GET(request: NextRequest) {
     }
 
     const HF_TOKEN = process.env.HUGGINGFACE_API_KEY || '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';
-    const MODEL = 'black-forest-labs/FLUX.1-schnell';
+    // Using openjourney instead of FLUX because FLUX requires manual license agreement on the HuggingFace website
+    const MODEL = 'prompthero/openjourney';
 
     let response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
       method: 'POST',
