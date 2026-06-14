@@ -352,7 +352,7 @@ export default function ChatView() {
             {headerBtn}
             <span className={`text-sm font-medium ${isDark ? 'text-dark-text' : 'text-light-text'}`}>{t('modyChat', lang)}</span>
           </div>
-          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${isDark ? 'bg-white/5 text-dark-text-secondary' : 'bg-black/5 text-light-text-secondary'}`}>Beta</span>
+          <span className={`text-sm px-3 py-1.5 rounded-full font-semibold tracking-wide border shadow-sm ${isDark ? 'bg-white/10 text-white/90 border-white/10' : 'bg-black/5 text-black/80 border-black/10'}`}>BETA</span>
         </header>
         <div className="flex-1 overflow-y-auto relative z-10">
           {/* Subtle background glow */}

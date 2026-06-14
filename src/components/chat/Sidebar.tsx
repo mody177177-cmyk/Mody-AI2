@@ -211,15 +211,15 @@ export default function Sidebar({
           {/* Footer */}
           <div className={`p-2 border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
             
-            {/* Download Desktop App */}
+            {/* Download MODY Agent App */}
             <a
-              href="/MODY-Agent-Setup.exe"
+              href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.1.0/MODY-Agent-Setup.exe"
               download
               className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm transition-all mb-2 ${isDark ? 'bg-gradient-to-r from-amber-500/10 to-amber-500/5 hover:from-amber-500/20 hover:to-amber-500/10 border border-amber-500/20 text-amber-500' : 'bg-gradient-to-r from-amber-600/10 to-amber-600/5 hover:from-amber-600/20 hover:to-amber-600/10 border border-amber-600/20 text-amber-700'}`}
             >
               <div className="flex items-center gap-3">
                 <Download size={16} />
-                <span className="font-medium">Desktop App</span>
+                <span className="font-medium">MODY Agent App</span>
               </div>
               <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${isDark ? 'bg-amber-500/20' : 'bg-amber-600/20'}`}>Beta</span>
             </a>
