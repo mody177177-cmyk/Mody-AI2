@@ -15,10 +15,9 @@ export async function GET(request: NextRequest) {
     }
 
     const HF_TOKEN = process.env.HUGGINGFACE_API_KEY || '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';
-    // Using openjourney instead of FLUX because FLUX requires manual license agreement on the HuggingFace website
     const MODEL = 'prompthero/openjourney';
 
-    let response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
+    const response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${HF_TOKEN}`,
@@ -27,34 +26,22 @@ export async function GET(request: NextRequest) {
       body: JSON.stringify({
         inputs: prompt,
       }),
-      signal: AbortSignal.timeout(60000),
+      signal: AbortSignal.timeout(9000), // timeout before Vercel kills us
     });
 
-    // Handle "Model is loading" 503 error (retry once after wait)
+    // Handle "Model is loading" 503 error by telling frontend to retry
     if (response.status === 503) {
       const errText = await response.text();
+      let estTime = 5;
       try {
         const errJson = JSON.parse(errText);
-        if (errJson.estimated_time) {
-          console.log(`Model loading, waiting ${errJson.estimated_time}s...`);
-          // Wait up to 10 seconds max to not timeout Vercel free tier
-          const waitTime = Math.min(errJson.estimated_time * 1000, 10000);
-          await new Promise(r => setTimeout(r, waitTime));
-          
-          // Retry once
-          response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${HF_TOKEN}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ inputs: prompt }),
-            signal: AbortSignal.timeout(45000),
-          });
-        }
-      } catch (e) {
-        // Ignore json parse error
-      }
+        if (errJson.estimated_time) estTime = errJson.estimated_time;
+      } catch (e) {}
+      
+      return new Response(JSON.stringify({ status: 'loading', estimated_time: estTime }), { 
+        status: 503,
+        headers: { 'Content-Type': 'application/json' }
+      });
     }
 
     if (!response.ok) {
