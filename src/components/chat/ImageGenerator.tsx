@@ -81,22 +81,48 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
     try {
       const fullPrompt = `${prompt.trim()}, ${selectedStyle.value}`;
       const seed = Math.floor(Math.random() * 999999);
+      const HF_TOKEN = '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'; // Hardcoded user token for frontend access
+      const MODEL = 'prompthero/openjourney';
 
-      const params = new URLSearchParams({
-        prompt: fullPrompt,
-        width: String(selectedRatio.width),
-        height: String(selectedRatio.height),
-        seed: String(seed),
-      });
+      let blob: Blob | null = null;
+      let retries = 0;
+      const maxRetries = 15; // wait up to 15 * 5 = 75 seconds for the model to wake up
 
-      const res = await fetch(`/api/generate-image?${params.toString()}`);
+      while (retries < maxRetries) {
+        const response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${HF_TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ inputs: fullPrompt }),
+        });
 
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Generation failed');
+        if (response.status === 503) {
+          // Model is loading/waking up
+          const errData = await response.json().catch(() => ({}));
+          const waitTime = errData.estimated_time || 5;
+          console.log(`Model is waking up, waiting ${waitTime}s...`);
+          
+          // Wait 5 seconds before checking again
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          retries++;
+          continue;
+        }
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error || 'Generation failed');
+        }
+
+        blob = await response.blob();
+        break; // Success!
       }
 
-      const blob = await res.blob();
+      if (!blob) {
+        throw new Error('Model took too long to wake up. Please try again.');
+      }
+
       const blobUrl = URL.createObjectURL(blob);
       
       const newImage: GeneratedImage = {
