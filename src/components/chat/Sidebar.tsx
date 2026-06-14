@@ -17,6 +17,7 @@ import {
   Settings,
   Coins,
   Zap,
+  Download,
 } from 'lucide-react';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import type { ChatThread, UserSettings } from '@/lib/types';
@@ -158,39 +159,42 @@ export default function Sidebar({
 
           {/* Chat History */}
           {activeMode === 'chat' && (
-            <div className="flex-1 overflow-y-auto px-2 py-2">
+            <div className="flex-1 overflow-y-auto px-2 py-2 mt-4">
               {groups.length === 0 && (
                 <div className={`px-3 py-8 text-center text-sm ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
                   {t('noChatYet', lang)}
                 </div>
               )}
               {groups.map((group) => (
-                <div key={group.label} className="mb-3">
-                  <div className={`px-3 py-1 text-[11px] font-medium uppercase tracking-wider ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
+                <div key={group.label} className="mb-4">
+                  <div className={`px-3 py-1 text-[10px] font-semibold uppercase tracking-widest ${isDark ? 'text-white/30' : 'text-black/30'}`}>
                     {group.label}
                   </div>
-                  {group.threads.map((thread) => (
-                    <div key={thread.id} className="relative" onMouseEnter={() => setHoveredThread(thread.id)} onMouseLeave={() => setHoveredThread(null)}>
-                      <button
-                        onClick={() => onSelectThread(thread.id)}
-                        className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
-                          activeThreadId === thread.id
-                            ? isDark ? 'bg-white/10 text-dark-text' : 'bg-black/[0.07] text-light-text'
-                            : isDark ? 'text-dark-text-secondary hover:bg-white/5 hover:text-dark-text' : 'text-light-text-secondary hover:bg-black/5 hover:text-light-text'
-                        }`}
-                      >
-                        <div className="truncate pr-6">{truncateText(thread.title, 28)}</div>
-                      </button>
-                      {hoveredThread === thread.id && (
+                  <div className="space-y-0.5 mt-1">
+                    {group.threads.map((thread) => (
+                      <div key={thread.id} className="relative" onMouseEnter={() => setHoveredThread(thread.id)} onMouseLeave={() => setHoveredThread(null)}>
                         <button
-                          onClick={(e) => { e.stopPropagation(); onDeleteThread(thread.id); }}
-                          className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors ${isDark ? 'text-dark-text-secondary hover:text-red-400 hover:bg-white/5' : 'text-light-text-secondary hover:text-red-500 hover:bg-black/5'}`}
+                          onClick={() => onSelectThread(thread.id)}
+                          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left text-[13px] transition-colors ${
+                            activeThreadId === thread.id
+                              ? isDark ? 'bg-white/10 text-white' : 'bg-black/[0.07] text-black'
+                              : isDark ? 'text-white/50 hover:bg-white/5 hover:text-white/80' : 'text-black/50 hover:bg-black/5 hover:text-black/80'
+                          }`}
                         >
-                          <Trash2 size={14} />
+                          <MessageSquare size={12} className="shrink-0" />
+                          <span className="truncate pr-6 font-medium">{truncateText(thread.title, 28)}</span>
                         </button>
-                      )}
-                    </div>
-                  ))}
+                        {hoveredThread === thread.id && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onDeleteThread(thread.id); }}
+                            className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors ${isDark ? 'text-white/40 hover:text-red-400 hover:bg-white/5' : 'text-black/40 hover:text-red-500 hover:bg-black/5'}`}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
@@ -206,6 +210,20 @@ export default function Sidebar({
 
           {/* Footer */}
           <div className={`p-2 border-t ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+            
+            {/* Download Desktop App */}
+            <a
+              href="/MODY-Agent-Setup.exe"
+              download
+              className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md text-sm transition-all mb-2 ${isDark ? 'bg-gradient-to-r from-amber-500/10 to-amber-500/5 hover:from-amber-500/20 hover:to-amber-500/10 border border-amber-500/20 text-amber-500' : 'bg-gradient-to-r from-amber-600/10 to-amber-600/5 hover:from-amber-600/20 hover:to-amber-600/10 border border-amber-600/20 text-amber-700'}`}
+            >
+              <div className="flex items-center gap-3">
+                <Download size={16} />
+                <span className="font-medium">Desktop App</span>
+              </div>
+              <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${isDark ? 'bg-amber-500/20' : 'bg-amber-600/20'}`}>Beta</span>
+            </a>
+
             {/* Token indicator */}
             <div className={`flex items-center gap-2 px-3 py-2 mb-1 rounded-md ${isDark ? 'bg-white/[0.02]' : 'bg-black/[0.02]'}`}>
               {settings.unlimitedTokens ? (

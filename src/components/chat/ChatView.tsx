@@ -354,11 +354,14 @@ export default function ChatView() {
           </div>
           <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${isDark ? 'bg-white/5 text-dark-text-secondary' : 'bg-black/5 text-light-text-secondary'}`}>Beta</span>
         </header>
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto relative z-10">
+          {/* Subtle background glow */}
+          {isDark && <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-[400px] bg-white/[0.02] blur-[120px] rounded-full pointer-events-none" />}
+          
           {!activeThread || activeThread.messages.length === 0 ? (
             <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
           ) : (
-            <div className="pb-4">
+            <div className="pb-24 pt-4">
               {activeThread.messages.map((message, idx) => (
                 <MessageBubble
                   key={message.id}
@@ -372,12 +375,14 @@ export default function ChatView() {
                 />
               ))}
               {isWaiting && <TypingIndicator />}
-              <div ref={messagesEndRef} />
+              <div ref={messagesEndRef} className="h-12" />
             </div>
           )}
         </div>
-        <div className="flex-shrink-0 pb-3 pt-2">
-          <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
+        <div className="absolute bottom-6 left-0 right-0 z-20 pointer-events-none">
+          <div className="pointer-events-auto">
+            <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
+          </div>
         </div>
       </div>
       <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />

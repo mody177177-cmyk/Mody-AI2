@@ -5,7 +5,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/cjs/styles/prism';
-import { Copy, Check, ThumbsUp, ThumbsDown, RefreshCw, User } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, RefreshCw, User, Zap } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import type { ChatMessage, UserSettings } from '@/lib/types';
 import { formatTimestamp, estimateTokens } from '@/lib/utils';
@@ -32,16 +33,21 @@ export default function MessageBubble({ message, isStreaming, onRegenerate, onLi
   const fontSize = settings.fontSize === 'small' ? 'text-[13px]' : settings.fontSize === 'large' ? 'text-[17px]' : 'text-[15px]';
 
   return (
-    <div className="py-4">
+    <motion.div 
+      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+      className="py-4"
+    >
       <div className="max-w-3xl mx-auto px-4 md:px-0">
         <div className={`flex gap-4 ${isUser ? 'justify-end' : 'justify-start'} group`}>
           {!isUser && (
-            <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center mt-1 border ${isDark ? 'bg-white/[0.03] border-white/10' : 'bg-black/[0.03] border-black/10'}`}>
-              <span className={`text-[11px] font-mono font-medium ${isDark ? 'text-white/70' : 'text-black/70'}`}>AI</span>
+            <div className={`flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center mt-1 border shadow-[0_0_15px_rgba(255,255,255,0.1)] ${isDark ? 'bg-gradient-to-b from-white/[0.08] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-black/[0.08] to-black/[0.02] border-black/10'}`}>
+              <Zap size={14} className={isDark ? 'text-white' : 'text-black'} />
             </div>
           )}
           <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[80%]`}>
-            <div className={`${isUser ? `rounded-2xl px-5 py-3.5 ${isDark ? 'bg-white/10 text-white' : 'bg-black/5 text-black'}` : `py-1.5 ${isDark ? 'text-white/90' : 'text-black/90'}`}`}>
+            <div className={`${isUser ? `rounded-[24px] rounded-tr-sm px-6 py-4 border backdrop-blur-sm ${isDark ? 'bg-white/10 text-white border-white/5 shadow-sm' : 'bg-black/5 text-black border-black/5 shadow-sm'}` : `py-1.5 ${isDark ? 'text-white/80' : 'text-black/80'}`}`}>
               {isUser ? (
                 <p className={`${fontSize} leading-relaxed whitespace-pre-wrap`}>{message.content}</p>
               ) : (
@@ -80,7 +86,7 @@ export default function MessageBubble({ message, isStreaming, onRegenerate, onLi
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
