@@ -60,7 +60,6 @@ export default function MessageBubble({ message, isStreaming, onRegenerate, onLi
                 </div>
               )}
             </div>
-            </div>
             {!isStreaming && message.content && !isUser && (
               <div className="flex items-center gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 {settings.showTimestamps && <span className={`text-[11px] px-1 ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>{formatTimestamp(message.timestamp)}</span>}
