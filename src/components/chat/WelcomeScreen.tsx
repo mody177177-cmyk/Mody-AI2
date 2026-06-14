@@ -22,22 +22,22 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
 
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-4">
-      <div className="mb-8">
-        <div className="flex items-center justify-center w-14 h-14 rounded-full bg-accent mb-4 mx-auto">
-          <span className="text-white text-2xl font-bold">M</span>
+      <div className="mb-10 w-full max-w-2xl">
+        <div className={`w-12 h-12 rounded-[14px] flex items-center justify-center mb-6 mx-auto border shadow-sm ${isDark ? 'bg-gradient-to-b from-white/10 to-transparent border-white/10' : 'bg-gradient-to-b from-black/5 to-transparent border-black/10'}`}>
+          <span className={`text-lg font-bold font-mono tracking-tight ${isDark ? 'text-white' : 'text-black'}`}>M</span>
         </div>
-        <h1 className={`text-2xl font-semibold text-center mb-2 ${isDark ? 'text-dark-text' : 'text-light-text'}`}>
+        <h1 className={`text-[28px] font-medium tracking-tight text-center mb-2.5 ${isDark ? 'text-white' : 'text-black'}`}>
           {t('welcomeTitle', lang)}
         </h1>
-        <p className={`text-sm text-center ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
+        <p className={`text-[15px] text-center tracking-tight ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
           {t('welcomeSubtitle', lang)}
         </p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl">
         {prompts.map((item, idx) => (
-          <button key={idx} onClick={() => onPromptClick(item.text)} className={`text-left px-4 py-3.5 rounded-xl border transition-colors ${isDark ? 'border-dark-border hover:bg-white/[0.03] text-dark-text' : 'border-light-border hover:bg-black/[0.02] text-light-text'}`}>
-            <div className="text-sm font-medium">{item.title}</div>
-            <div className={`text-[13px] mt-0.5 ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>{item.sub}</div>
+          <button key={idx} onClick={() => onPromptClick(item.text)} className={`group text-left px-5 py-4 rounded-2xl border transition-all duration-200 ${isDark ? 'border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10' : 'border-black/5 bg-black/[0.01] hover:bg-black/[0.03] hover:border-black/10'}`}>
+            <div className={`text-[14px] font-medium tracking-tight mb-1 transition-colors ${isDark ? 'text-white/80 group-hover:text-white' : 'text-black/80 group-hover:text-black'}`}>{item.title}</div>
+            <div className={`text-[13px] tracking-tight transition-colors ${isDark ? 'text-white/40 group-hover:text-white/60' : 'text-black/40 group-hover:text-black/60'}`}>{item.sub}</div>
           </button>
         ))}
       </div>

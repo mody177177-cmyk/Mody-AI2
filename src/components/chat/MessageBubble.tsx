@@ -34,14 +34,14 @@ export default function MessageBubble({ message, isStreaming, onRegenerate, onLi
   return (
     <div className="py-4">
       <div className="max-w-3xl mx-auto px-4 md:px-0">
-        <div className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}>
+        <div className={`flex gap-4 ${isUser ? 'justify-end' : 'justify-start'} group`}>
           {!isUser && (
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-accent flex items-center justify-center mt-0.5">
-              <span className="text-white text-xs font-bold">M</span>
+            <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center mt-1 border ${isDark ? 'bg-white/[0.03] border-white/10' : 'bg-black/[0.03] border-black/10'}`}>
+              <span className={`text-[11px] font-mono font-medium ${isDark ? 'text-white/70' : 'text-black/70'}`}>AI</span>
             </div>
           )}
-          <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[75%]`}>
-            <div className={`rounded-2xl px-4 py-3 ${isUser ? isDark ? 'bg-dark-input text-dark-text' : 'bg-light-input text-light-text' : isDark ? 'text-dark-text' : 'text-light-text'}`}>
+          <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[80%]`}>
+            <div className={`${isUser ? `rounded-2xl px-5 py-3.5 ${isDark ? 'bg-white/10 text-white' : 'bg-black/5 text-black'}` : `py-1.5 ${isDark ? 'text-white/90' : 'text-black/90'}`}`}>
               {isUser ? (
                 <p className={`${fontSize} leading-relaxed whitespace-pre-wrap`}>{message.content}</p>
               ) : (
@@ -60,8 +60,9 @@ export default function MessageBubble({ message, isStreaming, onRegenerate, onLi
                 </div>
               )}
             </div>
+            </div>
             {!isStreaming && message.content && !isUser && (
-              <div className="flex items-center gap-1 mt-1.5">
+              <div className="flex items-center gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 {settings.showTimestamps && <span className={`text-[11px] px-1 ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>{formatTimestamp(message.timestamp)}</span>}
                 {settings.showTokenCount && <span className={`text-[11px] ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>· ~{tokens} tokens</span>}
                 <div className="flex items-center gap-0.5 ml-1">
@@ -74,8 +75,8 @@ export default function MessageBubble({ message, isStreaming, onRegenerate, onLi
             )}
           </div>
           {isUser && (
-            <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center mt-0.5 ${isDark ? 'bg-dark-input' : 'bg-light-input'}`}>
-              <User size={14} className={isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'} />
+            <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center mt-1 ${isDark ? 'bg-white/10' : 'bg-black/5'}`}>
+              <User size={14} className={isDark ? 'text-white/60' : 'text-black/60'} />
             </div>
           )}
         </div>
@@ -97,15 +98,22 @@ function CodeBlock({ code, language, isDark }: { code: string; language: string;
   const handleCopy = async () => { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000); };
 
   return (
-    <div className={`rounded-lg overflow-hidden my-3 border ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-      <div className={`flex items-center justify-between px-4 py-2 ${isDark ? 'bg-[#1a1a1a]' : 'bg-gray-100'}`}>
-        <span className={`text-xs font-medium ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>{language}</span>
-        <button onClick={handleCopy} className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded transition-colors ${isDark ? 'text-dark-text-secondary hover:text-dark-text hover:bg-white/5' : 'text-light-text-secondary hover:text-light-text hover:bg-black/5'}`}>
-          {copied ? <Check size={12} /> : <Copy size={12} />}
+    <div className={`rounded-xl overflow-hidden my-4 border ${isDark ? 'border-white/10 bg-[#0a0a0a]' : 'border-black/10 bg-[#fbfbfb]'}`}>
+      <div className={`flex items-center justify-between px-4 py-2.5 border-b ${isDark ? 'border-white/[0.06] bg-white/[0.02]' : 'border-black/[0.06] bg-black/[0.02]'}`}>
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1.5">
+            <div className={`w-2.5 h-2.5 rounded-full ${isDark ? 'bg-white/20' : 'bg-black/20'}`} />
+            <div className={`w-2.5 h-2.5 rounded-full ${isDark ? 'bg-white/20' : 'bg-black/20'}`} />
+            <div className={`w-2.5 h-2.5 rounded-full ${isDark ? 'bg-white/20' : 'bg-black/20'}`} />
+          </div>
+          <span className={`text-[11px] font-mono ml-2 ${isDark ? 'text-white/40' : 'text-black/40'}`}>{language}</span>
+        </div>
+        <button onClick={handleCopy} className={`flex items-center gap-1.5 text-[11px] font-medium transition-colors ${isDark ? 'text-white/40 hover:text-white' : 'text-black/40 hover:text-black'}`}>
+          {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <SyntaxHighlighter language={language} style={oneDark} customStyle={{ margin: 0, padding: '16px', background: isDark ? '#0d0d0d' : '#f8f8f8', fontSize: '13px', lineHeight: '1.6', borderRadius: 0 }} wrapLongLines>
+      <SyntaxHighlighter language={language} style={oneDark} customStyle={{ margin: 0, padding: '20px', background: 'transparent', fontSize: '13px', lineHeight: '1.6', borderRadius: 0 }} wrapLongLines>
         {code}
       </SyntaxHighlighter>
     </div>

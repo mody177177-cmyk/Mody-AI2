@@ -2,20 +2,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-dark-bg: #212121;
-  --color-dark-sidebar: #171717;
-  --color-dark-input: #2f2f2f;
-  --color-dark-border: #3d3d3d;
-  --color-accent: #10a37f;
-  --color-accent-hover: #0d8c6d;
-  --color-dark-text: #ececec;
-  --color-dark-text-secondary: #8e8ea0;
+  /* Ultra-premium dark mode (OLED Black / Zinc) */
+  --color-dark-bg: #000000;
+  --color-dark-sidebar: #09090b; /* zinc-950 */
+  --color-dark-input: #18181b; /* zinc-900 */
+  --color-dark-border: #27272a; /* zinc-800 */
+  --color-dark-text: #fafafa; /* zinc-50 */
+  --color-dark-text-secondary: #a1a1aa; /* zinc-400 */
+  
+  /* Ultra-premium light mode */
   --color-light-bg: #ffffff;
-  --color-light-sidebar: #f9f9f9;
-  --color-light-border: #e5e5e5;
-  --color-light-text: #171717;
-  --color-light-text-secondary: #6b6b7b;
-  --color-light-input: #f4f4f4;
+  --color-light-sidebar: #fcfcfc;
+  --color-light-input: #f4f4f5; /* zinc-100 */
+  --color-light-border: #e4e4e7; /* zinc-200 */
+  --color-light-text: #09090b; /* zinc-950 */
+  --color-light-text-secondary: #71717a; /* zinc-500 */
+
+  /* The Accent is pure contrast instead of generic AI green */
+  --color-accent: #ffffff; 
+  --color-accent-hover: #e4e4e7;
+}
+
+.light {
+  --color-accent: #000000;
+  --color-accent-hover: #27272a;
 }
 
 * {
