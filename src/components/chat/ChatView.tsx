@@ -274,8 +274,8 @@ export default function ChatView() {
     );
   }
 
-  // Coming Soon (video, more — image/code now have own views)
-  if (activeMode === 'video' || activeMode === 'more' || activeMode === 'image') {
+  // Coming Soon (video, more)
+  if (activeMode === 'video' || activeMode === 'more') {
     return (
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
