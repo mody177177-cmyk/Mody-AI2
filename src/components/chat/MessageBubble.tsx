@@ -39,7 +39,7 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       className="py-4"
     >
-      <div className="max-w-2xl mx-auto px-4 md:px-0">
+      <div className="max-w-5xl mx-auto px-4 md:px-0">
         <div className={`flex gap-4 ${isUser ? 'justify-end' : 'justify-start'} group`}>
           {!isUser && (
             <div className={`flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center mt-1 border shadow-[0_0_15px_rgba(255,255,255,0.1)] ${isDark ? 'bg-gradient-to-b from-white/[0.08] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-black/[0.08] to-black/[0.02] border-black/10'}`}>

@@ -67,7 +67,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const canSend = (value.trim().length > 0 || images.length > 0) && !isStreaming && !disabled;
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 relative z-20">
+    <div className="w-full max-w-5xl mx-auto px-4 relative z-20">
       {/* Mode Toggle */}
       <div className="flex justify-center mb-3">
         <div className={`flex items-center p-1 rounded-full border ${isDark ? 'bg-black/40 border-white/10 backdrop-blur-md' : 'bg-white/40 border-black/10 backdrop-blur-md'}`}>

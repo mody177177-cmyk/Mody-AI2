@@ -22,7 +22,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
 
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-4">
-      <div className="mb-10 w-full max-w-2xl">
+      <div className="mb-10 w-full max-w-5xl">
         <div className="relative w-16 h-16 mx-auto mb-8">
           {/* Subtle glow behind logo */}
           <div className={`absolute inset-0 blur-xl rounded-full opacity-50 ${isDark ? 'bg-white/20' : 'bg-black/10'}`} />
@@ -46,7 +46,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           <span className={`text-[9px] px-1.5 py-0.5 rounded-sm font-bold uppercase ${isDark ? 'bg-white/10 text-white/50' : 'bg-black/10 text-black/50'}`}>Beta</span>
         </a>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-5xl">
         {prompts.map((item, idx) => (
           <button key={idx} onClick={() => onPromptClick(item.text)} className={`group text-left px-5 py-4 rounded-2xl border transition-all duration-200 ${isDark ? 'border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10' : 'border-black/5 bg-black/[0.01] hover:bg-black/[0.03] hover:border-black/10'}`}>
             <div className={`text-[14px] font-medium tracking-tight mb-1 transition-colors ${isDark ? 'text-white/80 group-hover:text-white' : 'text-black/80 group-hover:text-black'}`}>{item.title}</div>
