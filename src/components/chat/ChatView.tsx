@@ -58,8 +58,8 @@ export default function ChatView() {
   useEffect(() => { if (mounted) saveSettings(settings); }, [settings, mounted]);
 
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, []);
+    messagesEndRef.current?.scrollIntoView({ behavior: isStreaming ? 'auto' : 'smooth' });
+  }, [isStreaming]);
 
   useEffect(() => { scrollToBottom(); }, [threads, isWaiting, scrollToBottom]);
 

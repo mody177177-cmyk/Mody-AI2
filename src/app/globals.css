@@ -55,7 +55,14 @@ body {
   overflow: hidden;
   height: 100dvh;
   background-color: var(--color-dark-bg);
+  background-image: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.03) 0%, transparent 70%);
+  background-attachment: fixed;
   color: var(--color-dark-text);
+}
+
+.light body {
+  background-color: var(--color-light-bg);
+  background-image: radial-gradient(circle at 50% 0%, rgba(0,0,0,0.02) 0%, transparent 70%);
 }
 
 /* Scrollbar styling */

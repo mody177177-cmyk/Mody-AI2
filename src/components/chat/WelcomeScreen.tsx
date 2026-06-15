@@ -23,8 +23,12 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-4">
       <div className="mb-10 w-full max-w-2xl">
-        <div className={`w-12 h-12 rounded-[14px] flex items-center justify-center mb-6 mx-auto border shadow-sm ${isDark ? 'bg-gradient-to-b from-white/10 to-transparent border-white/10' : 'bg-gradient-to-b from-black/5 to-transparent border-black/10'}`}>
-          <span className={`text-lg font-bold font-mono tracking-tight ${isDark ? 'text-white' : 'text-black'}`}>M</span>
+        <div className="relative w-16 h-16 mx-auto mb-8">
+          {/* Subtle glow behind logo */}
+          <div className={`absolute inset-0 blur-xl rounded-full opacity-50 ${isDark ? 'bg-white/20' : 'bg-black/10'}`} />
+          <div className={`relative w-full h-full rounded-[16px] flex items-center justify-center border shadow-lg backdrop-blur-md transition-all ${isDark ? 'bg-gradient-to-b from-white/10 to-transparent border-white/10 shadow-white/5' : 'bg-gradient-to-b from-black/5 to-transparent border-black/10 shadow-black/5'}`}>
+            <span className={`text-2xl font-bold font-mono tracking-tight ${isDark ? 'text-white' : 'text-black'}`}>M</span>
+          </div>
         </div>
         <h1 className={`text-[28px] font-medium tracking-tight text-center mb-2.5 ${isDark ? 'text-white' : 'text-black'}`}>
           {t('welcomeTitle', lang)}
