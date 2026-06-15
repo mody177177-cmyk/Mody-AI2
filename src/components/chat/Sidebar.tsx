@@ -23,7 +23,7 @@ import { useTheme } from '@/components/providers/ThemeProvider';
 import type { ChatThread, UserSettings } from '@/lib/types';
 import { truncateText } from '@/lib/utils';
 import { t } from '@/lib/i18n';
-import AdminDashboard from './admin/AdminDashboard';
+import AdminDashboard from '../admin/AdminDashboard';
 
 export type AppMode = 'chat' | 'evil' | 'image' | 'video' | 'code' | 'more' | 'settings';
 
