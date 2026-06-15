@@ -135,27 +135,19 @@ export default function ChatView() {
 
       try {
         const seed = Math.floor(Math.random() * 999999);
-        // Use Pollinations.ai directly from the browser — free, fast, no API key needed
+        // Use Pollinations.ai URL directly — no fetch needed, no CORS issues
+        // img tags can load any external URL without CORS restrictions
         const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(content)}?width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
-        
-        const res = await fetch(imageUrl);
-        if (!res.ok) throw new Error('Pollinations fetch failed');
-        const blob = await res.blob();
 
-        const reader = new FileReader();
-        reader.readAsDataURL(blob);
-        reader.onloadend = () => {
-          const base64data = reader.result as string;
-          const assistantMessage: ChatMessage = {
-            id: generateId(), role: 'assistant', content: '✨ Image generated!', images: [base64data], timestamp: Date.now()
-          };
-          setThreads((prev) => addMessageToThread(prev, threadId, assistantMessage));
-          setIsWaiting(false);
-          consumeTokens('image gen');
+        const assistantMessage: ChatMessage = {
+          id: generateId(), role: 'assistant', content: '✨ Image generated!', images: [imageUrl], timestamp: Date.now()
         };
+        setThreads((prev) => addMessageToThread(prev, threadId, assistantMessage));
+        setIsWaiting(false);
+        consumeTokens('image gen');
       } catch (err) {
         setIsWaiting(false);
-        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: '❌ Image generation failed. Please check your internet and try again.', timestamp: Date.now() };
+        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: '❌ Image generation failed. Please try again.', timestamp: Date.now() };
         setThreads((prev) => addMessageToThread(prev, threadId, errorMsg));
       }
       return;

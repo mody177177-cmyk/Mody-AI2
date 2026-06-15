@@ -48,10 +48,26 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
           )}
           <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[80%]`}>
             {message.images && message.images.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-3">
-                {message.images.map((img, i) => (
-                  <img key={i} src={img} alt="attachment" className="max-w-[200px] max-h-[200px] rounded-xl border border-white/10 shadow-md object-cover" />
-                ))}
+              <div className="flex flex-wrap gap-3 mb-3">
+                {message.images.map((img, i) => {
+                  const isGenerated = img.startsWith('http') && !img.startsWith('data:');
+                  return (
+                    <div key={i} className={`relative rounded-2xl overflow-hidden border shadow-lg ${isDark ? 'border-white/10' : 'border-black/10'} ${isGenerated ? 'w-full max-w-sm' : 'w-[200px] h-[200px]'}`}>
+                      {isGenerated && (
+                        <div className={`absolute inset-0 animate-pulse ${isDark ? 'bg-white/5' : 'bg-black/5'}`} />
+                      )}
+                      <img
+                        src={img}
+                        alt={isGenerated ? 'AI generated image' : 'attachment'}
+                        className={`relative w-full object-cover ${isGenerated ? 'min-h-[300px]' : 'h-full'}`}
+                        onLoad={(e) => {
+                          const skeleton = (e.target as HTMLImageElement).previousElementSibling as HTMLElement;
+                          if (skeleton) skeleton.style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             )}
             <div className={`${isUser ? `rounded-[24px] rounded-tr-sm px-6 py-4 border backdrop-blur-sm ${isDark ? 'bg-white/10 text-white border-white/5 shadow-sm' : 'bg-black/5 text-black border-black/5 shadow-sm'}` : `py-1.5 ${isDark ? 'text-white/80' : 'text-black/80'}`}`}>
