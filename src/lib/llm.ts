@@ -28,9 +28,27 @@ interface LLMConfig {
 export async function executeWithFailover(
   configs: LLMConfig[],
   systemPrompt: string,
-  messages: { role: string; content: string }[]
+  messages: { role: string; content: string; images?: string[] }[]
 ): Promise<Response> {
-  const cleanMessages = messages.map(msg => ({ role: msg.role, content: msg.content }));
+  // Format messages to handle images (multimodal)
+  const cleanMessages = messages.map(msg => {
+    if (msg.images && msg.images.length > 0) {
+      // Build multimodal content array for vision models
+      const contentParts: any[] = [{ type: 'text', text: msg.content || 'What is in this image?' }];
+      for (const img of msg.images) {
+        // Support both base64 data URLs and regular URLs
+        if (img.startsWith('data:')) {
+          const [meta, b64data] = img.split(',');
+          const mimeType = meta.split(':')[1].split(';')[0];
+          contentParts.push({ type: 'image_url', image_url: { url: `data:${mimeType};base64,${b64data}` } });
+        } else {
+          contentParts.push({ type: 'image_url', image_url: { url: img } });
+        }
+      }
+      return { role: msg.role, content: contentParts };
+    }
+    return { role: msg.role, content: msg.content };
+  });
 
   for (const config of configs) {
     let keys: string[] = [];

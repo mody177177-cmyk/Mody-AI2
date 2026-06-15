@@ -80,7 +80,6 @@ export default function Sidebar({
     { id: 'chat' as const, label: t('modyChat', lang), icon: MessageSquare, evil: false, badge: null, soon: false },
     { id: 'evil' as const, label: t('shadowMode', lang), icon: Skull, evil: true, badge: '18+', soon: false },
     { id: 'code' as const, label: t('codeAi', lang), icon: Code, evil: false, badge: 'NEW', soon: false },
-    { id: 'image' as const, label: t('imageAi', lang), icon: Image, evil: false, badge: 'SOON', soon: true },
     { id: 'video' as const, label: t('videoAi', lang), icon: Video, evil: false, badge: 'SOON', soon: true },
     { id: 'more' as const, label: t('moreTools', lang), icon: Sparkles, evil: false, badge: 'SOON', soon: true },
   ];

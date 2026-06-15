@@ -39,7 +39,7 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       className="py-4"
     >
-      <div className="max-w-3xl mx-auto px-4 md:px-0">
+      <div className="max-w-2xl mx-auto px-4 md:px-0">
         <div className={`flex gap-4 ${isUser ? 'justify-end' : 'justify-start'} group`}>
           {!isUser && (
             <div className={`flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center mt-1 border shadow-[0_0_15px_rgba(255,255,255,0.1)] ${isDark ? 'bg-gradient-to-b from-white/[0.08] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-black/[0.08] to-black/[0.02] border-black/10'}`}>
@@ -47,6 +47,13 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
             </div>
           )}
           <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[80%]`}>
+            {message.images && message.images.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-3">
+                {message.images.map((img, i) => (
+                  <img key={i} src={img} alt="attachment" className="max-w-[200px] max-h-[200px] rounded-xl border border-white/10 shadow-md object-cover" />
+                ))}
+              </div>
+            )}
             <div className={`${isUser ? `rounded-[24px] rounded-tr-sm px-6 py-4 border backdrop-blur-sm ${isDark ? 'bg-white/10 text-white border-white/5 shadow-sm' : 'bg-black/5 text-black border-black/5 shadow-sm'}` : `py-1.5 ${isDark ? 'text-white/80' : 'text-black/80'}`}`}>
               {isUser ? (
                 <p className={`${fontSize} leading-relaxed whitespace-pre-wrap`}>{message.content}</p>

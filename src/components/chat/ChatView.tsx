@@ -10,10 +10,10 @@ import WelcomeScreen from './WelcomeScreen';
 import TypingIndicator from './TypingIndicator';
 import EvilChatView from './EvilChatView';
 import ComingSoon from './ComingSoon';
-import ImageGenerator from './ImageGenerator';
 import CodeAIView from './CodeAIView';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
+import DiscordGate from './DiscordGate';
 import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
 import { getSettings, saveSettings } from '@/lib/settingsStore';
@@ -42,6 +42,7 @@ export default function ChatView() {
   const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [showTokenPopup, setShowTokenPopup] = useState(false);
+  const [hasJoinedDiscord, setHasJoinedDiscord] = useState(true);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -51,6 +52,7 @@ export default function ChatView() {
     setMounted(true);
     setThreads(getThreads());
     setSettings(getSettings());
+    if (localStorage.getItem('mody-joined-discord') !== 'true') setHasJoinedDiscord(false);
     if (typeof window !== 'undefined' && window.innerWidth < 768) setSidebarOpen(false);
   }, []);
 
@@ -118,14 +120,59 @@ export default function ChatView() {
     setThreads((prev) => prev.map((t) => t.id !== threadId ? t : { ...t, messages: t.messages.map((m) => m.id !== messageId ? m : { ...m, disliked: !m.disliked, liked: false }) }));
   }, []);
 
-  const sendMessage = useCallback(async (content: string, threadId: string) => {
+  const sendMessage = useCallback(async (content: string, threadId: string, images?: string[], isImageGen?: boolean) => {
     // Check tokens before sending
     if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) {
       setShowTokenPopup(true);
       return;
     }
 
-    const userMessage: ChatMessage = { id: generateId(), role: 'user', content, timestamp: Date.now() };
+    if (isImageGen) {
+      const userMessage: ChatMessage = { id: generateId(), role: 'user', content, timestamp: Date.now() };
+      setThreads((prev) => addMessageToThread(prev, threadId, userMessage));
+      setInput('');
+      setIsWaiting(true);
+
+      try {
+        const seed = Math.floor(Math.random() * 999999);
+        const params = new URLSearchParams({ prompt: content, width: '1024', height: '1024', seed: String(seed) });
+        let blob: Blob | null = null;
+        let retries = 0;
+        
+        while (retries < 15) {
+          const res = await fetch(`/api/generate-image?${params.toString()}`);
+          if (res.status === 503) {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            retries++;
+            continue;
+          }
+          if (!res.ok) throw new Error('Failed to generate image');
+          blob = await res.blob();
+          break;
+        }
+
+        if (!blob) throw new Error('Timeout');
+
+        const reader = new FileReader();
+        reader.readAsDataURL(blob);
+        reader.onloadend = () => {
+          const base64data = reader.result as string;
+          const assistantMessage: ChatMessage = { 
+            id: generateId(), role: 'assistant', content: '✨ Image generated successfully!', images: [base64data], timestamp: Date.now() 
+          };
+          setThreads((prev) => addMessageToThread(prev, threadId, assistantMessage));
+          setIsWaiting(false);
+          consumeTokens('image generated consume tokens');
+        };
+      } catch (err) {
+        setIsWaiting(false);
+        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: 'Image generation failed. Please try again.', timestamp: Date.now() };
+        setThreads((prev) => addMessageToThread(prev, threadId, errorMsg));
+      }
+      return;
+    }
+
+    const userMessage: ChatMessage = { id: generateId(), role: 'user', content, images, timestamp: Date.now() };
     setThreads((prev) => addMessageToThread(prev, threadId, userMessage));
     setInput('');
     setIsWaiting(true);
@@ -133,8 +180,8 @@ export default function ChatView() {
     const assistantMessage: ChatMessage = { id: generateId(), role: 'assistant', content: '', timestamp: Date.now() };
     const currentThread = threads.find((t) => t.id === threadId);
     const allMessages = [
-      ...(currentThread?.messages || []).map((m) => ({ role: m.role, content: m.content })),
-      { role: 'user' as const, content },
+      ...(currentThread?.messages || []).map((m) => ({ role: m.role, content: m.content, images: m.images })),
+      { role: 'user' as const, content, images },
     ];
 
     try {
@@ -200,9 +247,9 @@ export default function ChatView() {
     }
   }, [threads, consumeTokens, settings]);
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback((images?: string[], isImageGen?: boolean) => {
     const trimmed = input.trim();
-    if (!trimmed || isStreaming) return;
+    if ((!trimmed && (!images || images.length === 0)) || isStreaming) return;
     if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
 
     let threadId = activeThreadId;
@@ -212,7 +259,7 @@ export default function ChatView() {
       setThreads((prev) => [newThread, ...prev]);
       setActiveThreadId(threadId);
     }
-    sendMessage(trimmed, threadId);
+    sendMessage(trimmed, threadId, images, isImageGen);
   }, [input, isStreaming, activeThreadId, sendMessage, settings]);
 
   const handleStop = useCallback(() => {
@@ -244,6 +291,11 @@ export default function ChatView() {
 
   if (!mounted) return <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}><div className="flex-1" /></div>;
 
+  const handleUnlockDiscord = () => {
+    localStorage.setItem('mody-joined-discord', 'true');
+    setHasJoinedDiscord(true);
+  };
+
   const sidebarProps = {
     threads, activeThreadId, onSelectThread: handleSelectThread, onNewChat: handleNewChat,
     onDeleteThread: handleDeleteThread, isOpen: sidebarOpen, onClose: () => setSidebarOpen(false),
@@ -256,23 +308,7 @@ export default function ChatView() {
     </button>
   );
 
-  // Image Generator
-  if (activeMode === 'image') {
-    return (
-      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
-        <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          <header className={`flex items-center h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-            {headerBtn}
-          </header>
-          <div className="flex-1 overflow-hidden">
-            <ImageGenerator language={lang} />
-          </div>
-        </div>
-        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
-      </div>
-    );
-  }
+
 
   // Coming Soon (video, more)
   if (activeMode === 'video' || activeMode === 'more') {
@@ -344,48 +380,51 @@ export default function ChatView() {
 
   // Normal Chat
   return (
-    <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
-      <Sidebar {...sidebarProps} />
-      <div className="flex-1 flex flex-col min-w-0 h-full">
-        <header className={`flex items-center justify-between h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-          <div className="flex items-center gap-2">
-            {headerBtn}
-            <span className={`text-sm font-medium ${isDark ? 'text-dark-text' : 'text-light-text'}`}>{t('modyChat', lang)}</span>
-          </div>
-          <span className={`text-sm px-3 py-1.5 rounded-full font-semibold tracking-wide border shadow-sm ${isDark ? 'bg-white/10 text-white/90 border-white/10' : 'bg-black/5 text-black/80 border-black/10'}`}>BETA</span>
-        </header>
-        <div className="flex-1 overflow-y-auto relative z-10">
-          {/* Subtle background glow */}
-          {isDark && <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-[400px] bg-white/[0.02] blur-[120px] rounded-full pointer-events-none" />}
-          
-          {!activeThread || activeThread.messages.length === 0 ? (
-            <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
-          ) : (
-            <div className="pb-24 pt-4">
-              {activeThread.messages.map((message, idx) => (
-                <MessageBubble
-                  key={message.id}
-                  message={message}
-                  isStreaming={isStreaming && idx === activeThread.messages.length - 1 && message.role === 'assistant'}
-                  isLast={idx === activeThread.messages.length - 1 && message.role === 'assistant'}
-                  onRegenerate={handleRegenerate}
-                  onLike={() => handleLike(activeThread.id, message.id)}
-                  onDislike={() => handleDislike(activeThread.id, message.id)}
-                  settings={settings}
-                />
-              ))}
-              {isWaiting && <TypingIndicator />}
-              <div ref={messagesEndRef} className="h-12" />
+    <>
+      {!hasJoinedDiscord && <DiscordGate onUnlock={handleUnlockDiscord} isDark={isDark} />}
+      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
+        <Sidebar {...sidebarProps} />
+        <div className="flex-1 flex flex-col min-w-0 h-full">
+          <header className={`flex items-center justify-between h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
+            <div className="flex items-center gap-2">
+              {headerBtn}
+              <span className={`text-sm font-medium ${isDark ? 'text-dark-text' : 'text-light-text'}`}>{t('modyChat', lang)}</span>
             </div>
-          )}
-        </div>
-        <div className="absolute bottom-6 left-0 right-0 z-20 pointer-events-none">
-          <div className="pointer-events-auto">
-            <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
+            <span className={`text-sm px-3 py-1.5 rounded-full font-semibold tracking-wide border shadow-sm ${isDark ? 'bg-white/10 text-white/90 border-white/10' : 'bg-black/5 text-black/80 border-black/10'}`}>BETA</span>
+          </header>
+          <div className="flex-1 overflow-y-auto relative z-10">
+            {/* Subtle background glow */}
+            {isDark && <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-[400px] bg-white/[0.02] blur-[120px] rounded-full pointer-events-none" />}
+            
+            {!activeThread || activeThread.messages.length === 0 ? (
+              <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
+            ) : (
+              <div className="pb-24 pt-4">
+                {activeThread.messages.map((message, idx) => (
+                  <MessageBubble
+                    key={message.id}
+                    message={message}
+                    isStreaming={isStreaming && idx === activeThread.messages.length - 1 && message.role === 'assistant'}
+                    isLast={idx === activeThread.messages.length - 1 && message.role === 'assistant'}
+                    onRegenerate={handleRegenerate}
+                    onLike={() => handleLike(activeThread.id, message.id)}
+                    onDislike={() => handleDislike(activeThread.id, message.id)}
+                    settings={settings}
+                  />
+                ))}
+                {isWaiting && <TypingIndicator />}
+                <div ref={messagesEndRef} className="h-12" />
+              </div>
+            )}
+          </div>
+          <div className="absolute bottom-6 left-0 right-0 z-20 pointer-events-none">
+            <div className="pointer-events-auto">
+              <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
+            </div>
           </div>
         </div>
+        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
       </div>
-      <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
-    </div>
+    </>
   );
 }
