@@ -9,7 +9,7 @@ import { t } from '@/lib/i18n';
 interface ChatInputProps {
   value: string;
   onChange: (value: string) => void;
-  onSubmit: (images?: string[], isImageGen?: boolean) => void;
+  onSubmit: (images?: string[]) => void;
   onStop: () => void;
   isStreaming: boolean;
   disabled?: boolean;
@@ -23,7 +23,6 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const isDark = theme === 'dark';
   
   const [images, setImages] = useState<string[]>([]);
-  const [isImageGen, setIsImageGen] = useState(false);
 
   const adjustHeight = useCallback(() => {
     const textarea = textareaRef.current;
@@ -39,7 +38,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
     if (e.key === 'Enter' && !e.shiftKey) { 
       e.preventDefault(); 
       if (!isStreaming && (value.trim() || images.length > 0)) {
-        onSubmit(images, isImageGen);
+        onSubmit(images);
         setImages([]);
       }
     }
@@ -68,18 +67,6 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 relative z-20">
-      {/* Mode Toggle */}
-      <div className="flex justify-center mb-3">
-        <div className={`flex items-center p-1 rounded-full border ${isDark ? 'bg-black/40 border-white/10 backdrop-blur-md' : 'bg-white/40 border-black/10 backdrop-blur-md'}`}>
-          <button onClick={() => setIsImageGen(false)} className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${!isImageGen ? (isDark ? 'bg-white text-black' : 'bg-black text-white') : (isDark ? 'text-white/50 hover:text-white' : 'text-black/50 hover:text-black')}`}>
-            <MessageSquare size={14} /> Text AI
-          </button>
-          <button onClick={() => setIsImageGen(true)} className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${isImageGen ? (isDark ? 'bg-white text-black' : 'bg-black text-white') : (isDark ? 'text-white/50 hover:text-white' : 'text-black/50 hover:text-black')}`}>
-            <ImageIcon size={14} /> Image Gen
-          </button>
-        </div>
-      </div>
-
       <div className={`relative flex flex-col rounded-[28px] border shadow-[0_8px_30px_rgb(0,0,0,0.5)] backdrop-blur-2xl transition-all duration-300 ${isDark ? 'bg-black/60 border-white/10 focus-within:border-white/30 focus-within:bg-black/80' : 'bg-white/80 border-black/10 focus-within:border-black/30 focus-within:bg-white focus-within:shadow-md'}`}>
         
         {/* Image Previews */}
@@ -101,8 +88,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           
           <button 
             onClick={() => fileInputRef.current?.click()}
-            disabled={isImageGen}
-            className={`p-3.5 ml-2 mb-2.5 rounded-full transition-colors ${isImageGen ? 'opacity-20 cursor-not-allowed' : (isDark ? 'text-white/40 hover:text-white hover:bg-white/10' : 'text-black/40 hover:text-black hover:bg-black/10')}`}
+            className={`p-3.5 ml-2 mb-2.5 rounded-full transition-colors ${isDark ? 'text-white/40 hover:text-white hover:bg-white/10' : 'text-black/40 hover:text-black hover:bg-black/10'}`}
             title="Attach images"
           >
             <Paperclip size={18} />
@@ -110,7 +96,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
           <textarea
             ref={textareaRef} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={handleKeyDown}
-            placeholder={isImageGen ? "Describe the image you want to create..." : t('messagePlaceholder', lang)} 
+            placeholder={t('messagePlaceholder', lang)} 
             disabled={disabled} rows={1}
             className={`flex-1 bg-transparent py-5 px-3 text-[15px] font-mono leading-relaxed placeholder:text-[15px] focus:outline-none ${isDark ? 'text-white placeholder:text-white/30' : 'text-black placeholder:text-black/40'}`}
             style={{ maxHeight: 200, resize: 'none' }}
@@ -121,7 +107,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
                 <Square size={16} fill="currentColor" />
               </button>
             ) : (
-              <button onClick={() => { onSubmit(images, isImageGen); setImages([]); }} disabled={!canSend} className={`p-3.5 rounded-full transition-all duration-200 flex items-center justify-center shadow-md ${canSend ? isDark ? 'bg-white text-black hover:scale-105' : 'bg-black text-white hover:scale-105' : isDark ? 'bg-white/20 text-white opacity-10' : 'bg-black/10 text-black/30 opacity-10'}`} title={t('sendMessage', lang)}>
+              <button onClick={() => { onSubmit(images); setImages([]); }} disabled={!canSend} className={`p-3.5 rounded-full transition-all duration-200 flex items-center justify-center shadow-md ${canSend ? isDark ? 'bg-white text-black hover:scale-105' : 'bg-black text-white hover:scale-105' : isDark ? 'bg-white/20 text-white opacity-10' : 'bg-black/10 text-black/30 opacity-10'}`} title={t('sendMessage', lang)}>
                 <ArrowUp size={16} strokeWidth={2.5} />
               </button>
             )}

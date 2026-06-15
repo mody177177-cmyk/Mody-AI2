@@ -120,36 +120,10 @@ export default function ChatView() {
     setThreads((prev) => prev.map((t) => t.id !== threadId ? t : { ...t, messages: t.messages.map((m) => m.id !== messageId ? m : { ...m, disliked: !m.disliked, liked: false }) }));
   }, []);
 
-  const sendMessage = useCallback(async (content: string, threadId: string, images?: string[], isImageGen?: boolean) => {
+  const sendMessage = useCallback(async (content: string, threadId: string, images?: string[]) => {
     // Check tokens before sending
     if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) {
       setShowTokenPopup(true);
-      return;
-    }
-
-    if (isImageGen) {
-      const userMessage: ChatMessage = { id: generateId(), role: 'user', content, timestamp: Date.now() };
-      setThreads((prev) => addMessageToThread(prev, threadId, userMessage));
-      setInput('');
-      setIsWaiting(true);
-
-      try {
-        const seed = Math.floor(Math.random() * 999999);
-        // Use Pollinations.ai URL directly — no fetch needed, no CORS issues
-        // img tags can load any external URL without CORS restrictions
-        const imageUrl = `https://pollinations.ai/p/${encodeURIComponent(content)}?width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
-
-        const assistantMessage: ChatMessage = {
-          id: generateId(), role: 'assistant', content: '✨ Image generated!', images: [imageUrl], timestamp: Date.now()
-        };
-        setThreads((prev) => addMessageToThread(prev, threadId, assistantMessage));
-        setIsWaiting(false);
-        consumeTokens('image gen');
-      } catch (err) {
-        setIsWaiting(false);
-        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: '❌ Image generation failed. Please try again.', timestamp: Date.now() };
-        setThreads((prev) => addMessageToThread(prev, threadId, errorMsg));
-      }
       return;
     }
 
@@ -228,7 +202,7 @@ export default function ChatView() {
     }
   }, [threads, consumeTokens, settings]);
 
-  const handleSubmit = useCallback((images?: string[], isImageGen?: boolean) => {
+  const handleSubmit = useCallback((images?: string[]) => {
     const trimmed = input.trim();
     if ((!trimmed && (!images || images.length === 0)) || isStreaming) return;
     if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
@@ -240,7 +214,7 @@ export default function ChatView() {
       setThreads((prev) => [newThread, ...prev]);
       setActiveThreadId(threadId);
     }
-    sendMessage(trimmed, threadId, images, isImageGen);
+    sendMessage(trimmed, threadId, images);
   }, [input, isStreaming, activeThreadId, sendMessage, settings]);
 
   const handleStop = useCallback(() => {
