@@ -137,7 +137,7 @@ export default function ChatView() {
         const seed = Math.floor(Math.random() * 999999);
         // Use Pollinations.ai URL directly — no fetch needed, no CORS issues
         // img tags can load any external URL without CORS restrictions
-        const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(content)}?width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
+        const imageUrl = `https://pollinations.ai/p/${encodeURIComponent(content)}?width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
 
         const assistantMessage: ChatMessage = {
           id: generateId(), role: 'assistant', content: '✨ Image generated!', images: [imageUrl], timestamp: Date.now()
