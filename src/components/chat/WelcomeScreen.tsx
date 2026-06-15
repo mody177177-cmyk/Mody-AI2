@@ -38,7 +38,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
         </p>
 
         <a 
-          href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.0/MODY-Agent-Setup.exe"
+          href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
           className={`inline-flex items-center gap-2 mt-6 px-4 py-2 rounded-full text-[12px] font-medium tracking-wide transition-all duration-200 ${isDark ? 'text-white/40 hover:text-white/80 hover:bg-white/5 border border-white/[0.06] hover:border-white/15' : 'text-black/40 hover:text-black/80 hover:bg-black/5 border border-black/[0.06] hover:border-black/15'}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
