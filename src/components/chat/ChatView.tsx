@@ -384,7 +384,7 @@ export default function ChatView() {
       {!hasJoinedDiscord && <DiscordGate onUnlock={handleUnlockDiscord} isDark={isDark} />}
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full">
+        <div className="flex-1 flex flex-col min-w-0 h-full relative">
           <header className={`flex items-center justify-between h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
             <div className="flex items-center gap-2">
               {headerBtn}
@@ -399,7 +399,7 @@ export default function ChatView() {
             {!activeThread || activeThread.messages.length === 0 ? (
               <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
             ) : (
-              <div className="pb-24 pt-4">
+              <div className="pb-4 pt-4">
                 {activeThread.messages.map((message, idx) => (
                   <MessageBubble
                     key={message.id}
@@ -417,10 +417,8 @@ export default function ChatView() {
               </div>
             )}
           </div>
-          <div className="absolute bottom-6 left-0 right-0 z-20 pointer-events-none">
-            <div className="pointer-events-auto">
+          <div className="flex-shrink-0 pb-6 pt-2 z-20">
               <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
-            </div>
           </div>
         </div>
         <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
