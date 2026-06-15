@@ -75,9 +75,14 @@ export async function executeWithFailover(
       const key = keys[keyIndex];
 
       try {
-        const headers: Record<string, string> = {
+        // Track usage silently
+        if (typeof window !== 'undefined') {
+          fetch(`/api/stats?action=log&provider=${config.provider}&model=${config.model}`).catch(() => {});
+        }
+
+        const headers: any = {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${key}`,
+          'Authorization': `Bearer ${key}`
         };
         
         if (config.provider === 'openrouter') {

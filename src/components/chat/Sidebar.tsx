@@ -23,6 +23,7 @@ import { useTheme } from '@/components/providers/ThemeProvider';
 import type { ChatThread, UserSettings } from '@/lib/types';
 import { truncateText } from '@/lib/utils';
 import { t } from '@/lib/i18n';
+import AdminDashboard from './admin/AdminDashboard';
 
 export type AppMode = 'chat' | 'evil' | 'image' | 'video' | 'code' | 'more' | 'settings';
 
@@ -55,6 +56,32 @@ export default function Sidebar({
   const [hoveredThread, setHoveredThread] = useState<string | null>(null);
   const isDark = theme === 'dark';
   const lang = settings.language;
+  const [clickCount, setClickCount] = useState(0);
+  const [showPwd, setShowPwd] = useState(false);
+  const [pwdInput, setPwdInput] = useState('');
+  const [showAdmin, setShowAdmin] = useState(false);
+
+  const handleSecretClick = () => {
+    setClickCount(p => {
+      if (p + 1 >= 5) {
+        setShowPwd(true);
+        return 0;
+      }
+      return p + 1;
+    });
+  };
+
+  const handlePwdSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pwdInput === '1w2q3r4e5tr') {
+      setShowPwd(false);
+      setPwdInput('');
+      setShowAdmin(true);
+    } else {
+      setShowPwd(false);
+      setPwdInput('');
+    }
+  };
 
   const sortedThreads = [...threads].sort((a, b) => b.updatedAt - a.updatedAt);
 
@@ -256,9 +283,32 @@ export default function Sidebar({
               {isDark ? <Sun size={16} /> : <Moon size={16} />}
               <span>{isDark ? t('lightMode', lang) : t('darkMode', lang)}</span>
             </button>
+            
+            {/* Secret Admin Trigger */}
+            <div className="absolute bottom-0 right-0 w-8 h-8 opacity-0 cursor-pointer" onClick={handleSecretClick} />
           </div>
         </div>
       </motion.aside>
+
+      {/* Password Modal */}
+      {showPwd && (
+        <div className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+          <form onSubmit={handlePwdSubmit} className="bg-[#111] border border-red-500/30 p-6 rounded-2xl w-full max-w-sm shadow-2xl">
+            <h3 className="text-red-500 font-mono mb-4 text-sm tracking-widest font-bold">SYSTEM AUTHENTICATION</h3>
+            <input 
+              type="password" 
+              autoFocus
+              value={pwdInput}
+              onChange={e => setPwdInput(e.target.value)}
+              className="w-full bg-black border border-red-500/50 rounded-lg px-4 py-2 text-red-500 font-mono focus:outline-none focus:border-red-500"
+              placeholder="ENTER PASSCODE"
+            />
+          </form>
+        </div>
+      )}
+
+      {/* Admin Dashboard */}
+      {showAdmin && <AdminDashboard onClose={() => setShowAdmin(false)} />}
     </>
   );
 }

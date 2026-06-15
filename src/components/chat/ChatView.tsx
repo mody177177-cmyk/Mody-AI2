@@ -65,6 +65,17 @@ export default function ChatView() {
 
   useEffect(() => { scrollToBottom(); }, [threads, isWaiting, scrollToBottom]);
 
+  // Ping for online stats
+  useEffect(() => {
+    const userId = typeof localStorage !== 'undefined' ? (localStorage.getItem('mody_uid') || Math.random().toString(36).slice(2)) : 'usr';
+    if (typeof localStorage !== 'undefined') localStorage.setItem('mody_uid', userId);
+    
+    const ping = () => fetch(`/api/stats?action=ping&userId=${userId}`).catch(() => {});
+    ping();
+    const interval = setInterval(ping, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
   const activeThread = threads.find((t) => t.id === activeThreadId) || null;
   const lang = settings.language;
 
