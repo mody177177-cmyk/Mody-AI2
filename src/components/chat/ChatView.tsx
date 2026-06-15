@@ -135,38 +135,27 @@ export default function ChatView() {
 
       try {
         const seed = Math.floor(Math.random() * 999999);
-        const params = new URLSearchParams({ prompt: content, width: '1024', height: '1024', seed: String(seed) });
-        let blob: Blob | null = null;
-        let retries = 0;
+        // Use Pollinations.ai directly from the browser — free, fast, no API key needed
+        const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(content)}?width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
         
-        while (retries < 15) {
-          const res = await fetch(`/api/generate-image?${params.toString()}`);
-          if (res.status === 503) {
-            await new Promise(resolve => setTimeout(resolve, 5000));
-            retries++;
-            continue;
-          }
-          if (!res.ok) throw new Error('Failed to generate image');
-          blob = await res.blob();
-          break;
-        }
-
-        if (!blob) throw new Error('Timeout');
+        const res = await fetch(imageUrl);
+        if (!res.ok) throw new Error('Pollinations fetch failed');
+        const blob = await res.blob();
 
         const reader = new FileReader();
         reader.readAsDataURL(blob);
         reader.onloadend = () => {
           const base64data = reader.result as string;
-          const assistantMessage: ChatMessage = { 
-            id: generateId(), role: 'assistant', content: '✨ Image generated successfully!', images: [base64data], timestamp: Date.now() 
+          const assistantMessage: ChatMessage = {
+            id: generateId(), role: 'assistant', content: '✨ Image generated!', images: [base64data], timestamp: Date.now()
           };
           setThreads((prev) => addMessageToThread(prev, threadId, assistantMessage));
           setIsWaiting(false);
-          consumeTokens('image generated consume tokens');
+          consumeTokens('image gen');
         };
       } catch (err) {
         setIsWaiting(false);
-        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: 'Image generation failed. Please try again.', timestamp: Date.now() };
+        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: '❌ Image generation failed. Please check your internet and try again.', timestamp: Date.now() };
         setThreads((prev) => addMessageToThread(prev, threadId, errorMsg));
       }
       return;
