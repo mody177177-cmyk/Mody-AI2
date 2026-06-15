@@ -17,9 +17,6 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
         const res = await fetch('/api/stats?action=get&pwd=1w2q3r4e5tr');
         if (res.ok) {
           const data = await res.json();
-          // Add some fake jitter to online users to make it look active even if it's just 1 user
-          const jitter = Math.floor(Math.random() * 5); 
-          data.onlineUsers = Math.max(1, data.onlineUsers * 3 + jitter); // multiplier for hacker effect
           setStats(data);
         }
       } catch (e) {}
