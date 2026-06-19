@@ -18,6 +18,7 @@ import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
 import { getSettings, saveSettings } from '@/lib/settingsStore';
 import { t } from '@/lib/i18n';
+import TopNav from './TopNav';
 import {
   getThreads,
   saveThreads,
@@ -292,14 +293,18 @@ export default function ChatView() {
     );
   }
 
+  // Create the shared TopNav element
+  const topNavElement = <TopNav activeMode={activeMode} onModeChange={setActiveMode} language={lang} />;
+
   // Settings
   if (activeMode === 'settings') {
     return (
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full">
+        <div className="flex-1 flex flex-col min-w-0 h-full relative">
+          {topNavElement}
           {!sidebarOpen && (
-            <div className="absolute top-3 left-3 z-10">{headerBtn}</div>
+            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
           )}
           <SettingsView settings={settings} onSettingsChange={handleSettingsChange} onUnlockTokens={handleUnlockTokens} />
         </div>
@@ -313,11 +318,12 @@ export default function ChatView() {
     return (
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          <header className={`flex items-center h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-            {headerBtn}
-          </header>
-          <div className="flex-1 overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
+          {topNavElement}
+          {!sidebarOpen && (
+            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
+          )}
+          <div className="flex-1 overflow-hidden pt-16">
             <CodeAIView language={lang} />
           </div>
         </div>
@@ -331,13 +337,14 @@ export default function ChatView() {
     return (
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full">
+        <div className="flex-1 flex flex-col min-w-0 h-full relative">
+          {topNavElement}
           {!sidebarOpen && (
-            <button onClick={() => setSidebarOpen(true)} className="absolute top-3 left-3 z-10 p-2 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-900/20 transition-colors">
-              <PanelLeft size={18} />
-            </button>
+            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
           )}
-          <EvilChatView settings={settings} onTokensEmpty={() => setShowTokenPopup(true)} onConsumeTokens={consumeTokens} />
+          <div className="flex-1 overflow-hidden pt-16">
+            <EvilChatView settings={settings} onTokensEmpty={() => setShowTokenPopup(true)} onConsumeTokens={consumeTokens} />
+          </div>
         </div>
         <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
       </div>
@@ -351,14 +358,11 @@ export default function ChatView() {
       <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
         <Sidebar {...sidebarProps} />
         <div className="flex-1 flex flex-col min-w-0 h-full relative">
-          <header className={`flex items-center justify-between h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-            <div className="flex items-center gap-2">
-              {headerBtn}
-              <span className={`text-sm font-medium ${isDark ? 'text-dark-text' : 'text-light-text'}`}>{t('modyChat', lang)}</span>
-            </div>
-            <span className={`text-sm px-3 py-1.5 rounded-full font-semibold tracking-wide border shadow-sm ${isDark ? 'bg-white/10 text-white/90 border-white/10' : 'bg-black/5 text-black/80 border-black/10'}`}>BETA</span>
-          </header>
-          <div className="flex-1 overflow-y-auto relative z-10">
+          {topNavElement}
+          {!sidebarOpen && (
+            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
+          )}
+          <div className="flex-1 overflow-y-auto relative z-10 pt-20">
             {!activeThread || activeThread.messages.length === 0 ? (
               <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
             ) : (

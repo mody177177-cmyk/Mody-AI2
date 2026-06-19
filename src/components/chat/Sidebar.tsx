@@ -145,43 +145,7 @@ export default function Sidebar({
             </button>
           </div>
 
-          {/* Modules */}
-          <div className={`px-2 py-2 border-b ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-            {MODULES.map((mod) => {
-              const Icon = mod.icon;
-              const isActive = activeMode === mod.id;
-              return (
-                <button
-                  key={mod.id}
-                  onClick={() => !mod.soon && onModeChange(mod.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm mb-0.5 transition-all ${
-                    mod.soon
-                      ? isDark ? 'opacity-40 cursor-not-allowed text-dark-text-secondary' : 'opacity-40 cursor-not-allowed text-light-text-secondary'
-                      : isActive
-                        ? mod.evil
-                          ? 'bg-gradient-to-r from-red-900/40 to-red-800/20 text-red-300 border border-red-800/50'
-                          : isDark ? 'bg-white/10 text-dark-text' : 'bg-black/5 text-light-text'
-                        : mod.evil
-                          ? isDark ? 'text-red-400/70 hover:bg-red-900/20 hover:text-red-300' : 'text-red-500/70 hover:bg-red-100 hover:text-red-600'
-                          : isDark ? 'text-dark-text-secondary hover:bg-white/5 hover:text-dark-text' : 'text-light-text-secondary hover:bg-black/5 hover:text-light-text'
-                  }`}
-                >
-                  <Icon size={16} />
-                  <span className="flex-1 text-left">{mod.label}</span>
-                  {mod.badge && (
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
-                      mod.evil ? 'bg-red-900/30 text-red-400'
-                      : mod.soon ? isDark ? 'bg-white/5 text-dark-text-secondary/60' : 'bg-black/5 text-light-text-secondary/60'
-                      : mod.badge === 'NEW' ? 'bg-accent/20 text-accent'
-                      : isDark ? 'bg-white/10 text-dark-text-secondary' : 'bg-black/10 text-light-text-secondary'
-                    }`}>
-                      {mod.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {/* Modules removed, moved to TopNav */}
 
           {/* Chat History */}
           {activeMode === 'chat' && (
