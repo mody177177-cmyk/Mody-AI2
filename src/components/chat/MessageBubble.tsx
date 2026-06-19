@@ -70,7 +70,7 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
                 })}
               </div>
             )}
-            <div className={`${isUser ? `rounded-[24px] rounded-tr-sm px-6 py-4 border backdrop-blur-sm ${isDark ? 'bg-white/10 text-white border-white/5 shadow-sm' : 'bg-black/5 text-black border-black/5 shadow-sm'}` : `py-1.5 ${isDark ? 'text-white/80' : 'text-black/80'}`}`}>
+            <div className={`${isUser ? `rounded-2xl px-5 py-3 ${isDark ? 'bg-[var(--color-dark-input)] text-white/90 shadow-sm' : 'bg-black/5 text-black border border-black/5 shadow-sm'}` : `py-1.5 ${isDark ? 'text-white/90' : 'text-black/90'}`}`}>
               {isUser ? (
                 <p className={`${fontSize} leading-relaxed whitespace-pre-wrap`}>{message.content}</p>
               ) : (

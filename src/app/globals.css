@@ -2,11 +2,11 @@
 @import "tailwindcss";
 
 @theme {
-  /* Ultra-premium dark mode (OLED Black / Zinc) */
-  --color-dark-bg: #000000;
-  --color-dark-sidebar: #09090b; /* zinc-950 */
-  --color-dark-input: #18181b; /* zinc-900 */
-  --color-dark-border: #27272a; /* zinc-800 */
+  /* Ultra-premium dark mode (Claude/Apple Minimalist Dark) */
+  --color-dark-bg: #18181b; /* zinc-900 */
+  --color-dark-sidebar: #131316; /* Slightly darker than bg */
+  --color-dark-input: #27272a; /* zinc-800 */
+  --color-dark-border: #3f3f46; /* zinc-700 */
   --color-dark-text: #fafafa; /* zinc-50 */
   --color-dark-text-secondary: #a1a1aa; /* zinc-400 */
   
@@ -55,8 +55,6 @@ body {
   overflow: hidden;
   height: 100dvh;
   background-color: var(--color-dark-bg);
-  background-image: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.03) 0%, transparent 70%);
-  background-attachment: fixed;
   color: var(--color-dark-text);
 }
 

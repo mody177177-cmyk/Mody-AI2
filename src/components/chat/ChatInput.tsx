@@ -67,7 +67,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 relative z-20">
-      <div className={`relative flex flex-col rounded-[28px] border shadow-[0_8px_30px_rgb(0,0,0,0.5)] backdrop-blur-2xl transition-all duration-300 ${isDark ? 'bg-black/60 border-white/10 focus-within:border-white/30 focus-within:bg-black/80' : 'bg-white/80 border-black/10 focus-within:border-black/30 focus-within:bg-white focus-within:shadow-md'}`}>
+      <div className={`relative flex flex-col rounded-2xl border transition-all duration-300 shadow-sm ${isDark ? 'bg-[var(--color-dark-input)] border-[var(--color-dark-border)] focus-within:border-white/20' : 'bg-white/80 border-black/10 focus-within:border-black/30 focus-within:bg-white focus-within:shadow-md'}`}>
         
         {/* Image Previews */}
         {images.length > 0 && (

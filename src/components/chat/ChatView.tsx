@@ -359,9 +359,6 @@ export default function ChatView() {
             <span className={`text-sm px-3 py-1.5 rounded-full font-semibold tracking-wide border shadow-sm ${isDark ? 'bg-white/10 text-white/90 border-white/10' : 'bg-black/5 text-black/80 border-black/10'}`}>BETA</span>
           </header>
           <div className="flex-1 overflow-y-auto relative z-10">
-            {/* Subtle background glow */}
-            {isDark && <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-[400px] bg-white/[0.02] blur-[120px] rounded-full pointer-events-none" />}
-            
             {!activeThread || activeThread.messages.length === 0 ? (
               <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
             ) : (
