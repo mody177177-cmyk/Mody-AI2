@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MODY AI Beta — Your AI Assistant",
+  title: "MODY AI — Your AI Assistant",
   description: "Your AI Assistant",
   icons: {
     icon: [
@@ -20,6 +20,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <body className="antialiased tracking-tight">
+        {/* Ambient blobs: Modern Dark Cinema (UI/UX Pro Max) */}
+        <div className="ambient-blob ambient-blob-1" aria-hidden="true" />
+        <div className="ambient-blob ambient-blob-2" aria-hidden="true" />
+        <div className="ambient-blob ambient-blob-3" aria-hidden="true" />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
