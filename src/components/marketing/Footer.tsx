@@ -31,7 +31,6 @@ export default function Footer() {
             <h4 className="text-white font-semibold mb-6">Product</h4>
             <ul className="space-y-4">
               <li><Link href="#features" className="text-white/50 hover:text-white transition-colors text-sm">Features</Link></li>
-              <li><Link href="#pricing" className="text-white/50 hover:text-white transition-colors text-sm">Pricing</Link></li>
               <li><Link href="/chat" className="text-white/50 hover:text-white transition-colors text-sm">App</Link></li>
             </ul>
           </div>

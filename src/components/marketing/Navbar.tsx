@@ -7,7 +7,6 @@ import { Menu, X, Terminal } from 'lucide-react';
 
 const navLinks = [
   { name: 'Features', href: '#features' },
-  { name: 'Pricing', href: '#pricing' },
   { name: 'FAQ', href: '#faq' },
   { name: 'Chat', href: '/chat' },
 ];
