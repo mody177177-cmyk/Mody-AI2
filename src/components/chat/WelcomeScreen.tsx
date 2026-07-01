@@ -32,7 +32,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
   };
 
   return (
-    <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 relative overflow-hidden">
+    <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 relative overflow-y-auto">
       
       {/* Floating ambient orbs */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
@@ -99,7 +99,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-white/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 <div className="relative z-10 flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center flex-shrink-0 group-hover:border-white/30 transition-colors duration-300">
+                  <div className="w-10 h-10 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0 group-hover:border-white/30 transition-colors duration-300">
                     <Icon size={18} className="text-white/40 group-hover:text-white transition-colors duration-300" />
                   </div>
                   <div>

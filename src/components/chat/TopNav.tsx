@@ -43,7 +43,7 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
             onClick={() => !tab.soon && onModeChange(tab.id)}
             title={tab.label}
             disabled={tab.soon}
-            className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-base font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20 flex-shrink-0"
+            className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-base font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20 shrink-0"
             style={{
               fontFamily: "'Fira Code', monospace",
               color: isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)',
@@ -62,7 +62,7 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
               />
             )}
             <span className="relative z-10 flex items-center gap-2">
-              <Icon size={15} strokeWidth={isActive ? 2.5 : 1.8} className="flex-shrink-0" />
+              <Icon size={15} strokeWidth={isActive ? 2.5 : 1.8} className="shrink-0" />
               <span className="hidden sm:inline whitespace-nowrap">{tab.label}</span>
               {tab.soon && (
                 <span
