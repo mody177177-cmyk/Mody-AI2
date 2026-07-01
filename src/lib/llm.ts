@@ -1,16 +1,7 @@
 export const API_KEYS = {
-  groq: [
-    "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",
-    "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" // The old one
-  ],
-  openrouter: [
-    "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"
-  ],
-  gemini: [
-    "AQ.Ab8RN6LQK0J9EXFuAs3L64AsA-fS1aX3tA36PRFv6pliv4laFA",
-    "AQ.Ab8RN6LhpKMa1bx7tLK5dwC2heCb5JGIfkBVTCcXL73ZOLAyTg",
-    "AQ.Ab8RN6IA4gNgMsNmGzdJS8PKDKCFcfbqaUAVjCu09Y2I-dvTLg"
-  ]
+  groq: (process.env.GROQ_API_KEYS || '').split(',').filter(Boolean),
+  openrouter: (process.env.OPENROUTER_API_KEYS || '').split(',').filter(Boolean),
+  gemini: (process.env.GEMINI_API_KEYS || '').split(',').filter(Boolean),
 };
 
 // Global index tracking to evenly distribute load
@@ -69,13 +60,17 @@ export async function executeWithFailover(
       endpoint = 'https://openrouter.ai/api/v1/chat/completions';
     }
 
+    if (keys.length === 0) {
+      console.warn(`No API keys configured for ${config.provider}, skipping...`);
+      continue;
+    }
+
     // Try all keys for this provider before falling back to the next config
     for (let attempt = 0; attempt < keys.length; attempt++) {
       const keyIndex = (currentIndex + attempt) % keys.length;
       const key = keys[keyIndex];
 
       try {
-        // Track usage silently
         if (typeof window !== 'undefined') {
           fetch(`/api/stats?action=log&provider=${config.provider}&model=${config.model}`).catch(() => {});
         }
@@ -102,7 +97,6 @@ export async function executeWithFailover(
           }),
         });
 
-        // If rate limited, try next key
         if (response.status === 429) {
           console.warn(`Rate limited on ${config.provider} (Key ${keyIndex}). Rotating...`);
           if (config.provider === 'groq') groqIndex = (groqIndex + 1) % keys.length;
@@ -111,9 +105,7 @@ export async function executeWithFailover(
           continue;
         }
 
-        // If successful, return response
         if (response.ok && response.body) {
-          // Successfully used this key, update global index for next global call
           if (config.provider === 'groq') groqIndex = keyIndex;
           if (config.provider === 'gemini') geminiIndex = keyIndex;
           if (config.provider === 'openrouter') orIndex = keyIndex;
@@ -126,7 +118,7 @@ export async function executeWithFailover(
     }
   }
 
-  throw new Error('All providers and API keys exhausted or rate-limited.');
+  throw new Error('All providers exhausted.');
 }
 
 export function streamHeaders() {
