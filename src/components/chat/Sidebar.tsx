@@ -180,10 +180,10 @@ export default function Sidebar({
 
           {activeMode !== 'chat' && <div className="flex-1" />}
 
-          <div className="p-4 bg-black/20 border-t border-white/5 space-y-1.5 shrink-0">
+          <div className="flex flex-col gap-3 p-6 bg-black/20 border-t border-white/5 shrink-0">
             <a
               href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
-              className="group flex items-center justify-between w-full px-3 py-3 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20 transition-all mb-3"
+              className="group flex items-center justify-between w-full px-4 py-3 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20 transition-all"
             >
               <div className="flex items-center gap-3">
                 <Download size={18} className="text-white/50 group-hover:text-white" />
@@ -192,7 +192,7 @@ export default function Sidebar({
               <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">🚀🚀 BETA</span>
             </a>
 
-            <div className="flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent">
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-transparent">
               {settings.unlimitedTokens
                 ? <Zap size={18} className="text-white/50" />
                 : <Coins size={18} className={settings.tokensRemaining > 20 ? 'text-amber-400/70' : 'text-red-400/70'} />}
@@ -203,7 +203,7 @@ export default function Sidebar({
 
             <button
               onClick={() => onModeChange('settings')}
-              className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl transition-all ${
+              className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-all ${
                 activeMode === 'settings' ? 'bg-white/10 text-white' : 'text-white/50 hover:bg-white/[0.03] hover:text-white/90'
               }`}
             >
@@ -213,7 +213,7 @@ export default function Sidebar({
 
             <button
               onClick={toggleTheme}
-              className="flex items-center gap-3 w-full px-3 py-3 rounded-xl text-white/50 hover:bg-white/[0.03] hover:text-white/90 transition-all"
+              className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-white/50 hover:bg-white/[0.03] hover:text-white/90 transition-all"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
               <span className="font-mono-code text-base">{theme === 'dark' ? t('lightMode', lang) : t('darkMode', lang)}</span>

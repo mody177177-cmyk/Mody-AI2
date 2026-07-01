@@ -63,7 +63,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
             </div>
           </div>
 
-          <h1 className="mt-8 text-4xl md:text-5xl font-bold text-center font-mono-heading gradient-text">
+          <h1 className="mt-12 text-4xl md:text-5xl font-bold text-center font-mono-heading gradient-text">
             {t('welcomeTitle', lang)}
           </h1>
           <p className="mt-4 text-center text-base md:text-lg font-mono-code text-white/50 max-w-lg leading-relaxed">
@@ -72,7 +72,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
 
           <a
             href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
-            className="mt-8 glass-button flex items-center gap-3 px-6 py-3 group"
+            className="mt-12 glass-button flex items-center gap-3 px-6 py-3 group"
           >
             <Zap size={16} className="text-white/50 group-hover:text-white transition-colors" />
             <span className="text-sm font-mono-code text-white/70 group-hover:text-white transition-colors">MODY Agent App</span>
@@ -84,7 +84,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           variants={container}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full"
         >
           {prompts.map((item, idx) => {
             const Icon = item.icon;
@@ -95,7 +95,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => onPromptClick(item.text)}
-                className="group relative text-left p-5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/20 transition-all duration-300 overflow-hidden"
+                className="group relative text-left p-6 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/20 transition-all duration-300 overflow-hidden"
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-white/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 <div className="relative z-10 flex items-start gap-4">
