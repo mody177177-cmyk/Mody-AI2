@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 
 interface OrbProps {
@@ -16,14 +16,14 @@ interface OrbProps {
 function LiquidOrb({ x, y, size, delay, color, duration, drift }: OrbProps) {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
-  const springConf = { damping: 80, stiffness: 25, mass: 2 };
+  const springConf = { damping: 100, stiffness: 10, mass: 3 };
   const smoothX = useSpring(mouseX, springConf);
   const smoothY = useSpring(mouseY, springConf);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const originX = window.innerWidth * x / 100;
-    const originY = window.innerHeight * y / 100;
+    const originX = (window.innerWidth * x) / 100;
+    const originY = (window.innerHeight * y) / 100;
     mouseX.set(originX);
     mouseY.set(originY);
 
@@ -47,106 +47,103 @@ function LiquidOrb({ x, y, size, delay, color, duration, drift }: OrbProps) {
         y: smoothY,
         translateX: '-50%',
         translateY: '-50%',
-        background: `radial-gradient(circle, ${color} 0%, transparent 70%)`,
-        filter: `blur(${size * 0.15}px)`,
+        backgroundColor: color,
+        // Strong box-shadow to help the gooey filter merge smoothly
+        boxShadow: `0 0 ${size * 0.2}px ${color}`,
       }}
-      initial={{ opacity: 0, scale: 0.6 }}
+      initial={{ opacity: 0, scale: 0.5 }}
       animate={{
-        opacity: [0, 1, 0.7, 1, 0.8],
-        scale: [0.6, 1.05, 0.95, 1.08, 1],
+        opacity: 1,
+        scale: [0.8, 1.2, 0.9, 1.1, 0.8],
+        rotate: [0, 90, 180, 270, 360],
+        borderRadius: [
+          '40% 60% 70% 30% / 40% 50% 60% 50%',
+          '60% 40% 30% 70% / 60% 30% 70% 40%',
+          '50% 50% 60% 40% / 50% 60% 40% 50%',
+          '40% 60% 70% 30% / 40% 50% 60% 50%',
+        ]
       }}
       transition={{
-        delay,
-        duration: duration,
-        repeat: Infinity,
-        repeatType: 'mirror',
-        ease: 'easeInOut',
+        opacity: { duration: 2, delay },
+        scale: { duration: duration * 0.8, repeat: Infinity, ease: 'easeInOut' },
+        rotate: { duration: duration * 1.5, repeat: Infinity, ease: 'linear' },
+        borderRadius: { duration: duration, repeat: Infinity, ease: 'easeInOut' },
       }}
     />
   );
 }
 
-function MeshGradient() {
+function GooFilter() {
   return (
-    <motion.div
-      className="absolute inset-0 pointer-events-none"
-      animate={{
-        background: [
-          'radial-gradient(ellipse 80% 60% at 20% 30%, rgba(56,189,248,0.04) 0%, transparent 50%), radial-gradient(ellipse 60% 80% at 80% 70%, rgba(139,92,246,0.04) 0%, transparent 50%)',
-          'radial-gradient(ellipse 80% 60% at 40% 50%, rgba(139,92,246,0.04) 0%, transparent 50%), radial-gradient(ellipse 60% 80% at 60% 30%, rgba(56,189,248,0.04) 0%, transparent 50%)',
-          'radial-gradient(ellipse 80% 60% at 70% 70%, rgba(52,211,153,0.03) 0%, transparent 50%), radial-gradient(ellipse 60% 80% at 30% 40%, rgba(139,92,246,0.04) 0%, transparent 50%)',
-          'radial-gradient(ellipse 80% 60% at 20% 30%, rgba(56,189,248,0.04) 0%, transparent 50%), radial-gradient(ellipse 60% 80% at 80% 70%, rgba(139,92,246,0.04) 0%, transparent 50%)',
-        ],
-      }}
-      transition={{
-        duration: 20,
-        repeat: Infinity,
-        ease: 'linear',
-      }}
-    />
-  );
-}
-
-function NoiseOverlay() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    canvas.width = 256;
-    canvas.height = 256;
-
-    const imageData = ctx.createImageData(256, 256);
-    const data = imageData.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const v = Math.random() * 255;
-      data[i] = v;
-      data[i + 1] = v;
-      data[i + 2] = v;
-      data[i + 3] = 12; // very subtle
-    }
-    ctx.putImageData(imageData, 0, 0);
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      style={{
-        opacity: 0.4,
-        mixBlendMode: 'overlay',
-        imageRendering: 'pixelated',
-      }}
-    />
+    <svg className="absolute w-0 h-0" aria-hidden="true">
+      <defs>
+        <filter id="liquid-goo">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="40" result="blur" />
+          <feColorMatrix 
+            in="blur" 
+            mode="matrix" 
+            values="1 0 0 0 0  
+                    0 1 0 0 0  
+                    0 0 1 0 0  
+                    0 0 0 80 -30" 
+            result="goo" 
+          />
+          <feBlend in="SourceGraphic" in2="goo" />
+        </filter>
+      </defs>
+    </svg>
   );
 }
 
 export default function ReactiveBackground() {
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-      {/* Liquid color orbs — subtle tints */}
-      <LiquidOrb x={12} y={18} size={700} delay={0}   color="rgba(56,189,248,0.06)"  duration={12} drift={0.05} />
-      <LiquidOrb x={85} y={60} size={800} delay={0.5} color="rgba(139,92,246,0.05)"  duration={15} drift={0.03} />
-      <LiquidOrb x={45} y={80} size={500} delay={1}   color="rgba(52,211,153,0.04)"  duration={10} drift={0.04} />
-      <LiquidOrb x={90} y={12} size={450} delay={1.5} color="rgba(244,114,182,0.035)" duration={13} drift={0.06} />
-      <LiquidOrb x={30} y={50} size={600} delay={2}   color="rgba(251,191,36,0.025)" duration={18} drift={0.02} />
-      <LiquidOrb x={65} y={25} size={550} delay={0.8} color="rgba(99,102,241,0.04)"  duration={14} drift={0.035} />
+    <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none bg-[#000000]">
+      <GooFilter />
+      
+      {/* 
+        1. The liquid fusion container
+        Uses intense colors that will be darkened and blurred by the glass layer above.
+        The filter merges the blobs like a lava lamp.
+      */}
+      <div 
+        className="absolute inset-0 w-full h-full opacity-80"
+        style={{ filter: 'url(#liquid-goo)' }}
+      >
+        <LiquidOrb x={20} y={30} size={500} delay={0}   color="#2563eb" duration={20} drift={0.06} />
+        <LiquidOrb x={80} y={70} size={600} delay={1}   color="#7c3aed" duration={25} drift={0.04} />
+        <LiquidOrb x={50} y={50} size={450} delay={0.5} color="#06b6d4" duration={22} drift={0.05} />
+        <LiquidOrb x={70} y={20} size={550} delay={2}   color="#db2777" duration={28} drift={0.03} />
+        <LiquidOrb x={30} y={80} size={400} delay={1.5} color="#10b981" duration={24} drift={0.07} />
+      </div>
 
-      {/* Animated mesh gradient overlay */}
-      <MeshGradient />
-
-      {/* Film grain noise for depth */}
-      <NoiseOverlay />
-
-      {/* Bottom vignette */}
-      <div
+      {/* 
+        2. Thick Dark Liquid Glass Overlay 
+        This is what makes the bright gooey blobs underneath look like dark, thick, refractive liquid glass.
+      */}
+      <div 
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: 'radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, rgba(0,0,0,0.6) 100%)',
+          backdropFilter: 'blur(80px) saturate(200%) brightness(0.6)',
+          WebkitBackdropFilter: 'blur(80px) saturate(200%) brightness(0.6)',
+          background: 'radial-gradient(ellipse at center, rgba(10,10,10,0.1) 0%, rgba(0,0,0,0.85) 100%)',
         }}
+      />
+      
+      {/* 
+        3. Specular highlight & Grain
+        Adds a slight diagonal "shine" to the entire viewport mimicking a curved glass surface
+      */}
+      <div 
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background: 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 40%, transparent 60%, rgba(255,255,255,0.01) 100%)',
+        }}
+      />
+      
+      {/* 4. Film Grain for realism */}
+      <div 
+        className="absolute inset-0 opacity-[0.04] mix-blend-overlay pointer-events-none"
+        style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}
       />
     </div>
   );
