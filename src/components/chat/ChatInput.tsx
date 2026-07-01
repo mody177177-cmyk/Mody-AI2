@@ -108,7 +108,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           {/* Attachment Button */}
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="relative z-10 p-3 ml-2 mb-2 rounded-xl text-white/30 hover:text-white hover:bg-white/5 transition-colors"
+            className="relative z-10 p-2.5 ml-2 mb-2 rounded-xl text-white/30 hover:text-white hover:bg-white/5 transition-colors flex-shrink-0"
             title="Attach image"
           >
             <ImageIcon size={20} strokeWidth={2} />
@@ -125,7 +125,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             placeholder={t('messagePlaceholder', lang)}
             disabled={disabled}
             rows={1}
-            className="relative z-10 flex-1 bg-transparent py-4 px-3 focus:outline-none"
+            className="relative z-10 flex-1 bg-transparent py-3.5 px-3 focus:outline-none min-h-[52px]"
             style={{
               maxHeight: 200,
               resize: 'none',
@@ -138,7 +138,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           />
 
           {/* Send/Stop Button */}
-          <div className="relative z-10 p-2 mb-1 mr-1 flex items-center justify-center">
+          <div className="relative z-10 p-2 mb-1 mr-1 flex items-center justify-center flex-shrink-0">
             {isStreaming ? (
               <button
                 onClick={onStop}
