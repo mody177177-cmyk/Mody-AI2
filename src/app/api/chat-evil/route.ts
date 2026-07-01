@@ -45,11 +45,12 @@ export async function POST(request: NextRequest) {
     const { messages } = body;
     if (!messages || !Array.isArray(messages) || messages.length === 0) return new Response(JSON.stringify({ error: 'Empty void...' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
 
-    // Define the failover config for Evil chat
+    // Define the failover config for Evil chat (Shadow Mode needs uncensored/unrestricted models)
     const configs: any[] = [
+      { provider: 'openrouter', model: 'cognitivecomputations/dolphin-mixtral-8x7b', temperature: 0.95, max_tokens: 4096 }, // Uncensored model
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.95, max_tokens: 4096 },
-      { provider: 'gemini', model: 'gemini-2.5-flash', temperature: 0.95, max_tokens: 4096 },
       { provider: 'openrouter', model: 'meta-llama/llama-3.3-70b-instruct', temperature: 0.95, max_tokens: 4096 },
+      { provider: 'gemini', model: 'gemini-2.5-flash', temperature: 0.95, max_tokens: 4096 }, // Highly censored, put last
     ];
 
     try {
