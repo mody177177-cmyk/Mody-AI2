@@ -76,7 +76,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           >
             <Zap size={16} className="text-white/50 group-hover:text-white transition-colors" />
             <span className="text-sm font-mono-code text-white/70 group-hover:text-white transition-colors">MODY Agent App</span>
-            <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">BETA</span>
+            <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">🚀 BETA</span>
           </a>
         </motion.div>
 

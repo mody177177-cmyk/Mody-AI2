@@ -189,7 +189,7 @@ export default function Sidebar({
                 <Download size={16} className="text-white/50 group-hover:text-white" />
                 <span className="font-mono-code text-sm text-white/60 group-hover:text-white">Agent App</span>
               </div>
-              <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">BETA</span>
+              <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">🚀 BETA</span>
             </a>
 
             <div className="flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent">
