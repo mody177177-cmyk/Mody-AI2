@@ -19,6 +19,7 @@ import {
 import { useTheme } from '@/components/providers/ThemeProvider';
 import type { UserSettings, Language } from '@/lib/types';
 import { t } from '@/lib/i18n';
+import JellySlider from '../ui/JellySlider';
 
 interface SettingsViewProps {
   settings: UserSettings;
@@ -192,7 +193,22 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
       <div className="flex flex-col h-full">
         <Header title="Chat" isDark={isDark} onBack={() => setSection('main')} />
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-xl mx-auto px-4 py-4">
+          <div className="max-w-xl mx-auto px-4 py-6">
+            
+            {/* Jelly Slider Demonstration */}
+            <div className={`p-5 mb-6 rounded-2xl border ${isDark ? 'border-white/10 bg-white/[0.02]' : 'border-black/10 bg-black/[0.02]'}`}>
+              <div className={`text-sm font-bold mb-6 ${isDark ? 'text-dark-text' : 'text-light-text'}`}>
+                {lang === 'de' ? 'Kreativität (Liquid Glass UI)' : 'Creativity (Liquid Glass UI)'}
+              </div>
+              <JellySlider 
+                value={settings.temperature || 50} 
+                onChange={(v) => update({ temperature: v })} 
+                min={0} 
+                max={100} 
+                step={1} 
+              />
+            </div>
+
             <ToggleItem
               label={lang === 'de' ? 'Mit Enter senden' : 'Send with Enter'}
               desc={lang === 'de' ? 'Enter sendet die Nachricht' : 'Press Enter to send'}

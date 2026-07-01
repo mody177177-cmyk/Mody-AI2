@@ -31,6 +31,7 @@ export interface UserSettings {
   showTimestamps: boolean;
   showTokenCount: boolean;
   personality: 'balanced' | 'professional' | 'friendly' | 'concise' | 'creative';
+  temperature?: number;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
