@@ -186,17 +186,17 @@ export default function Sidebar({
               className="group flex items-center justify-between w-full px-3 py-3 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20 transition-all mb-3"
             >
               <div className="flex items-center gap-3">
-                <Download size={16} className="text-white/50 group-hover:text-white" />
-                <span className="font-mono-code text-sm text-white/60 group-hover:text-white">Agent App</span>
+                <Download size={18} className="text-white/50 group-hover:text-white" />
+                <span className="font-mono-code text-base text-white/60 group-hover:text-white">Agent App</span>
               </div>
               <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">🚀 BETA</span>
             </a>
 
             <div className="flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent">
               {settings.unlimitedTokens
-                ? <Zap size={16} className="text-white/50" />
-                : <Coins size={16} className={settings.tokensRemaining > 20 ? 'text-amber-400/70' : 'text-red-400/70'} />}
-              <span className="font-mono-code text-sm text-white/50">
+                ? <Zap size={18} className="text-white/50" />
+                : <Coins size={18} className={settings.tokensRemaining > 20 ? 'text-amber-400/70' : 'text-red-400/70'} />}
+              <span className="font-mono-code text-base text-white/50">
                 {settings.unlimitedTokens ? '∞ tokens' : `${settings.tokensRemaining} tokens`}
               </span>
             </div>
@@ -207,16 +207,16 @@ export default function Sidebar({
                 activeMode === 'settings' ? 'bg-white/10 text-white' : 'text-white/50 hover:bg-white/[0.03] hover:text-white/90'
               }`}
             >
-              <Settings size={16} />
-              <span className="font-mono-code text-sm">{t('settings', lang)}</span>
+              <Settings size={18} />
+              <span className="font-mono-code text-base">{t('settings', lang)}</span>
             </button>
 
             <button
               onClick={toggleTheme}
               className="flex items-center gap-3 w-full px-3 py-3 rounded-xl text-white/50 hover:bg-white/[0.03] hover:text-white/90 transition-all"
             >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-              <span className="font-mono-code text-sm">{theme === 'dark' ? t('lightMode', lang) : t('darkMode', lang)}</span>
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              <span className="font-mono-code text-base">{theme === 'dark' ? t('lightMode', lang) : t('darkMode', lang)}</span>
             </button>
 
             <div className="absolute bottom-0 right-0 w-8 h-8 opacity-0 cursor-pointer" onClick={handleSecretClick} />

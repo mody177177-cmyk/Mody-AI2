@@ -97,7 +97,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
         {/* Input Container */}
         <div
-          className={`relative flex items-end w-full rounded-[32px] px-2 py-1.5 transition-all duration-300 ${isFocused ? 'border-white/20 bg-[#0a0a0a]' : 'border-white/10 bg-[#050505] hover:border-white/15'}`}
+          className={`relative flex items-end w-full rounded-[32px] pl-4 pr-2 py-1.5 transition-all duration-300 ${isFocused ? 'border-white/20 bg-[#0a0a0a]' : 'border-white/10 bg-[#050505] hover:border-white/15'}`}
           style={{
             border: '1px solid',
             boxShadow: isFocused ? '0 8px 32px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)' : '0 4px 20px rgba(0,0,0,0.5)',

@@ -43,7 +43,7 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
             onClick={() => !tab.soon && onModeChange(tab.id)}
             title={tab.label}
             disabled={tab.soon}
-            className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20 flex-shrink-0"
+            className="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-base font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20 flex-shrink-0"
             style={{
               fontFamily: "'Fira Code', monospace",
               color: isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)',
