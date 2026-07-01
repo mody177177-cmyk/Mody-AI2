@@ -22,6 +22,27 @@ export function saveThreads(threads: ChatThread[]): void {
   }
 }
 
+const EVIL_STORAGE_KEY = 'shadow-chat-threads';
+
+export function getEvilThreads(): ChatThread[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const data = localStorage.getItem(EVIL_STORAGE_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveEvilThreads(threads: ChatThread[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(EVIL_STORAGE_KEY, JSON.stringify(threads));
+  } catch {
+    // Storage full or unavailable
+  }
+}
+
 export function createThread(): ChatThread {
   return {
     id: generateId(),
