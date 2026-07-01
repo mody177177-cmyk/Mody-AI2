@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { ArrowUp, Square, Paperclip, X, Image as ImageIcon } from 'lucide-react';
+import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles } from 'lucide-react';
 import type { Language } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
