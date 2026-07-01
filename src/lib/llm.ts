@@ -1,7 +1,16 @@
 export const API_KEYS = {
-  groq: (process.env.GROQ_API_KEYS || '').split(',').filter(Boolean),
-  openrouter: (process.env.OPENROUTER_API_KEYS || '').split(',').filter(Boolean),
-  gemini: (process.env.GEMINI_API_KEYS || '').split(',').filter(Boolean),
+  groq: [
+    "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",
+    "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"
+  ],
+  openrouter: [
+    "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"
+  ],
+  gemini: [
+    "AQ.Ab8RN6LQK0J9EXFuAs3L64AsA-fS1aX3tA36PRFv6pliv4laFA",
+    "AQ.Ab8RN6LhpKMa1bx7tLK5dwC2heCb5JGIfkBVTCcXL73ZOLAyTg",
+    "AQ.Ab8RN6IA4gNgMsNmGzdJS8PKDKCFcfbqaUAVjCu09Y2I-dvTLg"
+  ]
 };
 
 // Global index tracking to evenly distribute load
