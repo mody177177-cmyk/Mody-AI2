@@ -116,7 +116,7 @@ export default function Sidebar({
             </button>
           </div>
 
-          {activeMode === 'chat' && (
+          {(activeMode === 'chat' || activeMode === 'evil') && (
             <div className="flex-1 overflow-y-auto px-3 py-4">
               {groups.length === 0 && (
                 <div className="px-4 py-10 text-center text-sm font-mono-code text-white/30">
@@ -178,7 +178,7 @@ export default function Sidebar({
             </div>
           )}
 
-          {activeMode !== 'chat' && <div className="flex-1" />}
+          {(activeMode !== 'chat' && activeMode !== 'evil') && <div className="flex-1" />}
 
           <div className="flex flex-col gap-2 p-5 bg-black/20 border-t border-white/5 shrink-0">
             <a
