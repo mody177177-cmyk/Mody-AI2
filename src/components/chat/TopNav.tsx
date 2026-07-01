@@ -26,7 +26,7 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="flex items-center gap-2 p-2 rounded-2xl relative overflow-x-auto no-scrollbar max-w-full"
+      className="flex items-center gap-1.5 p-1.5 rounded-2xl relative overflow-x-auto no-scrollbar max-w-full"
       style={{
         background: 'rgba(255,255,255,0.02)',
         border: '1px solid rgba(255,255,255,0.06)',
@@ -43,7 +43,7 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
             onClick={() => !tab.soon && onModeChange(tab.id)}
             title={tab.label}
             disabled={tab.soon}
-            className="relative flex items-center gap-2 px-5 py-3 rounded-xl text-base font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20"
+            className="relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20"
             style={{
               flexShrink: 0,
               fontFamily: "'Fira Code', monospace",

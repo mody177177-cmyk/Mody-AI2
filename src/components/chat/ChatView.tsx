@@ -255,7 +255,7 @@ export default function ChatView() {
         </button>
       ) : <div className="w-8" />}
 
-      <div className="flex justify-center">
+      <div className="flex-1 flex justify-center min-w-0 mx-4 overflow-x-auto">
         {topNav}
       </div>
 

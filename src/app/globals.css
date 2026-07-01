@@ -31,12 +31,6 @@
   --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 html {
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
