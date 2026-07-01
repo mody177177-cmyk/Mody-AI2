@@ -185,38 +185,38 @@ export default function Sidebar({
               href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
               className="group flex items-center justify-between w-full px-3 py-2.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20 transition-all mb-2"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <Download size={14} className="text-white/50 group-hover:text-white flex-shrink-0" />
-                <span className="font-mono-code text-xs text-white/60 group-hover:text-white truncate">Agent App</span>
+              <div className="flex items-center gap-2">
+                <Download size={14} className="text-white/50 group-hover:text-white" />
+                <span className="font-mono-code text-xs text-white/60 group-hover:text-white">Agent App</span>
               </div>
-              <span className="text-[9px] px-1.5 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest flex-shrink-0 ml-2">BETA</span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">BETA</span>
             </a>
 
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-transparent min-w-0">
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-transparent">
               {settings.unlimitedTokens
-                ? <Zap size={14} className="text-white/50 flex-shrink-0" />
-                : <Coins size={14} className={`flex-shrink-0 ${settings.tokensRemaining > 20 ? 'text-amber-400/70' : 'text-red-400/70'}`} />}
-              <span className="font-mono-code text-xs text-white/50 truncate">
+                ? <Zap size={14} className="text-white/50" />
+                : <Coins size={14} className={settings.tokensRemaining > 20 ? 'text-amber-400/70' : 'text-red-400/70'} />}
+              <span className="font-mono-code text-xs text-white/50">
                 {settings.unlimitedTokens ? '∞ tokens' : `${settings.tokensRemaining} tokens`}
               </span>
             </div>
 
             <button
               onClick={() => onModeChange('settings')}
-              className={`flex items-center gap-2 w-full px-3 py-2.5 rounded-xl transition-all min-w-0 ${
+              className={`flex items-center gap-2 w-full px-3 py-2.5 rounded-xl transition-all ${
                 activeMode === 'settings' ? 'bg-white/10 text-white' : 'text-white/50 hover:bg-white/[0.03] hover:text-white/90'
               }`}
             >
-              <Settings size={14} className="flex-shrink-0" />
-              <span className="font-mono-code text-xs truncate">{t('settings', lang)}</span>
+              <Settings size={14} />
+              <span className="font-mono-code text-xs">{t('settings', lang)}</span>
             </button>
 
             <button
               onClick={toggleTheme}
-              className="flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-white/50 hover:bg-white/[0.03] hover:text-white/90 transition-all min-w-0"
+              className="flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-white/50 hover:bg-white/[0.03] hover:text-white/90 transition-all"
             >
-              {theme === 'dark' ? <Sun size={14} className="flex-shrink-0" /> : <Moon size={14} className="flex-shrink-0" />}
-              <span className="font-mono-code text-xs truncate">{theme === 'dark' ? t('lightMode', lang) : t('darkMode', lang)}</span>
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+              <span className="font-mono-code text-xs">{theme === 'dark' ? t('lightMode', lang) : t('darkMode', lang)}</span>
             </button>
 
             <div className="absolute bottom-0 right-0 w-8 h-8 opacity-0 cursor-pointer" onClick={handleSecretClick} />
