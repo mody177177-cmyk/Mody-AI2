@@ -93,7 +93,7 @@ export default function Sidebar({
           <div className="flex flex-col px-4 py-5 border-b border-white/5">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-md bg-white border border-white/20 flex items-center justify-center text-black font-bold font-mono-heading text-sm">
+                <div className="w-7 h-7 rounded-md bg-white border border-white/20 flex items-center justify-center text-black font-bold font-mono-heading text-sm leading-none pt-[2px]">
                   M
                 </div>
                 <span className="font-mono-heading font-semibold tracking-wider text-base">MODY AI</span>

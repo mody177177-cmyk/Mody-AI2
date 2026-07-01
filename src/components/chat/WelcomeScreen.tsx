@@ -59,7 +59,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
             <div className="absolute -inset-1 bg-gradient-to-r from-white/20 via-white/5 to-white/20 rounded-3xl blur opacity-30 group-hover:opacity-60 transition duration-1000 group-hover:duration-200" />
             <div className="relative w-20 h-20 rounded-3xl bg-black border border-white/10 flex items-center justify-center overflow-hidden shadow-2xl">
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              <span className="text-4xl font-bold font-mono-heading text-white relative z-10">M</span>
+              <span className="text-4xl font-bold font-mono-heading text-white relative z-10 leading-none translate-y-[2px]">M</span>
             </div>
           </div>
 
