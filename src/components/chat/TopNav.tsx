@@ -26,12 +26,9 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="flex items-center gap-1.5 p-1.5 rounded-2xl relative overflow-x-auto no-scrollbar max-w-full"
+      className="glass-surface flex items-center gap-1.5 p-1.5 rounded-2xl relative overflow-x-auto no-scrollbar max-w-full"
       style={{
-        background: 'rgba(255,255,255,0.02)',
-        border: '1px solid rgba(255,255,255,0.06)',
-        backdropFilter: 'blur(20px)',
-        boxShadow: '0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
+        boxShadow: '0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)',
       }}
     >
       {TABS.map((tab) => {

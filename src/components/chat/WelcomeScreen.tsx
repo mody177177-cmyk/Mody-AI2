@@ -34,17 +34,22 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 relative overflow-y-auto">
       
-      {/* Floating ambient orbs */}
+      {/* Liquid glass ambient orbs */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
         <motion.div 
-          animate={{ y: [0, -20, 0], opacity: [0.3, 0.6, 0.3] }}
-          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[20%] left-[30%] w-[300px] h-[300px] rounded-full bg-white/[0.02] blur-[80px]"
+          animate={{ y: [0, -25, 0], scale: [1, 1.08, 1], opacity: [0.4, 0.7, 0.4] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-[15%] left-[25%] w-[350px] h-[350px] liquid-morph bg-blue-500/[0.04] blur-[80px]"
         />
         <motion.div 
-          animate={{ y: [0, 20, 0], opacity: [0.2, 0.5, 0.2] }}
-          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute bottom-[20%] right-[30%] w-[250px] h-[250px] rounded-full bg-white/[0.015] blur-[60px]"
+          animate={{ y: [0, 20, 0], scale: [1, 0.95, 1], opacity: [0.3, 0.6, 0.3] }}
+          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
+          className="absolute bottom-[15%] right-[20%] w-[300px] h-[300px] liquid-morph bg-violet-500/[0.04] blur-[70px]"
+        />
+        <motion.div 
+          animate={{ x: [-10, 10, -10], opacity: [0.2, 0.5, 0.2] }}
+          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 3 }}
+          className="absolute top-[50%] right-[40%] w-[250px] h-[250px] liquid-morph bg-cyan-400/[0.03] blur-[60px]"
         />
       </div>
 

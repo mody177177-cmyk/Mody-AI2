@@ -91,7 +91,29 @@ h1, h2, h3, h4, .font-mono-heading {
   100% { transform: translateX(100%); }
 }
 
+@keyframes liquid-morph {
+  0%, 100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  25% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+  50% { border-radius: 50% 60% 30% 70% / 40% 70% 50% 60%; }
+  75% { border-radius: 60% 30% 60% 40% / 70% 40% 60% 30%; }
+}
+
+@keyframes aurora-shift {
+  0% { opacity: 0.3; transform: translateY(0) scale(1); }
+  33% { opacity: 0.6; transform: translateY(-15px) scale(1.05); }
+  66% { opacity: 0.4; transform: translateY(10px) scale(0.95); }
+  100% { opacity: 0.3; transform: translateY(0) scale(1); }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.02); }
+}
+
 .floating { animation: float 6s ease-in-out infinite; }
+.liquid-morph { animation: liquid-morph 12s ease-in-out infinite; }
+.aurora { animation: aurora-shift 8s ease-in-out infinite; }
+.breathe { animation: breathe 4s ease-in-out infinite; }
 
 /* ── UTILITIES ──────────────────────────────────────────────── */
 .glass-panel {
@@ -143,13 +165,44 @@ h1, h2, h3, h4, .font-mono-heading {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  z-index: 0;
-  background: radial-gradient(
-    800px circle at var(--mouse-x) var(--mouse-y),
+  z-index: 1;
+  background:
+    radial-gradient(
+      600px circle at var(--mouse-x) var(--mouse-y),
+      rgba(139,92,246,0.06) 0%,
+      rgba(56,189,248,0.03) 25%,
+      transparent 60%
+    );
+  transition: background 0.12s ease;
+}
+
+/* ── LIQUID GLASS SURFACE ────────────────────────────────────── */
+.glass-surface {
+  background: linear-gradient(
+    135deg,
     rgba(255,255,255,0.04) 0%,
-    transparent 60%
+    rgba(255,255,255,0.01) 50%,
+    rgba(255,255,255,0.03) 100%
   );
-  transition: background 0.08s ease;
+  backdrop-filter: blur(40px) saturate(150%);
+  -webkit-backdrop-filter: blur(40px) saturate(150%);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow:
+    0 8px 32px rgba(0,0,0,0.4),
+    inset 0 1px 0 rgba(255,255,255,0.06),
+    inset 0 -1px 0 rgba(255,255,255,0.02);
+  position: relative;
+  overflow: hidden;
+}
+.glass-surface::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+  pointer-events: none;
 }
 
 /* ── GLOW BORDER CARD ─────────────────────────────────────── */
