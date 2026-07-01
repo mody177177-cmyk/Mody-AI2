@@ -97,7 +97,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
         {/* Input Container */}
         <div
-          className={`relative flex items-end w-full rounded-[24px] transition-all duration-300 ${isFocused ? 'border-white/20 bg-[#0a0a0a]' : 'border-white/10 bg-[#050505] hover:border-white/15'}`}
+          className={`relative flex items-end w-full rounded-[32px] px-2 py-1.5 transition-all duration-300 ${isFocused ? 'border-white/20 bg-[#0a0a0a]' : 'border-white/10 bg-[#050505] hover:border-white/15'}`}
           style={{
             border: '1px solid',
             boxShadow: isFocused ? '0 8px 32px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)' : '0 4px 20px rgba(0,0,0,0.5)',
@@ -108,7 +108,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           {/* Attachment Button */}
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="relative z-10 p-2.5 ml-2 mb-2 rounded-xl text-white/30 hover:text-white hover:bg-white/5 transition-colors flex-shrink-0"
+            className="relative z-10 p-2.5 m-0.5 rounded-full text-white/30 hover:text-white hover:bg-white/5 transition-colors flex-shrink-0"
             title="Attach image"
           >
             <ImageIcon size={20} strokeWidth={2} />
@@ -125,7 +125,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             placeholder={t('messagePlaceholder', lang)}
             disabled={disabled}
             rows={1}
-            className="relative z-10 flex-1 bg-transparent py-3.5 px-3 focus:outline-none min-h-[52px]"
+            className="relative z-10 flex-1 bg-transparent py-2.5 px-3 focus:outline-none min-h-[44px]"
             style={{
               maxHeight: 200,
               resize: 'none',
@@ -138,7 +138,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           />
 
           {/* Send/Stop Button */}
-          <div className="relative z-10 p-2 mb-1 mr-1 flex items-center justify-center flex-shrink-0">
+          <div className="relative z-10 p-0.5 ml-1 flex items-center justify-center flex-shrink-0">
             {isStreaming ? (
               <button
                 onClick={onStop}

@@ -59,22 +59,22 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
             <div className="absolute -inset-1 bg-gradient-to-r from-white/20 via-white/5 to-white/20 rounded-3xl blur opacity-30 group-hover:opacity-60 transition duration-1000 group-hover:duration-200" />
             <div className="relative w-20 h-20 rounded-3xl bg-black border border-white/10 flex items-center justify-center overflow-hidden shadow-2xl">
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              <span className="text-3xl font-bold font-mono-heading text-white tracking-widest relative z-10">M</span>
+              <span className="text-4xl font-bold font-mono-heading text-white relative z-10">M</span>
             </div>
           </div>
 
-          <h1 className="mt-8 text-4xl md:text-5xl font-bold text-center tracking-wide font-mono-heading gradient-text">
+          <h1 className="mt-8 text-4xl md:text-5xl font-bold text-center font-mono-heading gradient-text">
             {t('welcomeTitle', lang)}
           </h1>
-          <p className="mt-4 text-center text-sm md:text-base font-mono-code text-white/40 max-w-lg leading-relaxed">
+          <p className="mt-4 text-center text-base md:text-lg font-mono-code text-white/50 max-w-lg leading-relaxed">
             {t('welcomeSubtitle', lang)}
           </p>
 
           <a
             href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
-            className="mt-8 glass-button flex items-center gap-3 px-6 py-2.5 group"
+            className="mt-8 glass-button flex items-center gap-3 px-6 py-3 group"
           >
-            <Zap size={14} className="text-white/50 group-hover:text-white transition-colors" />
+            <Zap size={16} className="text-white/50 group-hover:text-white transition-colors" />
             <span className="text-sm font-mono-code text-white/70 group-hover:text-white transition-colors">MODY Agent App</span>
             <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">BETA</span>
           </a>
@@ -103,10 +103,10 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
                     <Icon size={18} className="text-white/40 group-hover:text-white transition-colors duration-300" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold mb-1 font-mono-code text-white/80 group-hover:text-white transition-colors duration-300">
+                    <h3 className="text-sm md:text-base font-semibold mb-1 font-mono-code text-white/80 group-hover:text-white transition-colors duration-300">
                       {item.title}
                     </h3>
-                    <p className="text-xs font-mono-code text-white/30 group-hover:text-white/50 transition-colors duration-300 leading-relaxed">
+                    <p className="text-xs md:text-sm font-mono-code text-white/40 group-hover:text-white/60 transition-colors duration-300 leading-relaxed">
                       {item.sub}
                     </p>
                   </div>
@@ -120,7 +120,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1 }}
-          className="mt-12 text-center text-[11px] font-mono-code text-white/20"
+          className="mt-12 text-center text-xs md:text-sm font-mono-code text-white/30"
         >
           {t('welcomeFooter', lang)}
         </motion.p>
