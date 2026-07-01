@@ -10,7 +10,6 @@ import WelcomeScreen from './WelcomeScreen';
 import TypingIndicator from './TypingIndicator';
 import EvilChatView from './EvilChatView';
 import ComingSoon from './ComingSoon';
-import CodeAIView from './CodeAIView';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
 import DiscordGate from './DiscordGate';
@@ -300,10 +299,6 @@ export default function ChatView() {
 
   if (activeMode === 'settings') {
     return shell(<SettingsView settings={settings} onSettingsChange={handleSettingsChange} onUnlockTokens={handleUnlockTokens} />);
-  }
-
-  if (activeMode === 'code') {
-    return shell(<CodeAIView language={lang} />);
   }
 
   if (activeMode === 'evil') {

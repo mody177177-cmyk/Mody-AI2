@@ -107,7 +107,7 @@ export default function EvilChatView({ settings, onTokensEmpty, onConsumeTokens 
   }, [activeThread, sendMessage]);
   const handleStop = useCallback(() => { abortControllerRef.current?.abort(); setIsStreaming(false); setIsWaiting(false); }, []);
 
-  if (!mounted) return <div className="flex-1 bg-[#0a0a0a]" />;
+  if (!mounted) return <div className="flex-1 bg-transparent" />;
 
   const evilPrompts = [
     { title: t('evilPrompt1Title', lang), sub: t('evilPrompt1Sub', lang), text: t('evilPrompt1Text', lang) },
@@ -117,8 +117,19 @@ export default function EvilChatView({ settings, onTokensEmpty, onConsumeTokens 
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#0a0a0a]">
-      <div className="h-[52px] px-4 flex items-center justify-between border-b border-red-900/30 flex-shrink-0">
+    <div className="flex flex-col h-full relative bg-transparent overflow-hidden">
+      
+      {/* Dark Crimson Liquid Ambient Blobs */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] liquid-morph bg-red-600/[0.05] blur-[120px] aurora" style={{ animationDuration: '20s' }} />
+        <div className="absolute bottom-[-10%] left-[-10%] w-[600px] h-[600px] liquid-morph bg-red-900/[0.08] blur-[100px] aurora" style={{ animationDelay: '5s', animationDuration: '25s' }} />
+        <div className="absolute top-[30%] left-[30%] w-[500px] h-[500px] liquid-morph bg-orange-700/[0.03] blur-[90px] aurora" style={{ animationDelay: '2s', animationDuration: '18s' }} />
+        
+        {/* Shadow Vignette overlay to make it darker */}
+        <div className="absolute inset-0 bg-black/40 pointer-events-none" />
+      </div>
+
+      <div className="h-[52px] px-4 flex items-center justify-between border-b border-red-900/30 flex-shrink-0 relative z-10 glass-surface" style={{ borderRadius: 0, borderTop: 'none', borderLeft: 'none', borderRight: 'none' }}>
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center shadow-md shadow-red-900/40"><Skull size={14} className="text-red-100" /></div>
           <span className="text-red-100 font-medium text-sm">SHADOW</span>
@@ -129,15 +140,15 @@ export default function EvilChatView({ settings, onTokensEmpty, onConsumeTokens 
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto relative z-10">
         {!activeThread || activeThread.messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full px-4">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mb-5 shadow-lg shadow-red-900/50"><Skull size={30} className="text-red-100" /></div>
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mb-5 shadow-[0_0_40px_rgba(220,38,38,0.4)]"><Skull size={30} className="text-red-100" /></div>
             <h1 className="text-2xl font-semibold text-red-100 mb-2">{t('evilWelcome', lang)}</h1>
             <p className="text-red-400/70 text-sm text-center mb-8 max-w-md">{t('evilSubtitle', lang)}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-2xl">
               {evilPrompts.map((item, idx) => (
-                <button key={idx} onClick={() => handlePromptClick(item.text)} className="text-left px-4 py-3.5 rounded-xl border border-red-900/40 hover:bg-red-900/15 transition-colors">
+                <button key={idx} onClick={() => handlePromptClick(item.text)} className="text-left px-4 py-3.5 rounded-xl glass-surface border border-red-900/40 hover:border-red-500/50 transition-all">
                   <div className="text-sm font-medium text-red-100">{item.title}</div>
                   <div className="text-[13px] mt-0.5 text-red-400/50">{item.sub}</div>
                 </button>
@@ -156,15 +167,15 @@ export default function EvilChatView({ settings, onTokensEmpty, onConsumeTokens 
         )}
       </div>
 
-      <div className="flex-shrink-0 p-3 pt-2">
+      <div className="flex-shrink-0 p-3 pt-2 relative z-10">
         <div className="max-w-3xl mx-auto">
-          <div className="relative flex items-end rounded-2xl border border-red-900/40 bg-[#1a0a0a] focus-within:border-red-700/60 transition-colors">
+          <div className="relative flex items-end rounded-2xl border border-red-900/40 glass-surface focus-within:border-red-500/60 transition-all">
             <textarea ref={textareaRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder={t('evilPlaceholder', lang)} rows={1} className="flex-1 bg-transparent py-3.5 pl-4 pr-12 text-[15px] text-red-100 placeholder:text-red-500/40 focus:outline-none resize-none leading-relaxed" style={{ maxHeight: 200 }} />
             <div className="absolute right-2 bottom-2">
               {isStreaming ? (
                 <button onClick={handleStop} className="p-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors"><Square size={16} fill="currentColor" /></button>
               ) : (
-                <button onClick={handleSubmit} disabled={!input.trim()} className={`p-2 rounded-lg transition-all ${input.trim() ? 'bg-red-700 text-white hover:bg-red-600' : 'bg-red-900/20 text-red-700/40 cursor-not-allowed'}`}><ArrowUp size={16} /></button>
+                <button onClick={handleSubmit} disabled={!input.trim()} className={`p-2 rounded-lg transition-all ${input.trim() ? 'bg-red-700 text-white hover:bg-red-600 shadow-[0_0_15px_rgba(220,38,38,0.5)]' : 'bg-red-900/20 text-red-700/40 cursor-not-allowed'}`}><ArrowUp size={16} /></button>
               )}
             </div>
           </div>
@@ -184,7 +195,7 @@ function EvilMsg({ message, isStreaming, isLast, onRegenerate, settings }: { mes
     <div className="py-4"><div className="max-w-3xl mx-auto px-4 md:px-0"><div className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}>
       {!isUser && <div className="w-7 h-7 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mt-0.5 flex-shrink-0"><Skull size={14} className="text-red-100" /></div>}
       <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[75%]`}>
-        <div className={`rounded-2xl px-4 py-3 ${isUser ? 'bg-red-900/25 text-red-100' : 'text-red-100'}`}>
+        <div className={`glass-surface rounded-2xl px-4 py-3 border border-red-900/30 ${isUser ? 'text-red-100 shadow-[0_0_20px_rgba(220,38,38,0.1)]' : 'text-red-100'}`}>
           {isUser ? <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{message.content}</p> : (
             <div className="prose-chat text-[15px]">
               <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
