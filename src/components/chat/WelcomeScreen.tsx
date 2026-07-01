@@ -1,6 +1,7 @@
 'use client';
 
-import { useTheme } from '@/components/providers/ThemeProvider';
+import { motion } from 'framer-motion';
+import { Sparkles, Code, Lightbulb, Palette, Zap } from 'lucide-react';
 import type { Language } from '@/lib/types';
 import { t } from '@/lib/i18n';
 
@@ -10,53 +11,120 @@ interface WelcomeScreenProps {
 }
 
 export default function WelcomeScreen({ onPromptClick, language: lang }: WelcomeScreenProps) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
   const prompts = [
-    { title: t('prompt1Title', lang), sub: t('prompt1Sub', lang), text: t('prompt1Text', lang) },
-    { title: t('prompt2Title', lang), sub: t('prompt2Sub', lang), text: t('prompt2Text', lang) },
-    { title: t('prompt3Title', lang), sub: t('prompt3Sub', lang), text: t('prompt3Text', lang) },
-    { title: t('prompt4Title', lang), sub: t('prompt4Sub', lang), text: t('prompt4Text', lang) },
+    { title: t('prompt1Title', lang), sub: t('prompt1Sub', lang), text: t('prompt1Text', lang), icon: Lightbulb },
+    { title: t('prompt2Title', lang), sub: t('prompt2Sub', lang), text: t('prompt2Text', lang), icon: Code },
+    { title: t('prompt3Title', lang), sub: t('prompt3Sub', lang), text: t('prompt3Text', lang), icon: Palette },
+    { title: t('prompt4Title', lang), sub: t('prompt4Sub', lang), text: t('prompt4Text', lang), icon: Sparkles },
   ];
 
-  return (
-    <div className="flex flex-col items-center justify-center flex-1 px-4">
-      <div className="mb-10 w-full max-w-5xl">
-        <div className="relative w-16 h-16 mx-auto mb-8">
-          {/* Subtle glow behind logo */}
-          <div className={`absolute inset-0 blur-xl rounded-full opacity-50 ${isDark ? 'bg-white/20' : 'bg-black/10'}`} />
-          <div className={`relative w-full h-full rounded-[16px] flex items-center justify-center border shadow-lg backdrop-blur-md transition-all ${isDark ? 'bg-gradient-to-b from-white/10 to-transparent border-white/10 shadow-white/5' : 'bg-gradient-to-b from-black/5 to-transparent border-black/10 shadow-black/5'}`}>
-            <span className={`text-2xl font-bold font-mono tracking-tight ${isDark ? 'text-white' : 'text-black'}`}>M</span>
-          </div>
-        </div>
-        <h1 className={`text-[28px] font-medium tracking-tight text-center mb-2.5 ${isDark ? 'text-white' : 'text-black'}`}>
-          {t('welcomeTitle', lang)}
-        </h1>
-        <p className={`text-[15px] text-center tracking-tight ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
-          {t('welcomeSubtitle', lang)}
-        </p>
+  const container = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  };
 
-        <a 
-          href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
-          className={`inline-flex items-center gap-2 mt-6 px-4 py-2 rounded-full text-[12px] font-medium tracking-wide transition-all duration-200 ${isDark ? 'text-white/40 hover:text-white/80 hover:bg-white/5 border border-white/[0.06] hover:border-white/15' : 'text-black/40 hover:text-black/80 hover:bg-black/5 border border-black/[0.06] hover:border-black/15'}`}
+  const itemAnim = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
+  };
+
+  return (
+    <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 relative overflow-hidden">
+      
+      {/* Floating ambient orbs */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+        <motion.div 
+          animate={{ y: [0, -20, 0], opacity: [0.3, 0.6, 0.3] }}
+          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-[20%] left-[30%] w-[300px] h-[300px] rounded-full bg-white/[0.02] blur-[80px]"
+        />
+        <motion.div 
+          animate={{ y: [0, 20, 0], opacity: [0.2, 0.5, 0.2] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+          className="absolute bottom-[20%] right-[30%] w-[250px] h-[250px] rounded-full bg-white/[0.015] blur-[60px]"
+        />
+      </div>
+
+      <div className="relative z-10 flex flex-col items-center w-full max-w-4xl">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-10 flex flex-col items-center"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-          {lang === 'de' ? 'MODY Agent App herunterladen' : 'Download MODY Agent App'}
-          <span className={`text-[9px] px-1.5 py-0.5 rounded-sm font-bold uppercase ${isDark ? 'bg-white/10 text-white/50' : 'bg-black/10 text-black/50'}`}>Beta</span>
-        </a>
+          <div className="relative group">
+            <div className="absolute -inset-1 bg-gradient-to-r from-white/20 via-white/5 to-white/20 rounded-3xl blur opacity-30 group-hover:opacity-60 transition duration-1000 group-hover:duration-200" />
+            <div className="relative w-20 h-20 rounded-3xl bg-black border border-white/10 flex items-center justify-center overflow-hidden shadow-2xl">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <span className="text-3xl font-bold font-mono-heading text-white tracking-widest relative z-10">M</span>
+            </div>
+          </div>
+
+          <h1 className="mt-8 text-4xl md:text-5xl font-bold text-center tracking-wide font-mono-heading gradient-text">
+            {t('welcomeTitle', lang)}
+          </h1>
+          <p className="mt-4 text-center text-sm md:text-base font-mono-code text-white/40 max-w-lg leading-relaxed">
+            {t('welcomeSubtitle', lang)}
+          </p>
+
+          <a
+            href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
+            className="mt-8 glass-button flex items-center gap-3 px-6 py-2.5 group"
+          >
+            <Zap size={14} className="text-white/50 group-hover:text-white transition-colors" />
+            <span className="text-sm font-mono-code text-white/70 group-hover:text-white transition-colors">MODY Agent App</span>
+            <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-white/10 text-white/90 uppercase tracking-widest">BETA</span>
+          </a>
+        </motion.div>
+
+        <motion.div 
+          variants={container}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full"
+        >
+          {prompts.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <motion.button
+                key={idx}
+                variants={itemAnim}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => onPromptClick(item.text)}
+                className="group relative text-left p-5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/20 transition-all duration-300 overflow-hidden"
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-white/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="relative z-10 flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center flex-shrink-0 group-hover:border-white/30 transition-colors duration-300">
+                    <Icon size={18} className="text-white/40 group-hover:text-white transition-colors duration-300" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold mb-1 font-mono-code text-white/80 group-hover:text-white transition-colors duration-300">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs font-mono-code text-white/30 group-hover:text-white/50 transition-colors duration-300 leading-relaxed">
+                      {item.sub}
+                    </p>
+                  </div>
+                </div>
+              </motion.button>
+            );
+          })}
+        </motion.div>
+
+        <motion.p 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1 }}
+          className="mt-12 text-center text-[11px] font-mono-code text-white/20"
+        >
+          {t('welcomeFooter', lang)}
+        </motion.p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-5xl">
-        {prompts.map((item, idx) => (
-          <button key={idx} onClick={() => onPromptClick(item.text)} className={`group text-left px-5 py-4 rounded-2xl border transition-all duration-200 ${isDark ? 'border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10' : 'border-black/5 bg-black/[0.01] hover:bg-black/[0.03] hover:border-black/10'}`}>
-            <div className={`text-[14px] font-medium tracking-tight mb-1 transition-colors ${isDark ? 'text-white/80 group-hover:text-white' : 'text-black/80 group-hover:text-black'}`}>{item.title}</div>
-            <div className={`text-[13px] tracking-tight transition-colors ${isDark ? 'text-white/40 group-hover:text-white/60' : 'text-black/40 group-hover:text-black/60'}`}>{item.sub}</div>
-          </button>
-        ))}
-      </div>
-      <p className={`mt-8 text-xs ${isDark ? 'text-dark-text-secondary/50' : 'text-light-text-secondary/50'}`}>
-        {t('welcomeFooter', lang)}
-      </p>
     </div>
   );
 }

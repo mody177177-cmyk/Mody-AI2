@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { PanelLeft } from 'lucide-react';
-import { useTheme } from '@/components/providers/ThemeProvider';
+import { motion } from 'framer-motion';
 import Sidebar, { type AppMode } from './Sidebar';
 import ChatInput from './ChatInput';
 import MessageBubble from './MessageBubble';
@@ -14,25 +14,18 @@ import CodeAIView from './CodeAIView';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
 import DiscordGate from './DiscordGate';
+import TopNav from './TopNav';
 import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
 import { getSettings, saveSettings } from '@/lib/settingsStore';
 import { t } from '@/lib/i18n';
-import TopNav from './TopNav';
 import {
-  getThreads,
-  saveThreads,
-  createThread,
-  addMessageToThread,
-  updateLastAssistantMessage,
-  deleteThread,
+  getThreads, saveThreads, createThread, addMessageToThread,
+  updateLastAssistantMessage, deleteThread,
 } from '@/lib/chatStore';
 import { generateId, estimateTokens } from '@/lib/utils';
 
 export default function ChatView() {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [input, setInput] = useState('');
@@ -66,114 +59,91 @@ export default function ChatView() {
 
   useEffect(() => { scrollToBottom(); }, [threads, isWaiting, scrollToBottom]);
 
-  // Ping for online stats
+  // Online stats ping
   useEffect(() => {
-    const userId = typeof localStorage !== 'undefined' ? (localStorage.getItem('mody_uid') || Math.random().toString(36).slice(2)) : 'usr';
-    if (typeof localStorage !== 'undefined') localStorage.setItem('mody_uid', userId);
-    
+    const userId = localStorage.getItem('mody_uid') || Math.random().toString(36).slice(2);
+    localStorage.setItem('mody_uid', userId);
     const ping = () => fetch(`/api/stats?action=ping&userId=${userId}`).catch(() => {});
     ping();
     const interval = setInterval(ping, 10000);
     return () => clearInterval(interval);
   }, []);
 
-  const activeThread = threads.find((t) => t.id === activeThreadId) || null;
+  const activeThread = threads.find(t => t.id === activeThreadId) || null;
   const lang = settings.language;
 
-  const handleSettingsChange = useCallback((newSettings: UserSettings) => {
-    setSettings(newSettings);
-  }, []);
-
-  const handleUnlockTokens = useCallback(() => {
-    setSettings((prev) => ({ ...prev, unlimitedTokens: true, tokensRemaining: 999999 }));
-  }, []);
+  const handleSettingsChange = useCallback((s: UserSettings) => setSettings(s), []);
+  const handleUnlockTokens = useCallback(() => setSettings(p => ({ ...p, unlimitedTokens: true, tokensRemaining: 999999 })), []);
 
   const consumeTokens = useCallback((text: string) => {
     if (settings.unlimitedTokens) return true;
     const cost = estimateTokens(text);
     const remaining = settings.tokensRemaining - cost;
-    if (remaining <= 0) {
-      setSettings((prev) => ({ ...prev, tokensRemaining: 0 }));
-      setShowTokenPopup(true);
-      return false;
-    }
-    setSettings((prev) => ({ ...prev, tokensRemaining: remaining }));
+    if (remaining <= 0) { setSettings(p => ({ ...p, tokensRemaining: 0 })); setShowTokenPopup(true); return false; }
+    setSettings(p => ({ ...p, tokensRemaining: remaining }));
     return true;
   }, [settings]);
 
   const handleNewChat = useCallback(() => {
-    if (activeMode !== 'chat') { setActiveMode('chat'); }
-    const newThread = createThread();
-    setThreads((prev) => [newThread, ...prev]);
-    setActiveThreadId(newThread.id);
+    if (activeMode !== 'chat') setActiveMode('chat');
+    const t = createThread();
+    setThreads(prev => [t, ...prev]);
+    setActiveThreadId(t.id);
   }, [activeMode]);
 
   const handleSelectThread = useCallback((id: string) => {
     setActiveThreadId(id);
     setActiveMode('chat');
-    if (typeof window !== 'undefined' && window.innerWidth < 768) setSidebarOpen(false);
+    if (window.innerWidth < 768) setSidebarOpen(false);
   }, []);
 
   const handleDeleteThread = useCallback((id: string) => {
-    setThreads((prev) => deleteThread(prev, id));
+    setThreads(prev => deleteThread(prev, id));
     if (activeThreadId === id) setActiveThreadId(null);
   }, [activeThreadId]);
 
   const handleModeChange = useCallback((mode: AppMode) => {
     setActiveMode(mode);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) setSidebarOpen(false);
+    if (window.innerWidth < 768) setSidebarOpen(false);
   }, []);
 
-  const handleLike = useCallback((threadId: string, messageId: string) => {
-    setThreads((prev) => prev.map((t) => t.id !== threadId ? t : { ...t, messages: t.messages.map((m) => m.id !== messageId ? m : { ...m, liked: !m.liked, disliked: false }) }));
+  const handleLike = useCallback((threadId: string, msgId: string) => {
+    setThreads(prev => prev.map(t => t.id !== threadId ? t : { ...t, messages: t.messages.map(m => m.id !== msgId ? m : { ...m, liked: !m.liked, disliked: false }) }));
   }, []);
 
-  const handleDislike = useCallback((threadId: string, messageId: string) => {
-    setThreads((prev) => prev.map((t) => t.id !== threadId ? t : { ...t, messages: t.messages.map((m) => m.id !== messageId ? m : { ...m, disliked: !m.disliked, liked: false }) }));
+  const handleDislike = useCallback((threadId: string, msgId: string) => {
+    setThreads(prev => prev.map(t => t.id !== threadId ? t : { ...t, messages: t.messages.map(m => m.id !== msgId ? m : { ...m, disliked: !m.disliked, liked: false }) }));
   }, []);
 
   const sendMessage = useCallback(async (content: string, threadId: string, images?: string[]) => {
-    // Check tokens before sending
-    if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) {
-      setShowTokenPopup(true);
-      return;
-    }
-
+    if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
     const userMessage: ChatMessage = { id: generateId(), role: 'user', content, images, timestamp: Date.now() };
-    setThreads((prev) => addMessageToThread(prev, threadId, userMessage));
+    setThreads(prev => addMessageToThread(prev, threadId, userMessage));
     setInput('');
     setIsWaiting(true);
-
     const assistantMessage: ChatMessage = { id: generateId(), role: 'assistant', content: '', timestamp: Date.now() };
-    const currentThread = threads.find((t) => t.id === threadId);
+    const currentThread = threads.find(t => t.id === threadId);
     const allMessages = [
-      ...(currentThread?.messages || []).map((m) => ({ role: m.role, content: m.content, images: m.images })),
+      ...(currentThread?.messages || []).map(m => ({ role: m.role, content: m.content, images: m.images })),
       { role: 'user' as const, content, images },
     ];
-
     try {
       const controller = new AbortController();
       abortControllerRef.current = controller;
-
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: allMessages, personality: settings.personality || 'balanced' }),
         signal: controller.signal,
       });
-
       if (!response.ok) throw new Error('Request failed');
-
       setIsWaiting(false);
       setIsStreaming(true);
-      setThreads((prev) => addMessageToThread(prev, threadId, assistantMessage));
-
+      setThreads(prev => addMessageToThread(prev, threadId, assistantMessage));
       const reader = response.body?.getReader();
       if (!reader) throw new Error('No reader');
-
       const decoder = new TextDecoder();
       streamContentRef.current = '';
-
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -187,22 +157,19 @@ export default function ChatView() {
             const parsed = JSON.parse(data);
             if (parsed.content) {
               streamContentRef.current += parsed.content;
-              setThreads((prev) => updateLastAssistantMessage(prev, threadId, streamContentRef.current));
+              setThreads(prev => updateLastAssistantMessage(prev, threadId, streamContentRef.current));
             }
           } catch {}
         }
       }
-
-      // Consume tokens after response
       consumeTokens(streamContentRef.current);
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
         const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: 'Something went wrong. Please try again.', timestamp: Date.now() };
-        setThreads((prev) => {
-          const thread = prev.find((t) => t.id === threadId);
+        setThreads(prev => {
+          const thread = prev.find(t => t.id === threadId);
           if (thread?.messages[thread.messages.length - 1]?.role === 'assistant' && thread.messages[thread.messages.length - 1].content === '') {
-            const updated = prev.map((t) => t.id !== threadId ? t : { ...t, messages: t.messages.slice(0, -1) });
-            return addMessageToThread(updated, threadId, errorMsg);
+            return addMessageToThread(prev.map(t => t.id !== threadId ? t : { ...t, messages: t.messages.slice(0, -1) }), threadId, errorMsg);
           }
           return addMessageToThread(prev, threadId, errorMsg);
         });
@@ -218,12 +185,11 @@ export default function ChatView() {
     const trimmed = input.trim();
     if ((!trimmed && (!images || images.length === 0)) || isStreaming) return;
     if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
-
     let threadId = activeThreadId;
     if (!threadId) {
       const newThread = createThread();
       threadId = newThread.id;
-      setThreads((prev) => [newThread, ...prev]);
+      setThreads(prev => [newThread, ...prev]);
       setActiveThreadId(threadId);
     }
     sendMessage(trimmed, threadId, images);
@@ -237,9 +203,9 @@ export default function ChatView() {
 
   const handleRegenerate = useCallback(() => {
     if (!activeThread || activeThread.messages.length < 2) return;
-    const lastUserMsg = [...activeThread.messages].reverse().find((m) => m.role === 'user');
+    const lastUserMsg = [...activeThread.messages].reverse().find(m => m.role === 'user');
     if (!lastUserMsg) return;
-    setThreads((prev) => prev.map((t) => {
+    setThreads(prev => prev.map(t => {
       if (t.id !== activeThread.id) return t;
       const msgs = [...t.messages];
       if (msgs[msgs.length - 1]?.role === 'assistant') msgs.pop();
@@ -251,12 +217,12 @@ export default function ChatView() {
   const handlePromptClick = useCallback((prompt: string) => {
     if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
     const newThread = createThread();
-    setThreads((prev) => [newThread, ...prev]);
+    setThreads(prev => [newThread, ...prev]);
     setActiveThreadId(newThread.id);
     setTimeout(() => sendMessage(prompt, newThread.id), 50);
   }, [sendMessage, settings]);
 
-  if (!mounted) return <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}><div className="flex-1" /></div>;
+  if (!mounted) return <div className="flex h-dvh" style={{ background: '#000' }} />;
 
   const handleUnlockDiscord = () => {
     localStorage.setItem('mody-joined-discord', 'true');
@@ -269,127 +235,106 @@ export default function ChatView() {
     activeMode, onModeChange: handleModeChange, settings,
   };
 
-  const headerBtn = !sidebarOpen && (
-    <button onClick={() => setSidebarOpen(true)} className={`p-2 rounded-lg transition-colors ${isDark ? 'text-dark-text-secondary hover:text-dark-text hover:bg-white/5' : 'text-light-text-secondary hover:text-light-text hover:bg-black/5'}`}>
-      <PanelLeft size={18} />
-    </button>
+  const topNav = <TopNav activeMode={activeMode} onModeChange={setActiveMode} language={lang} />;
+
+  // ── HEADER ───────────────────────────────────────────────────
+  const header = (
+    <header
+      className="flex items-center justify-between px-4 py-3 flex-shrink-0"
+      style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+    >
+      {!sidebarOpen ? (
+        <button
+          onClick={() => setSidebarOpen(true)}
+          className="p-2 rounded-lg transition-all duration-200 cursor-pointer"
+          style={{ color: 'rgba(255,255,255,0.3)' }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.8)'; (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.05)'; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.3)'; (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+        >
+          <PanelLeft size={16} />
+        </button>
+      ) : <div className="w-8" />}
+
+      <div className="flex justify-center">
+        {topNav}
+      </div>
+
+      <div className="w-8" />
+    </header>
   );
 
-
-
-  // Coming Soon (video, more)
-  if (activeMode === 'video' || activeMode === 'more') {
-    return (
-      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
-        <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full">
-          <header className={`flex items-center h-[52px] px-3 flex-shrink-0 ${isDark ? 'border-dark-border' : 'border-light-border'}`}>
-            {headerBtn}
-          </header>
-          <ComingSoon module={activeMode} language={lang} />
-        </div>
-        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
-      </div>
-    );
-  }
-
-  // Create the shared TopNav element
-  const topNavElement = <TopNav activeMode={activeMode} onModeChange={setActiveMode} language={lang} />;
-
-  // Settings
-  if (activeMode === 'settings') {
-    return (
-      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
-        <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full relative">
-          {topNavElement}
-          {!sidebarOpen && (
-            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
-          )}
-          <SettingsView settings={settings} onSettingsChange={handleSettingsChange} onUnlockTokens={handleUnlockTokens} />
-        </div>
-        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
-      </div>
-    );
-  }
-
-  // Code AI
-  if (activeMode === 'code') {
-    return (
-      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
-        <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
-          {topNavElement}
-          {!sidebarOpen && (
-            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
-          )}
-          <div className="flex-1 overflow-hidden pt-16">
-            <CodeAIView language={lang} />
-          </div>
-        </div>
-        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
-      </div>
-    );
-  }
-
-  // Evil
-  if (activeMode === 'evil') {
-    return (
-      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
-        <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full relative">
-          {topNavElement}
-          {!sidebarOpen && (
-            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
-          )}
-          <div className="flex-1 overflow-hidden pt-16">
-            <EvilChatView settings={settings} onTokensEmpty={() => setShowTokenPopup(true)} onConsumeTokens={consumeTokens} />
-          </div>
-        </div>
-        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
-      </div>
-    );
-  }
-
-  // Normal Chat
-  return (
+  // ── LAYOUT SHELL ─────────────────────────────────────────────
+  const shell = (content: React.ReactNode, showInput = false) => (
     <>
-      {!hasJoinedDiscord && <DiscordGate onUnlock={handleUnlockDiscord} isDark={isDark} />}
-      <div className={`flex h-dvh ${isDark ? 'bg-dark-bg' : 'bg-light-bg'}`}>
+      {!hasJoinedDiscord && <DiscordGate onUnlock={handleUnlockDiscord} isDark={true} />}
+      <div className="flex h-dvh relative overflow-hidden bg-black text-white selection:bg-white/20 selection:text-white">
+        
+        {/* Ambient background orbs for the whole app */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+          <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-500/5 blur-[120px]" />
+          <div className="absolute bottom-[-10%] left-[-5%] w-[600px] h-[600px] rounded-full bg-purple-500/5 blur-[120px]" />
+        </div>
+
         <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full relative">
-          {topNavElement}
-          {!sidebarOpen && (
-            <div className="absolute top-4 left-4 z-50">{headerBtn}</div>
-          )}
-          <div className="flex-1 overflow-y-auto relative z-10 pt-20">
-            {!activeThread || activeThread.messages.length === 0 ? (
-              <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
-            ) : (
-              <div className="pb-4 pt-4">
-                {activeThread.messages.map((message, idx) => (
-                  <MessageBubble
-                    key={message.id}
-                    message={message}
-                    isStreaming={isStreaming && idx === activeThread.messages.length - 1 && message.role === 'assistant'}
-                    isLast={idx === activeThread.messages.length - 1 && message.role === 'assistant'}
-                    onRegenerate={handleRegenerate}
-                    onLike={() => handleLike(activeThread.id, message.id)}
-                    onDislike={() => handleDislike(activeThread.id, message.id)}
-                    settings={settings}
-                  />
-                ))}
-                {isWaiting && <TypingIndicator />}
-                <div ref={messagesEndRef} className="h-12" />
-              </div>
-            )}
+        <div className="flex-1 flex flex-col min-w-0 h-full relative z-10">
+          {header}
+          <div className="flex-1 overflow-y-auto">
+            {content}
           </div>
-          <div className="flex-shrink-0 pb-6 pt-2 z-20">
+          {showInput && (
+            <div className="flex-shrink-0 py-6 bg-gradient-to-t from-black via-black/80 to-transparent">
               <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
-          </div>
+            </div>
+          )}
         </div>
         <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
       </div>
     </>
+  );
+
+  // ── MODES ─────────────────────────────────────────────────────
+  if (activeMode === 'video' || activeMode === 'more') {
+    return shell(<ComingSoon module={activeMode} language={lang} />);
+  }
+
+  if (activeMode === 'settings') {
+    return shell(<SettingsView settings={settings} onSettingsChange={handleSettingsChange} onUnlockTokens={handleUnlockTokens} />);
+  }
+
+  if (activeMode === 'code') {
+    return shell(<CodeAIView language={lang} />);
+  }
+
+  if (activeMode === 'evil') {
+    return shell(<EvilChatView settings={settings} onTokensEmpty={() => setShowTokenPopup(true)} onConsumeTokens={consumeTokens} />);
+  }
+
+  // ── NORMAL CHAT ───────────────────────────────────────────────
+  return shell(
+    <div className="h-full flex flex-col">
+      {!activeThread || activeThread.messages.length === 0 ? (
+        <WelcomeScreen onPromptClick={handlePromptClick} language={lang} />
+      ) : (
+        <div className="flex-1 overflow-y-auto">
+          <div className="pb-4 pt-2">
+            {activeThread.messages.map((message, idx) => (
+              <MessageBubble
+                key={message.id}
+                message={message}
+                isStreaming={isStreaming && idx === activeThread.messages.length - 1 && message.role === 'assistant'}
+                isLast={idx === activeThread.messages.length - 1 && message.role === 'assistant'}
+                onRegenerate={handleRegenerate}
+                onLike={() => handleLike(activeThread.id, message.id)}
+                onDislike={() => handleDislike(activeThread.id, message.id)}
+                settings={settings}
+              />
+            ))}
+            {isWaiting && <TypingIndicator />}
+            <div ref={messagesEndRef} className="h-8" />
+          </div>
+        </div>
+      )}
+    </div>,
+    true // showInput
   );
 }

@@ -1,10 +1,10 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, MessageSquare } from 'lucide-react';
-import { useTheme } from '@/components/providers/ThemeProvider';
+import { ArrowUp, Square, Paperclip, X, Image as ImageIcon } from 'lucide-react';
 import type { Language } from '@/lib/types';
 import { t } from '@/lib/i18n';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface ChatInputProps {
   value: string;
@@ -19,104 +19,159 @@ interface ChatInputProps {
 export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-  
   const [images, setImages] = useState<string[]>([]);
+  const [isFocused, setIsFocused] = useState(false);
 
   const adjustHeight = useCallback(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    textarea.style.height = 'auto';
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 200)}px`;
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`;
   }, []);
 
   useEffect(() => { adjustHeight(); }, [value, adjustHeight]);
-  useEffect(() => { textareaRef.current?.focus(); }, []);
+  
+  // Focus on mount
+  useEffect(() => { 
+    if (!disabled && window.innerWidth > 768) {
+      textareaRef.current?.focus(); 
+    }
+  }, [disabled]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) { 
-      e.preventDefault(); 
-      if (!isStreaming && (value.trim() || images.length > 0)) {
-        onSubmit(images);
-        setImages([]);
-      }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!isStreaming && (value.trim() || images.length > 0)) { onSubmit(images); setImages([]); }
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    const files = Array.from(e.target.files);
-    files.forEach(file => {
+    Array.from(e.target.files).forEach(file => {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        if (e.target?.result) {
-          setImages(prev => [...prev, e.target!.result as string]);
-        }
-      };
+      reader.onload = ev => { if (ev.target?.result) setImages(prev => [...prev, ev.target!.result as string]); };
       reader.readAsDataURL(file);
     });
-    e.target.value = ''; // reset
-  };
-
-  const removeImage = (index: number) => {
-    setImages(prev => prev.filter((_, i) => i !== index));
+    e.target.value = '';
   };
 
   const canSend = (value.trim().length > 0 || images.length > 0) && !isStreaming && !disabled;
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 relative z-20">
-      <div className={`relative flex flex-col rounded-[20px] border shadow-[0_8px_40px_rgba(0,0,0,0.7)] backdrop-blur-2xl transition-all duration-300 ${isDark ? 'bg-[rgba(10,10,12,0.85)] border-[rgba(255,255,255,0.08)] focus-within:border-[rgba(255,255,255,0.15)]' : 'bg-white/85 border-black/10 focus-within:border-black/20 focus-within:bg-white focus-within:shadow-md'}`}>
-        
-        {/* Image Previews */}
+    <div className="w-full max-w-3xl mx-auto px-4 relative">
+      
+      {/* Attached Images */}
+      <AnimatePresence>
         {images.length > 0 && (
-          <div className="flex gap-2 p-3 pb-0 overflow-x-auto">
-            {images.map((img, i) => (
-              <div key={i} className="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden border border-white/10 group">
-                <img src={img} alt="upload" className="w-full h-full object-cover" />
-                <button onClick={() => removeImage(i)} className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                  <X size={12} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="flex items-end">
-          <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
-          
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            className={`p-3.5 ml-2 mb-2.5 rounded-full transition-colors ${isDark ? 'text-white/40 hover:text-white hover:bg-white/10' : 'text-black/40 hover:text-black hover:bg-black/10'}`}
-            title="Attach images"
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="flex gap-3 mb-3 px-1 overflow-x-auto pb-2"
           >
-            <Paperclip size={18} />
+            {images.map((img, i) => (
+              <motion.div 
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                key={i} 
+                className="relative w-16 h-16 shrink-0 rounded-2xl overflow-hidden group border border-white/10 shadow-lg"
+              >
+                <img src={img} alt="upload" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <button onClick={() => setImages(prev => prev.filter((_, j) => j !== i))}
+                    className="p-1.5 rounded-full bg-red-500/80 text-white hover:bg-red-500 hover:scale-110 transition-all">
+                    <X size={12} strokeWidth={3} />
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="relative group">
+        {/* Glow behind input when focused */}
+        <div 
+          className={`absolute -inset-1 bg-gradient-to-r from-white/10 via-white/5 to-white/10 rounded-3xl blur-md transition-opacity duration-500 pointer-events-none ${isFocused ? 'opacity-100' : 'opacity-0'}`} 
+        />
+
+        {/* Input Container */}
+        <div
+          className={`relative flex items-end rounded-[24px] transition-all duration-300 ${isFocused ? 'border-white/20 bg-[#0a0a0a]' : 'border-white/10 bg-[#050505] hover:border-white/15'}`}
+          style={{
+            border: '1px solid',
+            boxShadow: isFocused ? '0 8px 32px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05)' : '0 4px 20px rgba(0,0,0,0.5)',
+          }}
+        >
+          <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
+
+          {/* Attachment Button */}
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="relative z-10 p-3 ml-2 mb-2 rounded-xl text-white/30 hover:text-white hover:bg-white/5 transition-colors"
+            title="Attach image"
+          >
+            <ImageIcon size={20} strokeWidth={2} />
           </button>
 
+          {/* Textarea */}
           <textarea
-            ref={textareaRef} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={handleKeyDown}
-            placeholder={t('messagePlaceholder', lang)} 
-            disabled={disabled} rows={1}
-            className={`flex-1 bg-transparent py-5 px-3 text-[15px] font-mono leading-relaxed placeholder:text-[15px] focus:outline-none ${isDark ? 'text-white placeholder:text-white/30' : 'text-black placeholder:text-black/40'}`}
-            style={{ maxHeight: 200, resize: 'none' }}
+            ref={textareaRef}
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            placeholder={t('messagePlaceholder', lang)}
+            disabled={disabled}
+            rows={1}
+            className="relative z-10 flex-1 bg-transparent py-4 px-3 focus:outline-none"
+            style={{
+              maxHeight: 200,
+              resize: 'none',
+              color: 'rgba(255,255,255,0.9)',
+              fontFamily: "'Fira Code', monospace",
+              fontSize: '14px',
+              lineHeight: '1.5',
+              caretColor: '#ffffff',
+            }}
           />
-          <div className="p-2 mb-0.5">
+
+          {/* Send/Stop Button */}
+          <div className="relative z-10 p-2 mb-1 mr-1 flex items-center justify-center">
             {isStreaming ? (
-              <button onClick={onStop} className="p-3.5 rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors" title={t('stopGenerating', lang)}>
-                <Square size={16} fill="currentColor" />
+              <button
+                onClick={onStop}
+                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-all shadow-md"
+                title={t('stopGenerating', lang)}
+              >
+                <Square size={14} fill="currentColor" />
               </button>
             ) : (
-              <button onClick={() => { onSubmit(images); setImages([]); }} disabled={!canSend} className={`p-3.5 rounded-full transition-all duration-200 flex items-center justify-center shadow-md ${canSend ? isDark ? 'bg-white text-black hover:scale-105' : 'bg-black text-white hover:scale-105' : isDark ? 'bg-white/20 text-white opacity-10' : 'bg-black/10 text-black/30 opacity-10'}`} title={t('sendMessage', lang)}>
-                <ArrowUp size={16} strokeWidth={2.5} />
+              <button
+                onClick={() => { onSubmit(images); setImages([]); }}
+                disabled={!canSend}
+                className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+                  canSend 
+                    ? 'bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95' 
+                    : 'bg-white/5 text-white/20'
+                }`}
+                title={t('sendMessage', lang)}
+              >
+                <ArrowUp size={18} strokeWidth={3} />
               </button>
             )}
           </div>
         </div>
       </div>
-      <p className={`text-center text-[11px] mt-2 pb-2 ${isDark ? 'text-dark-text-secondary' : 'text-light-text-secondary'}`}>
-        {t('chatDisclaimer', lang)}
-      </p>
+
+      <div className="flex items-center justify-center gap-2 mt-3 pb-2 opacity-50 hover:opacity-100 transition-opacity">
+        <Sparkles size={10} className="text-white/50" />
+        <p className="text-[10px] font-mono-code text-white/50 tracking-wide uppercase">
+          {t('chatDisclaimer', lang)}
+        </p>
+        <Sparkles size={10} className="text-white/50" />
+      </div>
     </div>
   );
 }

@@ -1,9 +1,8 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, Skull, Code, Video, Sparkles } from 'lucide-react';
 import type { AppMode } from './Sidebar';
-import { useTheme } from '@/components/providers/ThemeProvider';
 import { t } from '@/lib/i18n';
 import type { Language } from '@/lib/types';
 
@@ -14,9 +13,6 @@ interface TopNavProps {
 }
 
 export default function TopNav({ activeMode, onModeChange, language: lang }: TopNavProps) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
   const TABS = [
     { id: 'chat' as AppMode, label: t('modyChat', lang), icon: MessageSquare, soon: false },
     { id: 'evil' as AppMode, label: t('shadowMode', lang), icon: Skull, soon: false },
@@ -26,61 +22,64 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
   ];
 
   return (
-    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-fit px-4">
-      <motion.div
-        initial={{ y: -60, opacity: 0, scale: 0.95 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 350, damping: 28, delay: 0.05 }}
-        className={`flex items-center gap-0.5 p-1.5 rounded-full border shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl ${
-          isDark 
-            ? 'bg-[rgba(10,10,12,0.8)] border-[rgba(255,255,255,0.08)]' 
-            : 'bg-white/85 border-black/10'
-        }`}
-      >
-        {TABS.map((tab) => {
-          const isActive = activeMode === tab.id;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => !tab.soon && onModeChange(tab.id)}
-              title={tab.label}
-              className={`relative flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium transition-colors duration-200 cursor-pointer ${
-                tab.soon
-                  ? 'opacity-30 cursor-not-allowed'
-                  : isActive
-                    ? isDark ? 'text-[#EDEDEF]' : 'text-black'
-                    : isDark
-                      ? 'text-[#8A8F98] hover:text-[#EDEDEF] hover:bg-white/5'
-                      : 'text-black/50 hover:text-black hover:bg-black/5'
-              }`}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="activeTabBg"
-                  className={`absolute inset-0 rounded-full ${
-                    isDark
-                      ? 'bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.12)] shadow-[0_0_12px_rgba(255,255,255,0.06)]'
-                      : 'bg-black/8 shadow-sm'
-                  }`}
-                  initial={false}
-                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                />
+    <motion.div
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      className="flex items-center gap-0.5 p-1 rounded-2xl relative"
+      style={{
+        background: 'rgba(255,255,255,0.02)',
+        border: '1px solid rgba(255,255,255,0.06)',
+        backdropFilter: 'blur(20px)',
+        boxShadow: '0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)',
+      }}
+    >
+      {TABS.map((tab) => {
+        const isActive = activeMode === tab.id;
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            onClick={() => !tab.soon && onModeChange(tab.id)}
+            title={tab.label}
+            disabled={tab.soon}
+            className="relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20"
+            style={{
+              fontFamily: "'Fira Code', monospace",
+              color: isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)',
+            }}
+          >
+            {isActive && (
+              <motion.div
+                layoutId="tabActive"
+                className="absolute inset-0 rounded-xl"
+                style={{
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  boxShadow: '0 0 20px rgba(255,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.06)',
+                }}
+                transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              />
+            )}
+            <span className="relative z-10 flex items-center gap-1.5">
+              <Icon size={13} strokeWidth={isActive ? 2.5 : 1.8} />
+              <span className="hidden sm:inline">{tab.label}</span>
+              {tab.soon && (
+                <span
+                  className="text-[8px] px-1 py-0.5 rounded-full uppercase tracking-wider"
+                  style={{
+                    background: 'rgba(255,200,50,0.15)',
+                    color: 'rgba(255,200,50,0.8)',
+                    fontFamily: "'Share Tech Mono', monospace",
+                  }}
+                >
+                  soon
+                </span>
               )}
-              <span className="relative z-10 flex items-center gap-2">
-                <Icon size={14} strokeWidth={2} />
-                <span className="hidden sm:inline tracking-tight">{tab.label}</span>
-                {tab.soon && (
-                  <span className={`text-[8px] px-1.5 py-0.5 rounded-full uppercase tracking-widest font-medium ${isDark ? 'bg-white/8 text-[#8A8F98]' : 'bg-black/8 text-black/40'}`}>
-                    Soon
-                  </span>
-                )}
-              </span>
-            </button>
-          );
-        })}
-      </motion.div>
-    </div>
+            </span>
+          </button>
+        );
+      })}
+    </motion.div>
   );
 }
-
