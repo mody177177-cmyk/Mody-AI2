@@ -7,9 +7,9 @@ export const API_KEYS = {
     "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"
   ],
   gemini: [
-    "AQ.Ab8RN6LQK0J9EXFuAs3L64AsA-fS1aX3tA36PRFv6pliv4laFA",
-    "AQ.Ab8RN6LhpKMa1bx7tLK5dwC2heCb5JGIfkBVTCcXL73ZOLAyTg",
-    "AQ.Ab8RN6IA4gNgMsNmGzdJS8PKDKCFcfbqaUAVjCu09Y2I-dvTLg"
+    "AQ.Ab8RN6ITaqG2kilkSAduF3XZAczZ9OyicZhVcwJlhXUo55bJRA",
+    "AQ.Ab8RN6JCZkNmrOa-NGs011X78vZWq_xh9IEpPfrXyn7zpK4joQ",
+    "AQ.Ab8RN6KgNpOTxnmp9eZjdwUTN3TjA3uHFg6dMUZoJd_1iPdfmw"
   ]
 };
 
