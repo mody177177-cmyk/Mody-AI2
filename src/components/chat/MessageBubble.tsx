@@ -37,9 +37,9 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="py-4"
+      className="py-6"
     >
-      <div className="max-w-3xl mx-auto px-4 md:px-2">
+      <div className="max-w-3xl mx-auto px-6 md:px-4">
         <div className={`flex gap-4 ${isUser ? 'justify-end' : 'justify-start'} group/msg`}>
           
           {/* AI Avatar */}
@@ -98,7 +98,7 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
 
             {/* AI Action Buttons */}
             {!isStreaming && message.content && !isUser && (
-              <div className="flex items-center gap-1.5 mt-2 opacity-0 group-hover/msg:opacity-100 transition-opacity duration-300">
+              <div className="flex items-center gap-2 mt-3 opacity-0 group-hover/msg:opacity-100 transition-opacity duration-300">
                 {settings.showTimestamps && (
                   <span className="text-[10px] font-mono-code text-white/30 mr-2">
                     {formatTimestamp(message.timestamp)}

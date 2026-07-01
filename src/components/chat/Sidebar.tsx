@@ -90,8 +90,8 @@ export default function Sidebar({
         
         <div className="flex flex-col h-full w-[260px] relative z-10">
           
-          <div className="flex flex-col px-4 py-5 border-b border-white/5">
-            <div className="flex items-center justify-between mb-5">
+          <div className="flex flex-col px-5 py-6 border-b border-white/5">
+            <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <div className="w-7 h-7 rounded-md bg-white border border-white/20 flex items-center justify-center text-black font-bold font-mono-heading text-sm leading-none pt-[2px]">
                   M
