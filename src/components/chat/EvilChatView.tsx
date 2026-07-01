@@ -10,27 +10,18 @@ import type { ChatMessage, ChatThread, UserSettings } from '@/lib/types';
 import { generateId, formatTimestamp, estimateTokens, generateChatTitle } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 
-const EVIL_STORAGE_KEY = 'shadow-chat-threads';
-
 interface EvilChatViewProps {
   settings: UserSettings;
+  threads: ChatThread[];
+  setThreads: React.Dispatch<React.SetStateAction<ChatThread[]>>;
+  activeThreadId: string | null;
+  setActiveThreadId: (id: string | null) => void;
   onTokensEmpty: () => void;
   onConsumeTokens: (text: string) => boolean;
 }
 
-function getEvilThreads(): ChatThread[] {
-  if (typeof window === 'undefined') return [];
-  try { const d = localStorage.getItem(EVIL_STORAGE_KEY); return d ? JSON.parse(d) : []; } catch { return []; }
-}
-function saveEvilThreads(threads: ChatThread[]): void {
-  if (typeof window === 'undefined') return;
-  try { localStorage.setItem(EVIL_STORAGE_KEY, JSON.stringify(threads)); } catch {}
-}
-
-export default function EvilChatView({ settings, onTokensEmpty, onConsumeTokens }: EvilChatViewProps) {
+export default function EvilChatView({ settings, threads, setThreads, activeThreadId, setActiveThreadId, onTokensEmpty, onConsumeTokens }: EvilChatViewProps) {
   const lang = settings.language;
-  const [threads, setThreads] = useState<ChatThread[]>([]);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
@@ -41,8 +32,7 @@ export default function EvilChatView({ settings, onTokensEmpty, onConsumeTokens 
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamContentRef = useRef('');
 
-  useEffect(() => { setMounted(true); setThreads(getEvilThreads()); }, []);
-  useEffect(() => { if (mounted) saveEvilThreads(threads); }, [threads, mounted]);
+  useEffect(() => { setMounted(true); }, []);
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [threads, isWaiting]);
   useEffect(() => { const ta = textareaRef.current; if (!ta) return; ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`; }, [input]);
 
@@ -51,7 +41,7 @@ export default function EvilChatView({ settings, onTokensEmpty, onConsumeTokens 
   const createNewThread = useCallback(() => {
     const nt: ChatThread = { id: generateId(), title: 'Dark chat', messages: [], createdAt: Date.now(), updatedAt: Date.now() };
     setThreads((p) => [nt, ...p]); setActiveThreadId(nt.id); return nt.id;
-  }, []);
+  }, [setThreads, setActiveThreadId]);
 
   const sendMessage = useCallback(async (content: string, threadId: string) => {
     if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { onTokensEmpty(); return; }

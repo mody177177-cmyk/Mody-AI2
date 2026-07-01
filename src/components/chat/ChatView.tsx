@@ -19,7 +19,7 @@ import { DEFAULT_SETTINGS } from '@/lib/types';
 import { getSettings, saveSettings } from '@/lib/settingsStore';
 import { t } from '@/lib/i18n';
 import {
-  getThreads, saveThreads, createThread, addMessageToThread,
+  getThreads, saveThreads, getEvilThreads, saveEvilThreads, createThread, addMessageToThread,
   updateLastAssistantMessage, deleteThread,
 } from '@/lib/chatStore';
 import { generateId, estimateTokens } from '@/lib/utils';
@@ -27,6 +27,8 @@ import { generateId, estimateTokens } from '@/lib/utils';
 export default function ChatView() {
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [evilThreads, setEvilThreads] = useState<ChatThread[]>([]);
+  const [activeEvilThreadId, setActiveEvilThreadId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
@@ -44,12 +46,14 @@ export default function ChatView() {
   useEffect(() => {
     setMounted(true);
     setThreads(getThreads());
+    setEvilThreads(getEvilThreads());
     setSettings(getSettings());
     if (localStorage.getItem('mody-joined-discord') !== 'true') setHasJoinedDiscord(false);
     if (typeof window !== 'undefined' && window.innerWidth < 768) setSidebarOpen(false);
   }, []);
 
   useEffect(() => { if (mounted) saveThreads(threads); }, [threads, mounted]);
+  useEffect(() => { if (mounted) saveEvilThreads(evilThreads); }, [evilThreads, mounted]);
   useEffect(() => { if (mounted) saveSettings(settings); }, [settings, mounted]);
 
   const scrollToBottom = useCallback(() => {
@@ -84,22 +88,37 @@ export default function ChatView() {
   }, [settings]);
 
   const handleNewChat = useCallback(() => {
-    if (activeMode !== 'chat') setActiveMode('chat');
-    const t = createThread();
-    setThreads(prev => [t, ...prev]);
-    setActiveThreadId(t.id);
+    if (activeMode === 'evil') {
+      const t = createThread();
+      setEvilThreads(prev => [t, ...prev]);
+      setActiveEvilThreadId(t.id);
+    } else {
+      if (activeMode !== 'chat') setActiveMode('chat');
+      const t = createThread();
+      setThreads(prev => [t, ...prev]);
+      setActiveThreadId(t.id);
+    }
   }, [activeMode]);
 
   const handleSelectThread = useCallback((id: string) => {
-    setActiveThreadId(id);
-    setActiveMode('chat');
+    if (activeMode === 'evil') {
+      setActiveEvilThreadId(id);
+    } else {
+      setActiveThreadId(id);
+      setActiveMode('chat');
+    }
     if (window.innerWidth < 768) setSidebarOpen(false);
-  }, []);
+  }, [activeMode]);
 
   const handleDeleteThread = useCallback((id: string) => {
-    setThreads(prev => deleteThread(prev, id));
-    if (activeThreadId === id) setActiveThreadId(null);
-  }, [activeThreadId]);
+    if (activeMode === 'evil') {
+      setEvilThreads(prev => deleteThread(prev, id));
+      if (activeEvilThreadId === id) setActiveEvilThreadId(null);
+    } else {
+      setThreads(prev => deleteThread(prev, id));
+      if (activeThreadId === id) setActiveThreadId(null);
+    }
+  }, [activeMode, activeThreadId, activeEvilThreadId]);
 
   const handleModeChange = useCallback((mode: AppMode) => {
     setActiveMode(mode);
@@ -229,7 +248,9 @@ export default function ChatView() {
   };
 
   const sidebarProps = {
-    threads, activeThreadId, onSelectThread: handleSelectThread, onNewChat: handleNewChat,
+    threads: activeMode === 'evil' ? evilThreads : threads, 
+    activeThreadId: activeMode === 'evil' ? activeEvilThreadId : activeThreadId, 
+    onSelectThread: handleSelectThread, onNewChat: handleNewChat,
     onDeleteThread: handleDeleteThread, isOpen: sidebarOpen, onClose: () => setSidebarOpen(false),
     activeMode, onModeChange: handleModeChange, settings,
   };
@@ -302,7 +323,17 @@ export default function ChatView() {
   }
 
   if (activeMode === 'evil') {
-    return shell(<EvilChatView settings={settings} onTokensEmpty={() => setShowTokenPopup(true)} onConsumeTokens={consumeTokens} />);
+    return shell(
+      <EvilChatView 
+        settings={settings} 
+        threads={evilThreads}
+        setThreads={setEvilThreads}
+        activeThreadId={activeEvilThreadId}
+        setActiveThreadId={setActiveEvilThreadId}
+        onTokensEmpty={() => setShowTokenPopup(true)} 
+        onConsumeTokens={consumeTokens} 
+      />
+    );
   }
 
   // ── NORMAL CHAT ───────────────────────────────────────────────
