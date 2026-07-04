@@ -87,7 +87,7 @@ export default function UpdatePopup() {
                   </p>
 
                   <a 
-                    href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.0/MODY_Agent_Setup_0.2.0.exe" 
+                    href="https://github.com/mody177177-cmyk/mody-agent-releases/releases/download/v0.2.0/MODY.Agent.Setup.0.2.0.exe" 
                     onClick={handleDownload}
                     className="w-full relative group/btn block"
                   >

@@ -53,7 +53,7 @@ export default function Hero() {
             transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
             className="flex flex-col sm:flex-row items-center gap-6"
           >
-            <a href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.0/MODY_Agent_Setup_0.2.0.exe" className="group relative block w-full sm:w-auto">
+            <a href="https://github.com/mody177177-cmyk/mody-agent-releases/releases/download/v0.2.0/MODY.Agent.Setup.0.2.0.exe" className="group relative block w-full sm:w-auto">
               <div className="absolute -inset-1 bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-600 rounded-xl blur opacity-40 group-hover:opacity-100 transition duration-1000 group-hover:duration-200"></div>
               <button className="relative w-full sm:w-auto px-8 py-4 rounded-xl bg-black border border-white/10 text-white font-semibold text-lg hover:bg-white/5 transition-all flex items-center justify-center gap-3">
                 <Download className="w-5 h-5 text-violet-400 group-hover:-translate-y-1 transition-transform" />
