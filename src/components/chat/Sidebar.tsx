@@ -196,15 +196,33 @@ export default function Sidebar({
               href="https://discord.gg/vtJyS57G4m"
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center justify-between w-full px-4 py-3 rounded-xl border border-[#5865F2]/20 bg-[#5865F2]/5 hover:bg-[#5865F2]/15 hover:border-[#5865F2]/40 transition-all"
+              className="group relative w-full block overflow-hidden rounded-xl"
             >
-              <div className="flex items-center gap-3">
-                <svg className="w-[18px] h-[18px] text-[#5865F2] group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 127.14 96.36">
-                  <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.31,60,73.31,53s5-12.74,11.43-12.74S96.2,46,96.09,53,91,65.69,84.69,65.69Z" />
-                </svg>
-                <span className="font-mono-code text-base text-[#5865F2]/80 group-hover:text-white transition-colors">Discord</span>
+              {/* Animated gradient glow behind */}
+              <div className="absolute -inset-[1px] rounded-xl bg-gradient-to-r from-[#5865F2] via-[#7B68EE] to-[#5865F2] opacity-30 group-hover:opacity-100 transition-opacity duration-500 blur-[1px]" style={{ backgroundSize: '200% 100%', animation: 'gradient-shift 4s linear infinite' }} />
+              {/* Pulsing ambient glow on hover */}
+              <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ boxShadow: '0 0 30px rgba(88,101,242,0.3), 0 0 60px rgba(88,101,242,0.1)' }} />
+              {/* Inner content */}
+              <div className="relative flex items-center justify-between w-full px-4 py-3.5 rounded-xl bg-[#0a0a14] border border-[#5865F2]/10 group-hover:bg-[#5865F2]/10 transition-all duration-300">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #5865F2, #7B68EE)', boxShadow: '0 4px 15px rgba(88,101,242,0.3)' }}>
+                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 127.14 96.36">
+                      <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.31,60,73.31,53s5-12.74,11.43-12.74S96.2,46,96.09,53,91,65.69,84.69,65.69Z" />
+                    </svg>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-mono-heading text-sm font-bold text-white/90 group-hover:text-white transition-colors">Join Discord</span>
+                    <span className="text-[10px] text-white/30 group-hover:text-white/50 transition-colors">Community & Updates</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all duration-300" style={{ background: 'linear-gradient(135deg, #5865F2, #7B68EE)', color: 'white', boxShadow: '0 2px 10px rgba(88,101,242,0.3)' }}>
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-400" />
+                  </span>
+                  LIVE
+                </div>
               </div>
-              <span className="text-[10px] px-2 py-0.5 rounded font-mono-heading font-bold bg-[#5865F2]/20 text-[#5865F2] group-hover:text-white group-hover:bg-[#5865F2]/40 uppercase tracking-widest transition-colors">JOIN</span>
             </a>
 
             <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-transparent">
