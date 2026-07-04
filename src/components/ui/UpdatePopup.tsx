@@ -83,7 +83,7 @@ export default function UpdatePopup() {
                   
                   <p className="text-sm text-white/50 mb-8 leading-relaxed font-light">
                     The desktop app has been completely redesigned. Experience liquid glassmorphism, 
-                    smarter AI models (Qwen 2.5 Coder), and extreme performance.
+                    smarter and faster AI coding assistants, and an extreme premium performance.
                   </p>
 
                   <a 
