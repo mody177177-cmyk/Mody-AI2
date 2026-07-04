@@ -12,7 +12,7 @@ import EvilChatView from './EvilChatView';
 import ComingSoon from './ComingSoon';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
-import DiscordGate from './DiscordGate';
+
 import TopNav from './TopNav';
 import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
@@ -37,7 +37,7 @@ export default function ChatView() {
   const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [showTokenPopup, setShowTokenPopup] = useState(false);
-  const [hasJoinedDiscord, setHasJoinedDiscord] = useState(true);
+
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -48,7 +48,7 @@ export default function ChatView() {
     setThreads(getThreads());
     setEvilThreads(getEvilThreads());
     setSettings(getSettings());
-    if (localStorage.getItem('mody-joined-discord') !== 'true') setHasJoinedDiscord(false);
+
     if (typeof window !== 'undefined' && window.innerWidth < 768) setSidebarOpen(false);
   }, []);
 
@@ -242,10 +242,7 @@ export default function ChatView() {
 
   if (!mounted) return <div className="flex h-dvh" style={{ background: '#000' }} />;
 
-  const handleUnlockDiscord = () => {
-    localStorage.setItem('mody-joined-discord', 'true');
-    setHasJoinedDiscord(true);
-  };
+
 
   const sidebarProps = {
     threads: activeMode === 'evil' ? evilThreads : threads, 
@@ -286,7 +283,7 @@ export default function ChatView() {
   // ── LAYOUT SHELL ─────────────────────────────────────────────
   const shell = (content: React.ReactNode, showInput = false) => (
     <>
-      {!hasJoinedDiscord && <DiscordGate onUnlock={handleUnlockDiscord} isDark={true} />}
+
       <div className="flex h-dvh relative overflow-hidden bg-black text-white selection:bg-white/20 selection:text-white">
         
         {/* Liquid glass ambient blobs */}
