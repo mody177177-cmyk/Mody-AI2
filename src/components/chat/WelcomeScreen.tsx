@@ -76,7 +76,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           </p>
 
           <a
-            href="https://github.com/mody177177-cmyk/Mody-AI2/releases/download/v0.2.1/MODY-Agent-Setup.exe"
+            href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.0/MODY_Agent_Setup_0.2.0.exe"
             className="mt-12 glass-button flex items-center gap-3 px-6 py-3 group"
           >
             <Zap size={16} className="text-white/50 group-hover:text-white transition-colors" />
