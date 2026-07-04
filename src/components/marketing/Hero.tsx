@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles, Download } from 'lucide-react';
 
 export default function Hero() {
   return (
@@ -51,17 +51,17 @@ export default function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-            className="flex flex-col sm:flex-row items-center gap-4"
+            className="flex flex-col sm:flex-row items-center gap-6"
           >
-            <Link href="/chat">
-              <button className="group relative px-8 py-4 rounded-xl bg-white text-black font-semibold text-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
-                Get Started
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                <div className="absolute inset-0 rounded-xl ring-2 ring-white/20 ring-offset-2 ring-offset-black opacity-0 group-hover:opacity-100 transition-opacity" />
+            <a href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.0/MODY_Agent_Setup_0.2.0.exe" className="group relative block w-full sm:w-auto">
+              <div className="absolute -inset-1 bg-gradient-to-r from-violet-600 via-indigo-600 to-violet-600 rounded-xl blur opacity-40 group-hover:opacity-100 transition duration-1000 group-hover:duration-200"></div>
+              <button className="relative w-full sm:w-auto px-8 py-4 rounded-xl bg-black border border-white/10 text-white font-semibold text-lg hover:bg-white/5 transition-all flex items-center justify-center gap-3">
+                <Download className="w-5 h-5 text-violet-400 group-hover:-translate-y-1 transition-transform" />
+                Download for Windows
               </button>
-            </Link>
+            </a>
             <Link href="#features">
-              <button className="px-8 py-4 rounded-xl bg-white/5 text-white font-medium text-lg hover:bg-white/10 hover:scale-105 active:scale-95 border border-white/10 transition-all backdrop-blur-sm">
+              <button className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/5 text-white font-medium text-lg hover:bg-white/10 hover:scale-105 active:scale-95 border border-white/10 transition-all backdrop-blur-sm">
                 Explore Features
               </button>
             </Link>

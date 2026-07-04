@@ -4,6 +4,7 @@ import Features from '@/components/marketing/Features';
 import FAQ from '@/components/marketing/FAQ';
 import Footer from '@/components/marketing/Footer';
 import CookieBanner from '@/components/ui/CookieBanner';
+import UpdatePopup from '@/components/ui/UpdatePopup';
 
 export default function LandingPage() {
   return (
@@ -14,6 +15,7 @@ export default function LandingPage() {
       <FAQ />
       <Footer />
       <CookieBanner />
+      <UpdatePopup />
     </main>
   );
 }
