@@ -110,13 +110,9 @@ export async function executeWithFailover(
           headers['X-Title'] = 'MODY AI';
         }
 
-        // Use 3s timeout for omniroute if local/unreachable
+        // Universal 4s connection timeout so no slow endpoint can ever hang the UI
         const controller = new AbortController();
-        const timeout = setTimeout(() => {
-          if (config.provider === 'omniroute' && endpoint.includes('localhost')) {
-            controller.abort();
-          }
-        }, 3000);
+        const timeout = setTimeout(() => controller.abort(), 4000);
 
         const response = await fetch(endpoint, {
           method: 'POST',
