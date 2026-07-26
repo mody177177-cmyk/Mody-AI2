@@ -7,9 +7,7 @@ export const API_KEYS = {
     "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"
   ],
   gemini: [
-    "AQ.Ab8RN6ITaqG2kilkSAduF3XZAczZ9OyicZhVcwJlhXUo55bJRA",
-    "AQ.Ab8RN6JCZkNmrOa-NGs011X78vZWq_xh9IEpPfrXyn7zpK4joQ",
-    "AQ.Ab8RN6KgNpOTxnmp9eZjdwUTN3TjA3uHFg6dMUZoJd_1iPdfmw"
+    "AQ.Ab8RN6Ju9EeZKzp7Q-UYhJ-8sNO5Bq1F74J0VEZNMwBEuJ37kQ"
   ],
   zenmux: [
     "sk-ai-v1-971372c62943c922a5c7f97820d6986f799337420ecd188e9f9e9eb88ee0258c"
