@@ -55,7 +55,7 @@ export default function Navbar() {
               {link.name}
             </Link>
           ))}
-          <a href="https://github.com/mody177177-cmyk/mody-agent-releases/releases/download/v0.2.0/MODY.Agent.Setup.0.2.0.exe">
+          <a href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.1/MODY.Agent.Setup.0.2.1.exe">
             <button className="px-5 py-2.5 rounded-lg bg-white text-black font-semibold text-sm hover:bg-white/90 hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)]">
               Download App
             </button>
@@ -90,7 +90,7 @@ export default function Navbar() {
                   {link.name}
                 </Link>
               ))}
-              <a href="https://github.com/mody177177-cmyk/mody-agent-releases/releases/download/v0.2.0/MODY.Agent.Setup.0.2.0.exe" onClick={() => setIsMobileMenuOpen(false)}>
+              <a href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.1/MODY.Agent.Setup.0.2.1.exe" onClick={() => setIsMobileMenuOpen(false)}>
                 <button className="px-8 py-4 rounded-xl bg-white text-black font-semibold text-lg hover:bg-white/90 transition-all mt-4">
                   Download App
                 </button>
