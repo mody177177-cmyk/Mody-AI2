@@ -91,6 +91,8 @@ export async function POST(request: NextRequest) {
 
     // Define the failover config for standard chat
     const configs: any[] = [
+      { provider: 'omniroute', model: 'auto/best-fast', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'omniroute', model: 'aug/claude-sonnet-4.6', temperature: 0.7, max_tokens: 4096 },
       { provider: 'gemini', model: 'gemini-2.5-flash', temperature: 0.7, max_tokens: 4096 },
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 4096 },
       { provider: 'openrouter', model: 'google/gemini-2.5-pro', temperature: 0.7, max_tokens: 4096 },
