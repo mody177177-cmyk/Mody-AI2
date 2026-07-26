@@ -82,7 +82,7 @@ export async function executeWithFailover(
     } else if (config.provider === 'omniroute') {
       keys = API_KEYS.omniroute;
       currentIndex = omniIndex;
-      endpoint = process.env.NEXT_PUBLIC_OMNIROUTE_URL || process.env.OMNIROUTE_URL || 'http://localhost:20128/v1/chat/completions';
+      endpoint = process.env.NEXT_PUBLIC_OMNIROUTE_URL || process.env.OMNIROUTE_URL || 'https://mody-omniroute.onrender.com/v1/chat/completions';
     }
 
     if (keys.length === 0) {
