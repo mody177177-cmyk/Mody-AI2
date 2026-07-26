@@ -14,8 +14,8 @@ export const API_KEYS = {
   zenmux: [
     "sk-ai-v1-971372c62943c922a5c7f97820d6986f799337420ecd188e9f9e9eb88ee0258c"
   ],
-  omniroute: [
-    "sk-e3ed1ec3134451a1-1de461-adf89d19"
+  bazaarlink: [
+    "sk-bl-cl8-Jmn5oxDhljIe6DsWYscYZCUrYT8kM5pDZfCfGzIrjNHt"
   ]
 };
 
@@ -24,10 +24,10 @@ let groqIndex = 0;
 let geminiIndex = 0;
 let orIndex = 0;
 let zenmuxIndex = 0;
-let omniIndex = 0;
+let bazaarlinkIndex = 0;
 
 interface LLMConfig {
-  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'omniroute';
+  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'bazaarlink';
   model: string;
   temperature: number;
   max_tokens: number;
@@ -79,10 +79,10 @@ export async function executeWithFailover(
       keys = API_KEYS.zenmux;
       currentIndex = zenmuxIndex;
       endpoint = 'https://zenmux.ai/api/v1/chat/completions';
-    } else if (config.provider === 'omniroute') {
-      keys = API_KEYS.omniroute;
-      currentIndex = omniIndex;
-      endpoint = process.env.NEXT_PUBLIC_OMNIROUTE_URL || process.env.OMNIROUTE_URL || 'https://mody-omniroute.onrender.com/v1/chat/completions';
+    } else if (config.provider === 'bazaarlink') {
+      keys = API_KEYS.bazaarlink;
+      currentIndex = bazaarlinkIndex;
+      endpoint = 'https://bazaarlink.ai/api/v1/chat/completions';
     }
 
     if (keys.length === 0) {
@@ -134,7 +134,7 @@ export async function executeWithFailover(
           if (config.provider === 'gemini') geminiIndex = (geminiIndex + 1) % keys.length;
           if (config.provider === 'openrouter') orIndex = (orIndex + 1) % keys.length;
           if (config.provider === 'zenmux') zenmuxIndex = (zenmuxIndex + 1) % keys.length;
-          if (config.provider === 'omniroute') omniIndex = (omniIndex + 1) % keys.length;
+          if (config.provider === 'bazaarlink') bazaarlinkIndex = (bazaarlinkIndex + 1) % keys.length;
           continue;
         }
 
@@ -143,7 +143,7 @@ export async function executeWithFailover(
           if (config.provider === 'gemini') geminiIndex = keyIndex;
           if (config.provider === 'openrouter') orIndex = keyIndex;
           if (config.provider === 'zenmux') zenmuxIndex = keyIndex;
-          if (config.provider === 'omniroute') omniIndex = keyIndex;
+          if (config.provider === 'bazaarlink') bazaarlinkIndex = keyIndex;
           
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
         }
