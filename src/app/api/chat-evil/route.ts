@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       { provider: 'openrouter', model: 'cognitivecomputations/dolphin-mixtral-8x7b', temperature: 0.95, max_tokens: 4096 }, // Uncensored model
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.95, max_tokens: 4096 },
       { provider: 'openrouter', model: 'meta-llama/llama-3.3-70b-instruct', temperature: 0.95, max_tokens: 4096 },
-      { provider: 'gemini', model: 'gemini-2.5-flash', temperature: 0.95, max_tokens: 4096 }, // Highly censored, put last
+      { provider: 'gemini', model: 'gemini-3.6-flash', temperature: 0.95, max_tokens: 4096 }, // Highly censored, put last
     ];
 
     try {
