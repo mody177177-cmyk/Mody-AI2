@@ -11,6 +11,9 @@ export const API_KEYS = {
     "AQ.Ab8RN6JCZkNmrOa-NGs011X78vZWq_xh9IEpPfrXyn7zpK4joQ",
     "AQ.Ab8RN6KgNpOTxnmp9eZjdwUTN3TjA3uHFg6dMUZoJd_1iPdfmw"
   ],
+  zenmux: [
+    "sk-ai-v1-971372c62943c922a5c7f97820d6986f799337420ecd188e9f9e9eb88ee0258c"
+  ],
   omniroute: [
     "sk-e3ed1ec3134451a1-1de461-adf89d19"
   ]
@@ -20,10 +23,11 @@ export const API_KEYS = {
 let groqIndex = 0;
 let geminiIndex = 0;
 let orIndex = 0;
+let zenmuxIndex = 0;
 let omniIndex = 0;
 
 interface LLMConfig {
-  provider: 'groq' | 'gemini' | 'openrouter' | 'omniroute';
+  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'omniroute';
   model: string;
   temperature: number;
   max_tokens: number;
@@ -71,10 +75,14 @@ export async function executeWithFailover(
       keys = API_KEYS.openrouter;
       currentIndex = orIndex;
       endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+    } else if (config.provider === 'zenmux') {
+      keys = API_KEYS.zenmux;
+      currentIndex = zenmuxIndex;
+      endpoint = 'https://zenmux.ai/api/v1/chat/completions';
     } else if (config.provider === 'omniroute') {
       keys = API_KEYS.omniroute;
       currentIndex = omniIndex;
-      endpoint = 'http://localhost:20128/v1/chat/completions';
+      endpoint = process.env.NEXT_PUBLIC_OMNIROUTE_URL || process.env.OMNIROUTE_URL || 'http://localhost:20128/v1/chat/completions';
     }
 
     if (keys.length === 0) {
@@ -102,9 +110,18 @@ export async function executeWithFailover(
           headers['X-Title'] = 'MODY AI';
         }
 
+        // Use 3s timeout for omniroute if local/unreachable
+        const controller = new AbortController();
+        const timeout = setTimeout(() => {
+          if (config.provider === 'omniroute' && endpoint.includes('localhost')) {
+            controller.abort();
+          }
+        }, 3000);
+
         const response = await fetch(endpoint, {
           method: 'POST',
           headers,
+          signal: controller.signal,
           body: JSON.stringify({
             model: config.model,
             messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
@@ -113,12 +130,14 @@ export async function executeWithFailover(
             max_tokens: config.max_tokens,
           }),
         });
+        clearTimeout(timeout);
 
         if (response.status === 429) {
           console.warn(`Rate limited on ${config.provider} (Key ${keyIndex}). Rotating...`);
           if (config.provider === 'groq') groqIndex = (groqIndex + 1) % keys.length;
           if (config.provider === 'gemini') geminiIndex = (geminiIndex + 1) % keys.length;
           if (config.provider === 'openrouter') orIndex = (orIndex + 1) % keys.length;
+          if (config.provider === 'zenmux') zenmuxIndex = (zenmuxIndex + 1) % keys.length;
           if (config.provider === 'omniroute') omniIndex = (omniIndex + 1) % keys.length;
           continue;
         }
@@ -127,6 +146,7 @@ export async function executeWithFailover(
           if (config.provider === 'groq') groqIndex = keyIndex;
           if (config.provider === 'gemini') geminiIndex = keyIndex;
           if (config.provider === 'openrouter') orIndex = keyIndex;
+          if (config.provider === 'zenmux') zenmuxIndex = keyIndex;
           if (config.provider === 'omniroute') omniIndex = keyIndex;
           
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
