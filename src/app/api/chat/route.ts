@@ -91,11 +91,10 @@ export async function POST(request: NextRequest) {
 
     // Define the failover config for standard chat (fastest cloud APIs first)
     const configs: any[] = [
-      { provider: 'openrouter', model: 'google/gemini-1.5-flash:free', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'openrouter', model: 'meta-llama/llama-3.1-8b-instruct:free', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'bazaarlink', model: 'glm-5.1', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'gemini', model: 'gemini-3.6-flash', temperature: 0.7, max_tokens: 4096 },
       { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'sambanova', model: 'Meta-Llama-3.1-8B-Instruct', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'openrouter', model: 'inclusionai/ling-3.0-flash:free', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'gemini', model: 'gemini-3.6-flash', temperature: 0.7, max_tokens: 4096 },
     ];
 
     try {

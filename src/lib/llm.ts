@@ -1,31 +1,30 @@
-export const API_KEYS = {
-  groq: [
-    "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",
-    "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"
-  ],
+export const API_KEYS: Record<string, string[]> = {
   openrouter: [
-    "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"
-  ],
-  gemini: [
-    "AQ.Ab8RN6Ju9EeZKzp7Q-UYhJ-8sNO5Bq1F74J0VEZNMwBEuJ37kQ"
-  ],
-  zenmux: [
-    "sk-ai-v1-971372c62943c922a5c7f97820d6986f799337420ecd188e9f9e9eb88ee0258c"
+    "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"
   ],
   bazaarlink: [
     "sk-bl-cl8-Jmn5oxDhljIe6DsWYscYZCUrYT8kM5pDZfCfGzIrjNHt"
+  ],
+  gemini: [
+    "AQ.Ab8RN6K7YJx1xvL1_b3Gvs2a55xZKZ1gro897S59TmfHYOiT_Q"
+  ],
+  groq: [
+    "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"
+  ],
+  sambanova: [
+    "330cc2b2-35f2-4df5-951e-6dd3da86b500"
   ]
 };
 
-// Global index tracking to evenly distribute load
 let groqIndex = 0;
 let geminiIndex = 0;
 let orIndex = 0;
 let zenmuxIndex = 0;
 let bazaarlinkIndex = 0;
+let sambanovaIndex = 0;
 
 interface LLMConfig {
-  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'bazaarlink';
+  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'bazaarlink' | 'sambanova';
   model: string;
   temperature: number;
   max_tokens: number;
@@ -81,6 +80,10 @@ export async function executeWithFailover(
       keys = API_KEYS.bazaarlink;
       currentIndex = bazaarlinkIndex;
       endpoint = 'https://bazaarlink.ai/api/v1/chat/completions';
+    } else if (config.provider === 'sambanova') {
+      keys = API_KEYS.sambanova;
+      currentIndex = sambanovaIndex;
+      endpoint = 'https://api.sambanova.ai/v1/chat/completions';
     }
 
     if (keys.length === 0) {
@@ -133,6 +136,7 @@ export async function executeWithFailover(
           if (config.provider === 'openrouter') orIndex = (orIndex + 1) % keys.length;
           if (config.provider === 'zenmux') zenmuxIndex = (zenmuxIndex + 1) % keys.length;
           if (config.provider === 'bazaarlink') bazaarlinkIndex = (bazaarlinkIndex + 1) % keys.length;
+          if (config.provider === 'sambanova') sambanovaIndex = (sambanovaIndex + 1) % keys.length;
           continue;
         }
 
@@ -142,6 +146,7 @@ export async function executeWithFailover(
           if (config.provider === 'openrouter') orIndex = keyIndex;
           if (config.provider === 'zenmux') zenmuxIndex = keyIndex;
           if (config.provider === 'bazaarlink') bazaarlinkIndex = keyIndex;
+          if (config.provider === 'sambanova') sambanovaIndex = keyIndex;
           
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
         }

@@ -47,9 +47,9 @@ export async function POST(request: NextRequest) {
 
     // Define the failover config for Evil chat (Shadow Mode needs uncensored/unrestricted models)
     const configs: any[] = [
-      { provider: 'openrouter', model: 'cognitivecomputations/dolphin-mixtral-8x7b', temperature: 0.95, max_tokens: 4096 }, // Uncensored model
+      { provider: 'sambanova', model: 'DeepSeek-V3.2', temperature: 0.95, max_tokens: 4096 },
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.95, max_tokens: 4096 },
-      { provider: 'openrouter', model: 'meta-llama/llama-3.3-70b-instruct', temperature: 0.95, max_tokens: 4096 },
+      { provider: 'openrouter', model: 'inclusionai/ling-3.0-flash:free', temperature: 0.95, max_tokens: 4096 },
       { provider: 'gemini', model: 'gemini-3.6-flash', temperature: 0.95, max_tokens: 4096 }, // Highly censored, put last
     ];
 
