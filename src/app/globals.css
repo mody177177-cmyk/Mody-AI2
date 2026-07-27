@@ -31,6 +31,29 @@
   --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
 }
 
+html.light {
+  /* Light Theme Colors */
+  --bg: #fafafa;
+  --bg-2: #f4f4f5;
+  --bg-3: #e4e4e7;
+  
+  --border: rgba(0,0,0,0.1);
+  --border-hover: rgba(0,0,0,0.2);
+  
+  --text: #09090b;
+  --text-secondary: rgba(0,0,0,0.6);
+  --text-muted: rgba(0,0,0,0.4);
+
+  /* Sidebar specific */
+  --sidebar-bg: #f4f4f5;
+  --sidebar-border: rgba(0,0,0,0.08);
+
+  /* Glow */
+  --glow-sm: 0 0 12px rgba(0,0,0,0.04);
+  --glow-md: 0 0 24px rgba(0,0,0,0.06);
+  --glow-lg: 0 0 40px rgba(0,0,0,0.08);
+}
+
 html {
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
