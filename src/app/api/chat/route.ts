@@ -102,8 +102,8 @@ export async function POST(request: NextRequest) {
     const configs: any[] = [
       { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 4096 },
       { provider: 'sambanova', model: 'Meta-Llama-3.1-8B-Instruct', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'openrouter', model: 'inclusionai/ling-3.0-flash:free', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'gemini', model: 'gemini-3.6-flash', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'gemini', model: 'gemini-2.0-flash', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'openrouter', model: 'google/gemini-2.0-flash-lite-preview-02-05:free', temperature: 0.7, max_tokens: 4096 },
     ];
 
     try {
