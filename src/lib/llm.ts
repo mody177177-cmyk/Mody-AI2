@@ -172,6 +172,8 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
   let buffer = '';
+  const state = { isThinking: false };
+  
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       const reader = sourceStream.getReader();
@@ -179,7 +181,8 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
         while (true) {
           const { done, value } = await reader.read();
           if (done) {
-            if (buffer.trim()) processLines(buffer.split('\n'), controller, encoder);
+            if (buffer.trim()) processLines(buffer.split('\n'), controller, encoder, state);
+            if (state.isThinking) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: '\n</think>\n' })}\n\n`));
             controller.enqueue(encoder.encode('data: [DONE]\n\n'));
             controller.close();
             break;
@@ -187,7 +190,7 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop() || '';
-          processLines(lines, controller, encoder);
+          processLines(lines, controller, encoder, state);
         }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') { controller.close(); return; }
@@ -197,19 +200,44 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
   });
 }
 
-function processLines(lines: string[], controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder) {
+function processLines(lines: string[], controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder, state: { isThinking: boolean }) {
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    if (trimmed === 'data: [DONE]') { controller.enqueue(encoder.encode('data: [DONE]\n\n')); continue; }
+    if (trimmed === 'data: [DONE]') {
+      if (state.isThinking) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: '\n</think>\n' })}\n\n`));
+        state.isThinking = false;
+      }
+      controller.enqueue(encoder.encode('data: [DONE]\n\n')); 
+      continue; 
+    }
     if (trimmed.startsWith(':')) continue;
     if (!trimmed.startsWith('data: ')) continue;
     const data = trimmed.slice(6);
     try {
       const parsed = JSON.parse(data);
-      const content = parsed.choices?.[0]?.delta?.content;
-      if (typeof content === 'string' && content.length > 0) {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content })}\n\n`));
+      const delta = parsed.choices?.[0]?.delta;
+      if (!delta) continue;
+
+      let outputContent = '';
+
+      if (delta.reasoning_content) {
+        if (!state.isThinking) {
+          outputContent += '<think>\n';
+          state.isThinking = true;
+        }
+        outputContent += delta.reasoning_content;
+      } else if (delta.content !== undefined && delta.content !== null) {
+        if (state.isThinking && delta.content !== '') {
+          outputContent += '\n</think>\n';
+          state.isThinking = false;
+        }
+        outputContent += delta.content;
+      }
+
+      if (outputContent.length > 0) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: outputContent })}\n\n`));
       }
     } catch {}
   }
