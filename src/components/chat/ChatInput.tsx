@@ -92,22 +92,19 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
       <div className="relative group">
         {/* Glow behind input when focused */}
         <div 
-          className={`absolute -inset-1 bg-gradient-to-r from-white/10 via-white/5 to-white/10 rounded-3xl blur-md transition-opacity duration-500 pointer-events-none ${isFocused ? 'opacity-100' : 'opacity-0'}`} 
+          className={`absolute -inset-1 bg-gradient-to-r from-[var(--border)] via-[var(--bg-3)] to-[var(--border)] rounded-3xl blur-md transition-opacity duration-500 pointer-events-none ${isFocused ? 'opacity-100' : 'opacity-0'}`} 
         />
 
         {/* Input Container */}
         <div
-          className={`glass-surface relative flex items-end w-full rounded-2xl px-5 py-3.5 gap-4 transition-all duration-300 ${isFocused ? 'border-white/20' : 'border-white/10 hover:border-white/15'}`}
-          style={{
-            boxShadow: isFocused ? '0 8px 32px rgba(0,0,0,0.8), 0 0 30px rgba(139,92,246,0.06), inset 0 1px 0 rgba(255,255,255,0.08)' : '0 4px 20px rgba(0,0,0,0.5)',
-          }}
+          className={`glass-panel relative flex items-end w-full rounded-2xl px-5 py-3.5 gap-4 transition-all duration-300 ${isFocused ? 'border-[var(--border-hover)] shadow-lg' : 'border-[var(--border)] shadow-sm hover:border-[var(--border-hover)] hover:shadow-md'}`}
         >
           <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
 
           {/* Attachment Button */}
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="relative z-10 p-2.5 rounded-full text-white/30 hover:text-white hover:bg-white/5 transition-colors"
+            className="relative z-10 p-2.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)] transition-colors"
             style={{ flexShrink: 0 }}
             title="Attach image"
           >
@@ -129,11 +126,11 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             style={{
               maxHeight: 200,
               resize: 'none',
-              color: 'rgba(255,255,255,0.9)',
+              color: 'var(--text)',
               fontFamily: "'Fira Code', monospace",
               fontSize: '14px',
               lineHeight: '1.5',
-              caretColor: '#ffffff',
+              caretColor: 'var(--text)',
             }}
           />
 
@@ -142,7 +139,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             {isStreaming ? (
               <button
                 onClick={onStop}
-                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-all shadow-md"
+                className="w-10 h-10 rounded-2xl flex items-center justify-center bg-[var(--bg-3)] hover:bg-[var(--border)] text-[var(--text)] transition-all shadow-md"
                 title={t('stopGenerating', lang)}
               >
                 <Square size={14} fill="currentColor" />
@@ -153,8 +150,8 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
                 disabled={!canSend}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300 ${
                   canSend 
-                    ? 'bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:scale-105 active:scale-95' 
-                    : 'bg-white/5 text-white/20'
+                    ? 'bg-[var(--text)] text-[var(--bg)] shadow-md hover:scale-105 active:scale-95' 
+                    : 'bg-[var(--bg-3)] text-[var(--text-muted)]'
                 }`}
                 title={t('sendMessage', lang)}
               >
@@ -166,11 +163,11 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
       </div>
 
       <div className="flex items-center justify-center gap-2 mt-3 pb-2 opacity-50 hover:opacity-100 transition-opacity">
-        <Sparkles size={10} className="text-white/50" />
-        <p className="text-[10px] font-mono-code text-white/50 tracking-wide uppercase">
+        <Sparkles size={10} className="text-[var(--text-secondary)]" />
+        <p className="text-[10px] font-mono-code text-[var(--text-secondary)] tracking-wide uppercase">
           {t('chatDisclaimer', lang)}
         </p>
-        <Sparkles size={10} className="text-white/50" />
+        <Sparkles size={10} className="text-[var(--text-secondary)]" />
       </div>
     </div>
   );

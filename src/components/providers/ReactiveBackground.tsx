@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 interface OrbProps {
   x: number;
@@ -9,11 +10,13 @@ interface OrbProps {
   size: number;
   delay: number;
   color: string;
+  lightColor: string;
   duration: number;
   drift: number;
+  isDark: boolean;
 }
 
-function LiquidOrb({ x, y, size, delay, color, duration, drift }: OrbProps) {
+function LiquidOrb({ x, y, size, delay, color, lightColor, duration, drift, isDark }: OrbProps) {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const springConf = { damping: 100, stiffness: 10, mass: 3 };
@@ -37,6 +40,8 @@ function LiquidOrb({ x, y, size, delay, color, duration, drift }: OrbProps) {
     return () => window.removeEventListener('mousemove', handleMove);
   }, [mouseX, mouseY, x, y, drift]);
 
+  const activeColor = isDark ? color : lightColor;
+
   return (
     <motion.div
       className="absolute rounded-full pointer-events-none"
@@ -47,9 +52,8 @@ function LiquidOrb({ x, y, size, delay, color, duration, drift }: OrbProps) {
         y: smoothY,
         translateX: '-50%',
         translateY: '-50%',
-        backgroundColor: color,
-        // Strong box-shadow to help the gooey filter merge smoothly
-        boxShadow: `0 0 ${size * 0.2}px ${color}`,
+        backgroundColor: activeColor,
+        boxShadow: `0 0 ${size * 0.2}px ${activeColor}`,
       }}
       initial={{ opacity: 0, scale: 0.5 }}
       animate={{
@@ -96,55 +100,56 @@ function GooFilter() {
 }
 
 export default function ReactiveBackground() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none bg-[#000000]">
+    <div 
+      className="fixed inset-0 z-0 overflow-hidden pointer-events-none transition-colors duration-700"
+      style={{ backgroundColor: isDark ? '#000000' : '#fafafa' }}
+    >
       <GooFilter />
       
-      {/* 
-        1. The liquid fusion container
-        Uses intense colors that will be darkened and blurred by the glass layer above.
-        The filter merges the blobs like a lava lamp.
-      */}
       <div 
-        className="absolute inset-0 w-full h-full opacity-80"
-        style={{ filter: 'url(#liquid-goo)' }}
+        className="absolute inset-0 w-full h-full"
+        style={{ filter: 'url(#liquid-goo)', opacity: isDark ? 0.8 : 0.4 }}
       >
-        <LiquidOrb x={20} y={30} size={500} delay={0}   color="#2563eb" duration={20} drift={0.06} />
-        <LiquidOrb x={80} y={70} size={600} delay={1}   color="#7c3aed" duration={25} drift={0.04} />
-        <LiquidOrb x={50} y={50} size={450} delay={0.5} color="#06b6d4" duration={22} drift={0.05} />
-        <LiquidOrb x={70} y={20} size={550} delay={2}   color="#db2777" duration={28} drift={0.03} />
-        <LiquidOrb x={30} y={80} size={400} delay={1.5} color="#10b981" duration={24} drift={0.07} />
+        <LiquidOrb x={20} y={30} size={500} delay={0}   color="#2563eb" lightColor="#93c5fd" duration={20} drift={0.06} isDark={isDark} />
+        <LiquidOrb x={80} y={70} size={600} delay={1}   color="#7c3aed" lightColor="#c4b5fd" duration={25} drift={0.04} isDark={isDark} />
+        <LiquidOrb x={50} y={50} size={450} delay={0.5} color="#06b6d4" lightColor="#a5f3fc" duration={22} drift={0.05} isDark={isDark} />
+        <LiquidOrb x={70} y={20} size={550} delay={2}   color="#db2777" lightColor="#fbcfe8" duration={28} drift={0.03} isDark={isDark} />
+        <LiquidOrb x={30} y={80} size={400} delay={1.5} color="#10b981" lightColor="#a7f3d0" duration={24} drift={0.07} isDark={isDark} />
       </div>
 
-      {/* 
-        2. Thick Dark Liquid Glass Overlay 
-        This is what makes the bright gooey blobs underneath look like dark, thick, refractive liquid glass.
-      */}
+      {/* Glass overlay — darker for dark mode, lighter for light mode */}
       <div 
-        className="absolute inset-0 pointer-events-none"
+        className="absolute inset-0 pointer-events-none transition-all duration-700"
         style={{
-          backdropFilter: 'blur(80px) saturate(200%) brightness(0.6)',
-          WebkitBackdropFilter: 'blur(80px) saturate(200%) brightness(0.6)',
-          background: 'radial-gradient(ellipse at center, rgba(10,10,10,0.1) 0%, rgba(0,0,0,0.85) 100%)',
+          backdropFilter: isDark ? 'blur(80px) saturate(200%) brightness(0.6)' : 'blur(100px) saturate(150%) brightness(1.1)',
+          WebkitBackdropFilter: isDark ? 'blur(80px) saturate(200%) brightness(0.6)' : 'blur(100px) saturate(150%) brightness(1.1)',
+          background: isDark 
+            ? 'radial-gradient(ellipse at center, rgba(10,10,10,0.1) 0%, rgba(0,0,0,0.85) 100%)'
+            : 'radial-gradient(ellipse at center, rgba(255,255,255,0.3) 0%, rgba(250,250,250,0.9) 100%)',
         }}
       />
       
-      {/* 
-        3. Specular highlight & Grain
-        Adds a slight diagonal "shine" to the entire viewport mimicking a curved glass surface
-      */}
+      {/* Specular highlight */}
       <div 
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 40%, transparent 60%, rgba(255,255,255,0.01) 100%)',
+          background: isDark
+            ? 'linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 40%, transparent 60%, rgba(255,255,255,0.01) 100%)'
+            : 'linear-gradient(135deg, rgba(255,255,255,0.5) 0%, transparent 40%, transparent 60%, rgba(255,255,255,0.2) 100%)',
         }}
       />
       
-      {/* 4. Film Grain for realism */}
-      <div 
-        className="absolute inset-0 opacity-[0.04] mix-blend-overlay pointer-events-none"
-        style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}
-      />
+      {/* Film Grain — only in dark mode */}
+      {isDark && (
+        <div 
+          className="absolute inset-0 opacity-[0.04] mix-blend-overlay pointer-events-none"
+          style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}
+        />
+      )}
     </div>
   );
 }
