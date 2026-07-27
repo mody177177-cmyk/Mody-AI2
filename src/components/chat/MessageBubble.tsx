@@ -44,8 +44,8 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
           
           {/* AI Avatar */}
           {!isUser && (
-            <div className="flex-shrink-0 w-8 h-8 rounded-xl bg-[#0a0a0a] border border-white/10 flex items-center justify-center mt-1 shadow-[0_0_15px_rgba(255,255,255,0.05)]">
-              <span className="font-mono-heading font-bold text-white text-sm">M</span>
+            <div className="flex-shrink-0 w-8 h-8 rounded-xl bg-[var(--bg-2)] border border-[var(--border)] flex items-center justify-center mt-1 shadow-sm overflow-hidden">
+              <img src="/logo.jpg" alt="MODY" className="w-full h-full object-cover" />
             </div>
           )}
 
@@ -67,21 +67,21 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
 
             {/* Bubble Background */}
             <div
-              className={`relative ${isUser ? 'px-5 py-3.5 rounded-3xl rounded-tr-sm border border-white/10 bg-white/[0.03] backdrop-blur-xl shadow-lg' : 'py-1'}`}
+              className={`relative ${isUser ? 'px-5 py-3.5 rounded-3xl rounded-tr-sm border border-[var(--border)] bg-[var(--bg-2)] backdrop-blur-xl shadow-lg' : 'py-1'}`}
             >
               <div className="relative z-10">
                 {isUser ? (
-                  <p className="font-mono-code text-white/90 leading-relaxed whitespace-pre-wrap" style={{ fontSize }}>
+                  <p className="font-mono-code text-[var(--text)] leading-relaxed whitespace-pre-wrap" style={{ fontSize }}>
                     {message.content}
                   </p>
                 ) : (
-                  <div className="prose-chat text-white/80 font-mono-code leading-[1.8]" style={{ fontSize }}>
+                  <div className="prose-chat text-[var(--text)] font-mono-code leading-[1.8]" style={{ fontSize }}>
                     <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
                       code({ className, children, ...props }) {
                         const match = /language-(\w+)/.exec(className || '');
                         const codeStr = String(children).replace(/\n$/, '');
                         if (match) return <CodeBlock code={codeStr} language={match[1]} />;
-                        return <code className="bg-white/5 text-white border border-white/10 rounded-md px-1.5 py-0.5 text-[0.9em]" {...props}>{children}</code>;
+                        return <code className="bg-[var(--bg-3)] text-[var(--text)] border border-[var(--border)] rounded-md px-1.5 py-0.5 text-[0.9em]" {...props}>{children}</code>;
                       },
                     }}>
                       {(() => {
@@ -104,7 +104,7 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
                     
                     {/* Blinking Cursor */}
                     {isStreaming && (
-                      <span className="inline-block w-2.5 h-[1.2em] ml-1 align-middle bg-white/70 animate-pulse rounded-sm" />
+                      <span className="inline-block w-2.5 h-[1.2em] ml-1 align-middle bg-[var(--text)] animate-pulse rounded-sm opacity-70" />
                     )}
                   </div>
                 )}
@@ -115,12 +115,12 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
             {!isStreaming && message.content && !isUser && (
               <div className="flex items-center gap-2 mt-3 opacity-0 group-hover/msg:opacity-100 transition-opacity duration-300">
                 {settings.showTimestamps && (
-                  <span className="text-[10px] font-mono-code text-white/30 mr-2">
+                  <span className="text-[10px] font-mono-code text-[var(--text-muted)] mr-2">
                     {formatTimestamp(message.timestamp)}
                   </span>
                 )}
                 {settings.showTokenCount && (
-                  <span className="text-[10px] font-mono-code text-white/30 mr-2">
+                  <span className="text-[10px] font-mono-code text-[var(--text-muted)] mr-2">
                     ~{tokens} tokens
                   </span>
                 )}
@@ -154,8 +154,8 @@ function ActionBtn({ onClick, active, children, tooltip }: { onClick?: () => voi
       title={tooltip}
       className={`p-1.5 rounded-lg transition-all duration-200 ${
         active 
-          ? 'bg-white/10 text-white border border-white/20' 
-          : 'text-white/30 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10'
+          ? 'bg-[var(--bg-3)] text-[var(--text)] border border-[var(--border)]' 
+          : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)] border border-transparent hover:border-[var(--border)]'
       }`}
     >
       {children}

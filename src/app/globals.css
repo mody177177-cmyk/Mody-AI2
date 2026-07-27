@@ -284,34 +284,74 @@ h1, h2, h3, h4, .font-mono-heading {
 .prose-chat p:last-child { margin-bottom: 0; }
 .prose-chat ul, .prose-chat ol { margin-bottom: 0.85em; padding-left: 1.5em; }
 .prose-chat li { margin-bottom: 0.4em; line-height: 1.7; }
-.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-family: 'Share Tech Mono', monospace; margin-top: 1.2em; margin-bottom: 0.6em; color: #fff; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-family: 'Share Tech Mono', monospace; margin-top: 1.2em; margin-bottom: 0.6em; color: var(--text); }
 .prose-chat h1 { font-size: 1.5em; }
 .prose-chat h2 { font-size: 1.3em; }
 .prose-chat h3 { font-size: 1.15em; }
-.prose-chat strong { font-weight: 700; color: #fff; }
-.prose-chat a { color: rgba(255,255,255,0.8); text-decoration: underline; text-underline-offset: 3px; transition: color 0.2s; }
-.prose-chat a:hover { color: #fff; }
-.prose-chat blockquote { border-left: 2px solid rgba(255,255,255,0.2); padding-left: 1.2em; margin: 1em 0; color: var(--text-secondary); font-style: italic; }
+.prose-chat strong { font-weight: 700; color: var(--text); }
+.prose-chat a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; transition: color 0.2s; }
+.prose-chat a:hover { color: var(--text); }
+.prose-chat blockquote { border-left: 2px solid var(--border); padding-left: 1.2em; margin: 1em 0; color: var(--text-secondary); font-style: italic; }
 .prose-chat table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 0.9em; }
-.prose-chat th, .prose-chat td { border: 1px solid rgba(255,255,255,0.1); padding: 0.6em 0.8em; text-align: left; }
-.prose-chat th { background: rgba(255,255,255,0.05); color: #fff; }
+.prose-chat th, .prose-chat td { border: 1px solid var(--border); padding: 0.6em 0.8em; text-align: left; }
+.prose-chat th { background: var(--bg-3); color: var(--text); }
 .prose-chat code:not(pre code) {
-  background: rgba(255,255,255,0.08);
+  background: var(--bg-3);
   padding: 0.2em 0.4em;
   border-radius: 6px;
   font-size: 0.85em;
   font-family: 'Fira Code', monospace;
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 /* ── CODE BLOCK ─────────────────────────────────────────────── */
 pre { overflow-x: auto; }
 pre::-webkit-scrollbar { height: 4px; }
-pre::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+pre::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
 
 /* ── FOCUS STATES ──────────────────────────────────────────── */
 textarea:focus, button:focus-visible, input:focus-visible { outline: none; }
-button:focus-visible { box-shadow: 0 0 0 2px rgba(255,255,255,0.3); border-radius: 8px; }
+button:focus-visible { box-shadow: 0 0 0 2px rgba(128,128,128,0.3); border-radius: 8px; }
 
 textarea { resize: none; }
+
+/* ── LIGHT MODE GLASS OVERRIDES ──────────────────────────────── */
+html.light .glass-panel {
+  background: rgba(255,255,255,0.7);
+  border-color: rgba(0,0,0,0.08);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+html.light .glass-button {
+  background: rgba(255,255,255,0.6);
+  border-color: rgba(0,0,0,0.1);
+  color: var(--text);
+}
+html.light .glass-button:hover {
+  background: rgba(255,255,255,0.8);
+  border-color: rgba(0,0,0,0.15);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+}
+
+html.light .glow-card {
+  background: rgba(255,255,255,0.6);
+  border-color: rgba(0,0,0,0.08);
+}
+html.light .glow-card:hover {
+  border-color: rgba(0,0,0,0.15);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+html.light .gradient-text {
+  background: linear-gradient(135deg, #09090b 0%, #3b3b3b 50%, #09090b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ── LIGHT MODE SCROLLBAR ───────────────────────────────────── */
+html.light ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); }
+html.light ::-webkit-scrollbar-track { background: rgba(0,0,0,0.03); }
+html.light ::selection { background: rgba(168,85,247,0.2); color: inherit; }
