@@ -225,15 +225,6 @@ export default function Sidebar({
               </div>
             </a>
 
-            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-transparent">
-              {settings.unlimitedTokens
-                ? <Zap size={18} className="text-[var(--text-muted)]" />
-                : <Coins size={18} className={settings.tokensRemaining > 20 ? 'text-amber-400/70' : 'text-red-400/70'} />}
-              <span className="font-mono-code text-base text-[var(--text-secondary)]">
-                {settings.unlimitedTokens ? '∞ tokens' : `${settings.tokensRemaining} tokens`}
-              </span>
-            </div>
-
             <button
               onClick={() => onModeChange('settings')}
               className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-all ${
@@ -242,14 +233,6 @@ export default function Sidebar({
             >
               <Settings size={18} />
               <span className="font-mono-code text-base">{t('settings', lang)}</span>
-            </button>
-
-            <button
-              onClick={toggleTheme}
-              className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-3)] hover:text-[var(--text)] transition-all"
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-              <span className="font-mono-code text-base">{theme === 'dark' ? t('lightMode', lang) : t('darkMode', lang)}</span>
             </button>
 
             <div className="absolute bottom-0 right-0 w-8 h-8 opacity-0 cursor-pointer" onClick={handleSecretClick} />

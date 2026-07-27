@@ -12,6 +12,7 @@ import EvilChatView from './EvilChatView';
 import ComingSoon from './ComingSoon';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
+import TokenLiquid from '@/components/ui/TokenLiquid';
 
 import TopNav from './TopNav';
 import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
@@ -254,10 +255,9 @@ export default function ChatView() {
 
   const topNav = <TopNav activeMode={activeMode} onModeChange={setActiveMode} language={lang} />;
 
-  // ── HEADER ───────────────────────────────────────────────────
   const header = (
     <header
-      className="flex items-center justify-between px-6 py-4 shrink-0"
+      className="flex items-center justify-between px-6 py-4 shrink-0 relative z-20"
       style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
     >
       {!sidebarOpen ? (
@@ -272,11 +272,13 @@ export default function ChatView() {
         </button>
       ) : <div className="w-8" />}
 
-      <div className="flex-1 flex justify-center min-w-0 mx-4 overflow-x-auto">
+      <div className="flex-1 flex justify-center min-w-0 mx-4 overflow-x-auto relative">
         {topNav}
       </div>
 
-      <div className="w-8" />
+      <div className="shrink-0 flex items-center justify-end min-w-[120px]">
+        <TokenLiquid settings={settings} />
+      </div>
     </header>
   );
 

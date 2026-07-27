@@ -150,24 +150,6 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
                   </select>
                 </SettingItem>
 
-                <SettingItem label="Theme">
-                  <div className="flex bg-[var(--bg-3)] rounded-xl p-1 border border-[var(--border)]">
-                    <button
-                      onClick={() => { if (theme !== 'dark') toggleTheme(); update({ theme: 'dark' }); }}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${theme === 'dark' ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white shadow-lg shadow-purple-500/20' : 'text-[var(--text-secondary)] hover:text-[var(--text)]'}`}
-                    >
-                      <Moon size={16} />
-                      Dark
-                    </button>
-                    <button
-                      onClick={() => { if (theme !== 'light') toggleTheme(); update({ theme: 'light' }); }}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${theme === 'light' ? 'bg-gradient-to-r from-orange-400 to-yellow-400 text-white shadow-lg shadow-orange-500/20' : 'text-[var(--text-secondary)] hover:text-[var(--text)]'}`}
-                    >
-                      <Sun size={16} />
-                      Light
-                    </button>
-                  </div>
-                </SettingItem>
 
                 <SettingItem label={lang === 'de' ? 'Anzeigename' : 'Display name'}>
                   <input
