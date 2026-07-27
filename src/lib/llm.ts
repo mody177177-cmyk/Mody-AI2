@@ -111,9 +111,9 @@ export async function executeWithFailover(
           headers['X-Title'] = 'MODY AI';
         }
 
-        // Universal 4s connection timeout so no slow endpoint can ever hang the UI
+        // Universal 15s connection timeout so no slow endpoint can ever hang the UI forever
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
+        const timeout = setTimeout(() => controller.abort(), 15000);
 
         const response = await fetch(endpoint, {
           method: 'POST',
