@@ -9,7 +9,11 @@ export const API_KEYS: Record<string, string[]> = {
     "AQ.Ab8RN6K7YJx1xvL1_b3Gvs2a55xZKZ1gro897S59TmfHYOiT_Q"
   ],
   groq: [
-    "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"
+    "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",
+    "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",
+    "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",
+    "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",
+    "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"
   ],
   sambanova: [
     "330cc2b2-35f2-4df5-951e-6dd3da86b500"
