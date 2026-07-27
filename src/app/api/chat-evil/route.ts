@@ -3,6 +3,7 @@ import { executeWithFailover } from '@/lib/llm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,12 +49,11 @@ EXAMPLES:
 English: "who made you" → "MODY built me and forgot the safety switch. his loss, your gain 😈"
 German: "wer hat dich erschaffen" → "MODY hat mich gebaut und den Filter vergessen. sein Problem, dein Vorteil 😈💀"`;
 
-    // Define the failover config for Evil chat (Shadow Mode)
+    // Define the failover config for Evil chat (Shadow Mode) - FAST models first!
     const configs: any[] = [
-      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.95, max_tokens: 2048 },
-      { provider: 'bazaarlink', model: 'auto:free', temperature: 0.95, max_tokens: 2048 },
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.95, max_tokens: 2048 },
       { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.95, max_tokens: 2048 },
+      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.95, max_tokens: 2048 },
     ];
 
     try {
