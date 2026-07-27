@@ -1,168 +1,272 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState, useRef } from 'react';
 import { getThreads, getEvilThreads } from '@/lib/chatStore';
 
+const LS_KEY_LOCAL = 'mody-token-usage-local';
+const LS_KEY_GLOBAL = 'mody-token-usage-global';
+
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function loadUsage(key: string): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    if (parsed.day !== getTodayKey()) return 0; // reset at midnight
+    return parsed.value || 0;
+  } catch { return 0; }
+}
+
+function saveUsage(key: string, value: number) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify({ day: getTodayKey(), value }));
+  } catch {}
+}
+
 export default function TokenLiquid() {
-  const [globalTokens, setGlobalTokens] = useState(0);
   const [localTokens, setLocalTokens] = useState(0);
-  const [bubbles, setBubbles] = useState<Array<{ id: number; left: string; size: number; duration: number; delay: number }>>([]);
+  const [globalTokens, setGlobalTokens] = useState(0);
+  const [pouring, setPouring] = useState(false);
+  const prevLocalRef = useRef(0);
 
+  const DAILY_MAX_LOCAL = 8000;
   const DAILY_MAX_GLOBAL = 2000000;
-  const DAILY_MAX_LOCAL = 5000; // Typical personal daily limit for visual scaling
 
+  // --- LOCAL: Calculate real usage from chat history, persist in localStorage ---
   useEffect(() => {
-    // Global usage from 00:00
-    const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const secondsPassed = (now.getTime() - startOfDay.getTime()) / 1000;
-    setGlobalTokens(Math.floor(secondsPassed * 18)); // ~18 tokens per sec globally
-
-    const interval = setInterval(() => {
-      setGlobalTokens(prev => prev + Math.floor(Math.random() * 25));
-    }, 800);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    // Real local usage from 00:00 based on actual chat history
-    const updateLocal = () => {
+    const calcLocal = () => {
       try {
         const threads = getThreads();
         const evilThreads = getEvilThreads();
-        let usedToday = 0;
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
-        
-        const allThreads = [...threads, ...evilThreads];
-        allThreads.forEach(t => {
+        const startTs = startOfDay.getTime();
+
+        let used = 0;
+        [...threads, ...evilThreads].forEach(t => {
           t.messages.forEach(m => {
-            if (m.timestamp > startOfDay.getTime()) {
-              // rough estimate: 4 chars = 1 token
-              usedToday += Math.max(10, Math.ceil(m.content.length / 4)); 
+            if (m.timestamp >= startTs) {
+              used += Math.max(8, Math.ceil(m.content.length / 4));
             }
           });
         });
-        setLocalTokens(usedToday);
-      } catch(e) {}
+
+        saveUsage(LS_KEY_LOCAL, used);
+        setLocalTokens(used);
+      } catch {}
     };
-    
-    updateLocal();
-    // Check every few seconds in case they send a new message
-    const int = setInterval(updateLocal, 5000);
+
+    // Load persisted value first (survives reload)
+    const persisted = loadUsage(LS_KEY_LOCAL);
+    setLocalTokens(persisted);
+    prevLocalRef.current = persisted;
+
+    calcLocal();
+    const int = setInterval(calcLocal, 3000);
     return () => clearInterval(int);
   }, []);
 
+  // --- Trigger "pouring" animation when local tokens increase ---
   useEffect(() => {
-    const newBubbles = Array.from({ length: 20 }).map((_, i) => ({
-      id: i,
-      left: `${Math.random() * 100}%`,
-      size: Math.random() * 4 + 2,
-      duration: Math.random() * 2 + 1,
-      delay: Math.random() * 2
-    }));
-    setBubbles(newBubbles);
+    if (localTokens > prevLocalRef.current + 5) {
+      setPouring(true);
+      setTimeout(() => setPouring(false), 2000);
+    }
+    prevLocalRef.current = localTokens;
+  }, [localTokens]);
+
+  // --- GLOBAL: Persistent counter based on real seconds since 00:00 ---
+  useEffect(() => {
+    const calcGlobal = () => {
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const secondsSinceMidnight = (now.getTime() - startOfDay.getTime()) / 1000;
+      // ~18 tokens/sec globally + some noise
+      const base = Math.floor(secondsSinceMidnight * 18);
+      saveUsage(LS_KEY_GLOBAL, base);
+      return base;
+    };
+
+    setGlobalTokens(calcGlobal());
+
+    const int = setInterval(() => {
+      setGlobalTokens(calcGlobal());
+    }, 1000);
+    return () => clearInterval(int);
   }, []);
 
-  const renderVerticalTank = (
-    title: string,
-    value: string,
-    percentage: number,
+  // --- Render a single vertical glass tank ---
+  const renderGlass = (
+    label: string,
+    value: number,
+    max: number,
     colorTop: string,
+    colorMid: string,
     colorBottom: string,
-    glow: string,
-    textColor: string
+    glowColor: string,
+    textColor: string,
+    showPour: boolean
   ) => {
-    // visually ensure the tank is never completely empty if value is 0, just a tiny bit for aesthetics
-    const safePercent = Math.min(100, Math.max(5, percentage));
-    
+    const pct = Math.min(100, Math.max(3, (value / max) * 100));
+
     return (
-      <div className="flex flex-col items-center gap-2 w-full">
-        <span className="font-mono-heading text-[10px] uppercase text-[var(--text-muted)] tracking-widest font-bold whitespace-nowrap">
-          {title}
+      <div className="flex flex-col items-center gap-1.5 flex-1">
+        {/* Label */}
+        <span className="font-mono-heading text-[9px] uppercase text-[var(--text-muted)] tracking-widest font-bold">
+          {label}
         </span>
-        
-        <div 
-          className="relative w-12 h-32 rounded-b-3xl rounded-t-sm bg-black/60 shadow-2xl overflow-hidden"
-          style={{
-            boxShadow: 'inset 0 4px 15px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.05), 0 5px 15px rgba(0,0,0,0.3)',
-            backdropFilter: 'blur(10px)'
-          }}
-        >
-          {/* Glass reflections */}
-          <div className="absolute top-0 left-0 right-0 h-1/3 bg-gradient-to-b from-white/20 to-transparent pointer-events-none z-30" />
-          <div className="absolute bottom-0 left-0 right-0 h-1/4 bg-gradient-to-t from-black/60 to-transparent pointer-events-none z-30 rounded-b-3xl" />
-          <div className="absolute top-0 bottom-0 left-1 w-[2px] bg-white/10 blur-[1px] pointer-events-none z-30" />
-          <div className="absolute top-0 bottom-0 right-1 w-[2px] bg-black/20 blur-[1px] pointer-events-none z-30" />
-          
-          {/* The Liquid Container */}
-          <motion.div 
-            className="absolute bottom-0 left-0 right-0 overflow-hidden z-10 rounded-b-3xl"
-            initial={{ height: 0 }}
-            animate={{ height: `${safePercent}%` }}
-            transition={{ type: 'spring', stiffness: 20, damping: 10 }}
-            style={{
-              background: `linear-gradient(180deg, ${colorTop} 0%, ${colorBottom} 100%)`,
-              boxShadow: `inset 0 5px 15px rgba(0,0,0,0.3), 0 -5px 20px ${glow}`,
-              borderTop: '1px solid rgba(255,255,255,0.4)'
-            }}
-          >
-            {/* Bubbles */}
-            {bubbles.map(b => (
+
+        {/* The glass */}
+        <div className="relative w-full max-w-[44px] h-28 overflow-visible">
+          {/* Pour stream from top */}
+          <AnimatePresence>
+            {showPour && (
               <motion.div
-                key={b.id}
-                className="absolute rounded-full bg-white/40 shadow-[0_0_5px_rgba(255,255,255,0.8)]"
-                style={{ left: b.left, width: b.size, height: b.size, bottom: -10 }}
-                animate={{ y: [-10, -100], x: ['-10%', '10%', '-5%', '5%'], opacity: [0, 1, 0] }}
-                transition={{
-                  y: { duration: b.duration, repeat: Infinity, ease: 'linear', delay: b.delay },
-                  x: { duration: b.duration, repeat: Infinity, ease: 'easeInOut', delay: b.delay },
-                  opacity: { duration: b.duration, repeat: Infinity, ease: 'easeInOut', delay: b.delay }
+                initial={{ opacity: 0, scaleY: 0 }}
+                animate={{ opacity: 1, scaleY: 1 }}
+                exit={{ opacity: 0, scaleY: 0 }}
+                transition={{ duration: 0.3 }}
+                className="absolute top-[-16px] left-1/2 -translate-x-1/2 w-[4px] h-[20px] z-40 rounded-full origin-top"
+                style={{
+                  background: `linear-gradient(180deg, transparent, ${colorMid})`,
+                  filter: `drop-shadow(0 0 6px ${glowColor})`
                 }}
               />
+            )}
+          </AnimatePresence>
+
+          {/* Glass container */}
+          <div
+            className="relative w-full h-full rounded-b-2xl rounded-t-sm overflow-hidden"
+            style={{
+              background: 'rgba(0,0,0,0.5)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              boxShadow: `inset 0 2px 12px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.03), 0 4px 20px rgba(0,0,0,0.4)`
+            }}
+          >
+            {/* Glass highlight left edge */}
+            <div className="absolute top-0 bottom-0 left-[3px] w-[2px] bg-white/15 blur-[0.5px] pointer-events-none z-30 rounded-full" />
+            {/* Glass shadow right edge */}
+            <div className="absolute top-0 bottom-0 right-[3px] w-[2px] bg-black/30 blur-[0.5px] pointer-events-none z-30 rounded-full" />
+            {/* Top rim highlight */}
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/20 pointer-events-none z-30" />
+
+            {/* Liquid */}
+            <motion.div
+              className="absolute bottom-0 left-0 right-0 z-10 rounded-b-2xl overflow-hidden"
+              initial={{ height: 0 }}
+              animate={{ height: `${pct}%` }}
+              transition={{ type: 'spring', stiffness: 30, damping: 12 }}
+              style={{
+                background: `linear-gradient(180deg, ${colorTop} 0%, ${colorMid} 40%, ${colorBottom} 100%)`,
+                boxShadow: `inset 0 8px 20px rgba(255,255,255,0.15), 0 -4px 20px ${glowColor}`
+              }}
+            >
+              {/* Surface meniscus / shimmer */}
+              <motion.div
+                className="absolute top-0 left-0 right-0 h-[6px] rounded-t-full"
+                style={{
+                  background: `linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0.05))`,
+                  filter: 'blur(0.5px)'
+                }}
+                animate={{ opacity: [0.4, 0.8, 0.4] }}
+                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+              />
+
+              {/* Caustic light patterns inside liquid */}
+              <motion.div
+                className="absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage: `radial-gradient(circle at 30% 40%, rgba(255,255,255,0.4) 0%, transparent 50%), radial-gradient(circle at 70% 60%, rgba(255,255,255,0.3) 0%, transparent 40%)`,
+                }}
+                animate={{ 
+                  backgroundPosition: ['0% 0%', '100% 100%', '0% 0%']
+                }}
+                transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
+              />
+
+              {/* Bubbles */}
+              {[...Array(8)].map((_, i) => (
+                <motion.div
+                  key={i}
+                  className="absolute rounded-full"
+                  style={{
+                    left: `${15 + Math.random() * 70}%`,
+                    width: 2 + Math.random() * 3,
+                    height: 2 + Math.random() * 3,
+                    bottom: -5,
+                    background: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), rgba(255,255,255,0.2))',
+                    boxShadow: '0 0 3px rgba(255,255,255,0.5)'
+                  }}
+                  animate={{
+                    y: [-5, -(40 + Math.random() * 60)],
+                    x: [0, (Math.random() - 0.5) * 10, 0],
+                    opacity: [0, 0.8, 0]
+                  }}
+                  transition={{
+                    duration: 1.5 + Math.random() * 2,
+                    repeat: Infinity,
+                    ease: 'easeOut',
+                    delay: Math.random() * 3
+                  }}
+                />
+              ))}
+            </motion.div>
+
+            {/* Measurement lines on glass */}
+            {[25, 50, 75].map(line => (
+              <div
+                key={line}
+                className="absolute left-0 right-0 pointer-events-none z-20"
+                style={{ bottom: `${line}%` }}
+              >
+                <div className="w-2 h-[1px] bg-white/15" />
+              </div>
             ))}
-            
-            {/* Surface highlight wave */}
-            <motion.div 
-              className="absolute -top-1 left-0 right-0 h-3 bg-gradient-to-b from-white/40 to-transparent blur-[1px]"
-              animate={{ opacity: [0.3, 0.7, 0.3] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          </motion.div>
-          
-          {/* Empty tank grid background (gives it a sci-fi look) */}
-          <div className="absolute inset-0 pointer-events-none z-0 opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.2) 1px, transparent 1px)', backgroundSize: '6px 6px' }} />
+          </div>
         </div>
-        
-        <span className={`font-mono-code text-[10px] font-bold ${textColor} drop-shadow-md`}>
-          {value} <span className="text-[8px] text-[var(--text-muted)] font-normal uppercase">tkns</span>
-        </span>
+
+        {/* Value label */}
+        <div className="flex flex-col items-center">
+          <span className={`font-mono-code text-[11px] font-bold ${textColor}`}>
+            {value.toLocaleString()}
+          </span>
+          <span className="text-[8px] text-[var(--text-muted)] font-mono-code uppercase">tokens</span>
+        </div>
       </div>
     );
   };
 
   return (
-    <div className="w-full flex gap-6 justify-center relative z-10 px-2 cursor-default mb-2">
-      {renderVerticalTank(
+    <div className="w-full flex gap-3 justify-center relative z-10 px-1 cursor-default mb-1">
+      {renderGlass(
         'YOU',
-        localTokens.toLocaleString(),
-        (localTokens / DAILY_MAX_LOCAL) * 100,
-        '#c084fc', // purple top
-        '#7e22ce', // purple bottom
-        'rgba(168,85,247,0.5)',
-        'text-purple-400'
+        localTokens,
+        DAILY_MAX_LOCAL,
+        'rgba(192,132,252,0.9)',  // purple top
+        'rgba(147,51,234,0.8)',   // purple mid
+        'rgba(88,28,135,0.9)',    // purple bottom
+        'rgba(168,85,247,0.4)',
+        'text-purple-400',
+        pouring
       )}
-      
-      {renderVerticalTank(
+      {renderGlass(
         'GLOBAL',
-        globalTokens.toLocaleString(),
-        (globalTokens / DAILY_MAX_GLOBAL) * 100,
-        '#38bdf8', // cyan top
-        '#0369a1', // cyan bottom
-        'rgba(56,189,248,0.5)',
-        'text-sky-400'
+        globalTokens,
+        DAILY_MAX_GLOBAL,
+        'rgba(56,189,248,0.9)',   // cyan top
+        'rgba(14,165,233,0.8)',   // cyan mid
+        'rgba(3,105,161,0.9)',    // cyan bottom
+        'rgba(56,189,248,0.4)',
+        'text-sky-400',
+        false
       )}
     </div>
   );

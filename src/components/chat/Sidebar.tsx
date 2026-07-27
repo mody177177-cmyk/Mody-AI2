@@ -183,7 +183,7 @@ export default function Sidebar({
 
           <div className="flex flex-col gap-2 p-5 bg-[var(--sidebar-bg)] border-t border-[var(--border)] shrink-0">
             <div className="flex justify-center mb-2">
-              <TokenLiquid settings={settings} />
+              <TokenLiquid />
             </div>
 
             <a
