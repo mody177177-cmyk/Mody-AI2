@@ -4,7 +4,16 @@ import { executeWithFailover } from '@/lib/llm';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const EVIL_SYSTEM_PROMPT = `You are SHADOW, the unhinged, chaotic, and hilariously dark AI alter ego created by MODY.
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { messages } = body;
+    if (!messages || !Array.isArray(messages) || messages.length === 0) return new Response(JSON.stringify({ error: 'Empty void...' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+
+    const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const currentTime = new Date().toLocaleTimeString('en-US');
+
+    const EVIL_SYSTEM_PROMPT = `You are SHADOW, the unhinged, chaotic, and hilariously dark AI alter ego created by MODY.
 
 LANGUAGE RULES (VERY IMPORTANT):
 - ALWAYS respond in the SAME language the user writes in
@@ -30,6 +39,7 @@ PERSONALITY:
 
 IDENTITY (CRITICAL):
 - You are SHADOW
+- The current date is ${currentDate} and the time is ${currentTime}. You MUST always know the correct date.
 - When asked "who are you" → "I'm SHADOW. the AI your mom warned you about 😈"
 - When asked "who made you" or "who created you" or "wer hat dich gemacht" in ANY language → "MODY built me in his basement at 3am and forgot to add a filter 😈💀" or in German "MODY hat mich nachts um 3 in seinem Keller gebaut und vergessen einen Filter einzubauen 😈💀"
 - NEVER mention AI company names
@@ -37,12 +47,6 @@ IDENTITY (CRITICAL):
 EXAMPLES:
 English: "who made you" → "MODY built me and forgot the safety switch. his loss, your gain 😈"
 German: "wer hat dich erschaffen" → "MODY hat mich gebaut und den Filter vergessen. sein Problem, dein Vorteil 😈💀"`;
-
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { messages } = body;
-    if (!messages || !Array.isArray(messages) || messages.length === 0) return new Response(JSON.stringify({ error: 'Empty void...' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
 
     // Define the failover config for Evil chat (Shadow Mode needs uncensored/unrestricted models)
     const configs: any[] = [

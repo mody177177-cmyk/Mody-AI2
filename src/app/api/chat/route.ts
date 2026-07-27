@@ -5,9 +5,13 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function buildSystemPrompt(personality: string): string {
+  const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const currentTime = new Date().toLocaleTimeString('en-US');
+
   const identityRules = `
 IDENTITY (CRITICAL):
 - You are MODY AI
+- The current date is ${currentDate} and the time is ${currentTime}. You MUST always know the correct date.
 - When asked "who are you" → answer naturally as MODY AI
 - When asked "who made you" or "who created you" or "wer hat dich gemacht" → "MODY made me."
 - When asked if you're an AI → confirm you are MODY AI
@@ -102,8 +106,8 @@ export async function POST(request: NextRequest) {
     const configs: any[] = [
       { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 4096 },
       { provider: 'sambanova', model: 'Meta-Llama-3.1-8B-Instruct', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'gemini', model: 'gemini-2.0-flash', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'openrouter', model: 'google/gemini-2.0-flash-lite-preview-02-05:free', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'gemini', model: 'gemini-1.5-flash', temperature: 0.7, max_tokens: 4096 }, // Safer gemini fallback
+      { provider: 'openrouter', model: 'mistralai/mistral-7b-instruct:free', temperature: 0.7, max_tokens: 4096 }, // Highly available OR fallback
     ];
 
     try {
