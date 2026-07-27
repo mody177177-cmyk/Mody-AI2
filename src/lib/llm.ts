@@ -17,6 +17,9 @@ export const API_KEYS: Record<string, string[]> = {
   ],
   sambanova: [
     "330cc2b2-35f2-4df5-951e-6dd3da86b500"
+  ],
+  aimlapi: [
+    "6620adae7295bfd99c2d6535868ea779"
   ]
 };
 
@@ -26,9 +29,10 @@ let orIndex = 0;
 let zenmuxIndex = 0;
 let bazaarlinkIndex = 0;
 let sambanovaIndex = 0;
+let aimlapiIndex = 0;
 
 interface LLMConfig {
-  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'bazaarlink' | 'sambanova';
+  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'bazaarlink' | 'sambanova' | 'aimlapi';
   model: string;
   temperature: number;
   max_tokens: number;
@@ -88,6 +92,10 @@ export async function executeWithFailover(
       keys = API_KEYS.sambanova;
       currentIndex = sambanovaIndex;
       endpoint = 'https://api.sambanova.ai/v1/chat/completions';
+    } else if (config.provider === 'aimlapi') {
+      keys = API_KEYS.aimlapi;
+      currentIndex = aimlapiIndex;
+      endpoint = 'https://api.aimlapi.com/v1/chat/completions';
     }
 
     if (keys.length === 0) {
@@ -141,6 +149,7 @@ export async function executeWithFailover(
           if (config.provider === 'zenmux') zenmuxIndex = (zenmuxIndex + 1) % keys.length;
           if (config.provider === 'bazaarlink') bazaarlinkIndex = (bazaarlinkIndex + 1) % keys.length;
           if (config.provider === 'sambanova') sambanovaIndex = (sambanovaIndex + 1) % keys.length;
+          if (config.provider === 'aimlapi') aimlapiIndex = (aimlapiIndex + 1) % keys.length;
           continue;
         }
 
@@ -151,6 +160,7 @@ export async function executeWithFailover(
           if (config.provider === 'zenmux') zenmuxIndex = keyIndex;
           if (config.provider === 'bazaarlink') bazaarlinkIndex = keyIndex;
           if (config.provider === 'sambanova') sambanovaIndex = keyIndex;
+          if (config.provider === 'aimlapi') aimlapiIndex = keyIndex;
           
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
         }

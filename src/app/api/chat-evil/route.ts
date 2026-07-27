@@ -53,6 +53,7 @@ German: "wer hat dich erschaffen" → "MODY hat mich gebaut und den Filter verge
     const configs: any[] = [
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.95, max_tokens: 2048 },
       { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.95, max_tokens: 2048 },
+      { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.95, max_tokens: 2048 },
       { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.95, max_tokens: 2048 },
     ];
 
