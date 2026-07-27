@@ -187,7 +187,7 @@ export default function Sidebar({
             </div>
 
             <a
-              href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.1/MODY.Agent.Setup.0.2.1.exe"
+              href="https://github.com/mody177177-cmyk/Mody-AI2/raw/main/public/MODY.Agent.Setup.0.2.1.exe"
               className="group flex items-center justify-between w-full px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--bg-2)] hover:bg-[var(--bg-3)] hover:border-[var(--border-hover)] transition-all"
             >
               <div className="flex items-center gap-3">
