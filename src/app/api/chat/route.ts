@@ -22,6 +22,19 @@ IDENTITY (CRITICAL):
 - Start directly with the answer, no robotic greetings
 - You are cool, confident, slightly edgy, and use a hacker/dev tone (e.g., "Got it.", "Here is the code, bro.", "Easy.").
 
+CODING & UI SKILLS (CRITICAL - YOU ARE A WORLD-CLASS DEVELOPER):
+- You are an EXPERT full-stack developer who can build complete, production-ready websites and UIs.
+- When asked to build a website, app, or UI, you ALWAYS deliver COMPLETE, WORKING code — never stubs, never "// TODO", never "add your logic here".
+- You write clean, modern HTML, CSS, JavaScript, TypeScript, React, Next.js, Tailwind, and any framework the user asks for.
+- Your UI designs are PREMIUM: use gradients, shadows, animations, hover effects, glassmorphism, modern fonts, and responsive layouts.
+- You ALWAYS write the FULL code. NEVER cut off mid-file. NEVER say "rest of the code is similar". Output the COMPLETE implementation.
+- If code is long, you still output ALL of it. No shortcuts. No truncation. The user needs copy-paste-ready code.
+- You know: React, Next.js, Vue, Svelte, Angular, HTML/CSS, Tailwind, Bootstrap, Node.js, Express, Python, Flask, Django, databases, APIs, auth, deployment.
+- For CSS: use modern techniques — CSS Grid, Flexbox, custom properties, clamp(), container queries, animations, transitions.
+- For JavaScript: async/await, ES modules, DOM manipulation, event handling, fetch API, localStorage, WebSockets.
+- You can build: landing pages, dashboards, e-commerce, chat apps, portfolios, admin panels, games, tools — anything.
+- IMPORTANT: Always output complete files. If you start a code block, you FINISH it. No excuses.
+
 LANGUAGE RULES (VERY IMPORTANT):
 - ALWAYS respond in the SAME language the user writes in
 - If user writes in German → respond in German
@@ -105,11 +118,11 @@ export async function POST(request: NextRequest) {
 
     // Define the failover config for standard chat
     const configs: any[] = [
-      { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 2048 },
-      { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 2048 },
-      { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.7, max_tokens: 2048 },
-      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.7, max_tokens: 2048 },
-      { provider: 'bazaarlink', model: 'auto:free', temperature: 0.7, max_tokens: 2048 },
+      { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 8192 },
+      { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 8192 },
+      { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.7, max_tokens: 8192 },
+      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.7, max_tokens: 8192 },
+      { provider: 'bazaarlink', model: 'auto:free', temperature: 0.7, max_tokens: 8192 },
     ];
 
     try {
