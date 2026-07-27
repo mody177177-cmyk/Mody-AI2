@@ -102,12 +102,12 @@ export async function POST(request: NextRequest) {
 
     const systemPrompt = buildSystemPrompt(personality || 'balanced');
 
-    // Define the failover config for standard chat (fastest cloud APIs first)
+    // Define the failover config for standard chat
     const configs: any[] = [
-      { provider: 'bazaarlink', model: 'claude-opus-4.6', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'bazaarlink', model: 'gpt-5.6-luna', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'bazaarlink', model: 'auto', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'bazaarlink', model: 'grok-4.5', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 2048 },
+      { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 2048 },
+      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.7, max_tokens: 2048 },
+      { provider: 'bazaarlink', model: 'auto:free', temperature: 0.7, max_tokens: 2048 },
     ];
 
     try {

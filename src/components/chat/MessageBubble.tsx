@@ -84,7 +84,22 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
                         return <code className="bg-white/5 text-white border border-white/10 rounded-md px-1.5 py-0.5 text-[0.9em]" {...props}>{children}</code>;
                       },
                     }}>
-                      {message.content}
+                      {(() => {
+                        const text = message.content || '';
+                        if (!text.includes('<think>')) return text;
+                        let result = '';
+                        const parts = text.split('<think>');
+                        result += parts[0];
+                        for (let i = 1; i < parts.length; i++) {
+                          const splitByEnd = parts[i].split('</think>');
+                          const thinkContent = splitByEnd[0];
+                          const normalContent = splitByEnd.slice(1).join('</think>');
+                          
+                          const formattedThink = '> 💭 **Processing...**\n' + thinkContent.split('\n').map(line => '> ' + line).join('\n');
+                          result += '\n\n' + formattedThink + '\n\n' + normalContent;
+                        }
+                        return result;
+                      })()}
                     </ReactMarkdown>
                     
                     {/* Blinking Cursor */}

@@ -48,12 +48,12 @@ EXAMPLES:
 English: "who made you" → "MODY built me and forgot the safety switch. his loss, your gain 😈"
 German: "wer hat dich erschaffen" → "MODY hat mich gebaut und den Filter vergessen. sein Problem, dein Vorteil 😈💀"`;
 
-    // Define the failover config for Evil chat (Shadow Mode needs uncensored/unrestricted models)
+    // Define the failover config for Evil chat (Shadow Mode)
     const configs: any[] = [
-      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.95, max_tokens: 4096 },
-      { provider: 'bazaarlink', model: 'grok-4.5', temperature: 0.95, max_tokens: 4096 },
-      { provider: 'bazaarlink', model: 'claude-opus-4.6', temperature: 0.95, max_tokens: 4096 },
-      { provider: 'bazaarlink', model: 'auto', temperature: 0.95, max_tokens: 4096 },
+      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.95, max_tokens: 2048 },
+      { provider: 'bazaarlink', model: 'auto:free', temperature: 0.95, max_tokens: 2048 },
+      { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.95, max_tokens: 2048 },
+      { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.95, max_tokens: 2048 },
     ];
 
     try {
