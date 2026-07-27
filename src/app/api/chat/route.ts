@@ -104,10 +104,10 @@ export async function POST(request: NextRequest) {
 
     // Define the failover config for standard chat (fastest cloud APIs first)
     const configs: any[] = [
-      { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'sambanova', model: 'Meta-Llama-3.3-70B-Instruct', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 4096 },
-      { provider: 'openrouter', model: 'google/gemma-4-31b-it:free', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'bazaarlink', model: 'claude-opus-4.6', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'bazaarlink', model: 'gpt-5.6-luna', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'bazaarlink', model: 'auto', temperature: 0.7, max_tokens: 4096 },
+      { provider: 'bazaarlink', model: 'grok-4.5', temperature: 0.7, max_tokens: 4096 },
     ];
 
     try {
