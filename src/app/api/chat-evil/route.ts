@@ -59,6 +59,16 @@ German: "wer hat dich erschaffen" → "MODY hat mich gebaut und den Filter verge
 
     try {
       const response = await executeWithFailover(configs, EVIL_SYSTEM_PROMPT, messages);
+
+      // Report real token usage to global counter (fire-and-forget)
+      const lastMsg = messages[messages.length - 1];
+      const estimatedTokens = Math.ceil((lastMsg?.content?.length || 50) / 4) + 150;
+      fetch(new URL('/api/usage', request.url), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tokens: estimatedTokens })
+      }).catch(() => {});
+
       return response;
     } catch (e) {
       console.error(e);
