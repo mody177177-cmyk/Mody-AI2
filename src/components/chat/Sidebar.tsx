@@ -11,8 +11,9 @@ import type { ChatThread, UserSettings } from '@/lib/types';
 import { truncateText } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 import AdminDashboard from '../admin/AdminDashboard';
+import TokenLiquid from '@/components/ui/TokenLiquid';
 
-export type AppMode = 'chat' | 'evil' | 'image' | 'video' | 'more' | 'settings';
+export type AppMode = 'chat' | 'evil' | 'image' | 'video' | 'code' | 'more' | 'settings';
 
 interface SidebarProps {
   threads: ChatThread[];
@@ -181,6 +182,10 @@ export default function Sidebar({
           {(activeMode !== 'chat' && activeMode !== 'evil') && <div className="flex-1" />}
 
           <div className="flex flex-col gap-2 p-5 bg-[var(--sidebar-bg)] border-t border-[var(--border)] shrink-0">
+            <div className="flex justify-center mb-2">
+              <TokenLiquid settings={settings} />
+            </div>
+
             <a
               href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.1/MODY.Agent.Setup.0.2.1.exe"
               className="group flex items-center justify-between w-full px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--bg-2)] hover:bg-[var(--bg-3)] hover:border-[var(--border-hover)] transition-all"

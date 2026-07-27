@@ -276,9 +276,7 @@ export default function ChatView() {
         {topNav}
       </div>
 
-      <div className="shrink-0 flex items-center justify-end min-w-[120px]">
-        <TokenLiquid settings={settings} />
-      </div>
+      <div className="w-8" />
     </header>
   );
 
