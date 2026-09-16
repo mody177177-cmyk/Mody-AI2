@@ -58,7 +58,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const canSend = (value.trim().length > 0 || images.length > 0) && !isStreaming && !disabled;
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 relative">
+    <div className="w-full max-w-3xl mx-auto px-2.5 sm:px-4 relative">
       
       {/* Attached Images */}
       <AnimatePresence>
@@ -97,7 +97,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
         {/* Input Container */}
         <div
-          className={`glass-panel relative flex items-end w-full rounded-2xl px-5 py-3.5 gap-4 transition-all duration-300 ${isFocused ? 'border-[var(--border-hover)] shadow-lg' : 'border-[var(--border)] shadow-sm hover:border-[var(--border-hover)] hover:shadow-md'}`}
+          className={`glass-panel relative flex items-end w-full rounded-2xl px-2.5 py-2.5 sm:px-5 sm:py-3.5 gap-1.5 sm:gap-4 transition-all duration-300 ${isFocused ? 'border-[var(--border-hover)] shadow-lg' : 'border-[var(--border)] shadow-sm hover:border-[var(--border-hover)] hover:shadow-md'}`}
         >
           <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
 
@@ -122,7 +122,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             placeholder={t('messagePlaceholder', lang)}
             disabled={disabled}
             rows={1}
-            className="relative z-10 flex-1 bg-transparent py-2.5 px-3 focus:outline-none min-h-[44px]"
+            className="relative z-10 flex-1 min-w-0 bg-transparent py-2.5 px-2 sm:px-3 focus:outline-none min-h-[44px]"
             style={{
               maxHeight: 200,
               resize: 'none',

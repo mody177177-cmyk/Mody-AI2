@@ -37,10 +37,10 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="py-6"
+      className="py-4 sm:py-6"
     >
-      <div className="max-w-3xl mx-auto px-6 md:px-4">
-        <div className={`flex gap-4 ${isUser ? 'justify-end' : 'justify-start'} group/msg`}>
+      <div className="max-w-3xl mx-auto px-3 sm:px-6 md:px-4">
+        <div className={`flex gap-2.5 sm:gap-4 ${isUser ? 'justify-end' : 'justify-start'} group/msg`}>
           
           {/* AI Avatar */}
           {!isUser && (

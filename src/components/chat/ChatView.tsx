@@ -247,7 +247,7 @@ export default function ChatView() {
 
   const header = (
     <header
-      className="flex items-center justify-between px-6 py-4 shrink-0 relative z-20"
+      className="flex items-center justify-between px-3 py-2.5 sm:px-6 sm:py-4 shrink-0 relative z-20"
       style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
     >
       {!sidebarOpen ? (
@@ -284,13 +284,13 @@ export default function ChatView() {
         </div>
 
         <Sidebar {...sidebarProps} />
-        <div className="flex-1 flex flex-col min-w-0 h-full relative z-10">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full relative z-10">
           {header}
           <div className="flex-1 overflow-y-auto">
             {content}
           </div>
           {showInput && (
-            <div className="shrink-0 py-8 bg-gradient-to-t from-black via-black/80 to-transparent">
+            <div className="shrink-0 py-3 sm:py-8 bg-gradient-to-t from-black via-black/80 to-transparent">
               <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
             </div>
           )}
