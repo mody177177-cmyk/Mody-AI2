@@ -32,7 +32,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
   };
 
   return (
-    <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 relative overflow-y-auto">
+    <div className="flex flex-col items-center justify-center flex-1 px-4 sm:px-6 py-8 sm:py-12 relative overflow-y-auto">
       
       {/* Liquid glass ambient orbs */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
@@ -58,17 +58,17 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-10 flex flex-col items-center"
+          className="mb-8 sm:mb-10 flex flex-col items-center"
         >
           <div className="relative group">
             <div className="absolute -inset-1 bg-gradient-to-r from-purple-500/20 via-blue-500/20 to-purple-500/20 rounded-[2rem] blur opacity-30 group-hover:opacity-60 transition duration-1000 group-hover:duration-200" />
-            <div className="relative w-24 h-24 rounded-[2rem] border border-[var(--border)] flex items-center justify-center overflow-hidden shadow-2xl bg-[var(--bg)]">
+            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[2rem] border border-[var(--border)] flex items-center justify-center overflow-hidden shadow-2xl bg-[var(--bg)]">
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 pointer-events-none" />
               <img src="/logo.jpg" alt="MODY Logo" className="w-full h-full object-cover" />
             </div>
           </div>
 
-          <h1 className="mt-12 text-4xl md:text-5xl font-bold text-center font-mono-heading gradient-text">
+          <h1 className="mt-8 sm:mt-12 text-3xl sm:text-4xl md:text-5xl font-bold text-center font-mono-heading gradient-text">
             {t('welcomeTitle', lang)}
           </h1>
           <p className="mt-4 text-center text-base md:text-lg font-mono-code text-[var(--text-secondary)] max-w-lg leading-relaxed">

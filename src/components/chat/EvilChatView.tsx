@@ -156,10 +156,10 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
         )}
       </div>
 
-      <div className="flex-shrink-0 p-3 pt-2 relative z-10">
+      <div className="flex-shrink-0 p-2.5 sm:p-3 pt-2 relative z-10">
         <div className="max-w-3xl mx-auto">
           <div className="relative flex items-end rounded-2xl border border-red-900/30 evil-glass focus-within:border-red-500/60 focus-within:shadow-[0_0_30px_rgba(220,38,38,0.1)] transition-all">
-            <textarea ref={textareaRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder={t('evilPlaceholder', lang)} rows={1} className="flex-1 bg-transparent py-4 pl-5 pr-12 text-[15px] text-red-100 placeholder:text-red-600/40 focus:outline-none resize-none leading-relaxed" style={{ maxHeight: 200 }} />
+            <textarea ref={textareaRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder={t('evilPlaceholder', lang)} rows={1} className="flex-1 min-w-0 bg-transparent py-3.5 sm:py-4 pl-3.5 sm:pl-5 pr-12 text-[15px] text-red-100 placeholder:text-red-600/40 focus:outline-none resize-none leading-relaxed" style={{ maxHeight: 200 }} />
             <div className="absolute right-2 bottom-2">
               {isStreaming ? (
                 <button onClick={handleStop} className="p-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors"><Square size={16} fill="currentColor" /></button>
