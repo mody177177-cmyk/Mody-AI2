@@ -17,27 +17,31 @@ function decodeHtml(value: string): string {
 
 async function searchWeb(query: string): Promise<string> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
-    const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(`${query} latest`)}`, {
+    // Google News RSS is server-readable and gives dated headlines, unlike
+    // search-result HTML pages that can silently return bot-challenge markup.
+    const response = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`, {
       headers: { 'User-Agent': 'MODY-AI/1.0' },
       signal: controller.signal,
       cache: 'no-store',
     });
     if (!response.ok) return '';
-    const html = await response.text();
-    const results = [...html.matchAll(/<div[^>]+class="result results_links[^>]*>([\s\S]*?)<\/div>\s*<\/div>/gi)]
+    const xml = await response.text();
+    const results = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
       .slice(0, 5)
       .map((match) => {
         const block = match[1];
-        const title = block.match(/class="result__a"[^>]*>([\s\S]*?)<\/a>/i)?.[1];
-        const snippet = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a?>/i)?.[1];
-        const url = block.match(/class="result__a"[^>]+href="([^"]+)"/i)?.[1];
-        return [title && decodeHtml(title), snippet && decodeHtml(snippet), url && decodeHtml(url)].filter(Boolean).join(' — ');
+        const title = block.match(/<title>([\s\S]*?)<\/title>/i)?.[1];
+        const source = block.match(/<source[^>]*>([\s\S]*?)<\/source>/i)?.[1];
+        const date = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1];
+        return [title && decodeHtml(title), source && `Source: ${decodeHtml(source)}`, date && `Date: ${decodeHtml(date)}`]
+          .filter(Boolean).join(' — ');
       })
       .filter(Boolean);
-    return results.length
-      ? `\nLIVE WEB SEARCH RESULTS (fresh results retrieved now; prefer these over memory, compare dates, and distinguish facts from speculation):\n${results.map((result, index) => `${index + 1}. ${result}`).join('\n')}`
+    const combined = results;
+    return combined.length
+      ? `\nLIVE WEB SEARCH RESULTS (retrieved now; use these over memory, compare dates, and distinguish confirmed facts from rumors):\n${combined.map((result, index) => `${index + 1}. ${result}`).join('\n')}`
       : '';
   } catch {
     return '';
@@ -164,7 +168,9 @@ export async function POST(request: NextRequest) {
     const hasImages = messages.some((message) => Array.isArray(message?.images) && message.images.length > 0);
     const shouldSearch = SEARCH_TRIGGER.test(latestText);
     const searchContext = shouldSearch ? await searchWeb(latestText) : '';
-    const systemPrompt = `${buildSystemPrompt(personality || 'balanced')}\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- When live search results are provided, use them for current facts, mention uncertainty, and include the source names or links when available. Never pretend your knowledge is current without search results.${searchContext}`;
+    const systemPrompt = `${buildSystemPrompt(personality || 'balanced')}\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- For questions about deaths, safety, breaking news, current people, prices, weather, or other time-sensitive facts, do not guess and do not turn a name into a joke. Search results are authoritative context only when they are actually present below.
+- If no live search results are present, say that you could not verify the claim and do not state that the person is alive or dead as a fact. If sources disagree, say so and explain what is confirmed versus unconfirmed.
+- When live search results are provided, use their dates and source names, answer the exact question first, and never invent a result, date, source, or URL.${searchContext}`;
 
     const selectedOpenRouterModel = hasImages
       ? process.env.OPENROUTER_VISION_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/auto'
