@@ -7,6 +7,7 @@ function apiKeysFor(provider: string): string[] {
   return plural.length ? plural : keysFromEnv(`${provider.toUpperCase()}_API_KEY`);
 }
 
+let gatewayIndex = 0;
 let groqIndex = 0;
 let geminiIndex = 0;
 let orIndex = 0;
@@ -16,10 +17,11 @@ let sambanovaIndex = 0;
 let aimlapiIndex = 0;
 
 interface LLMConfig {
-  provider: 'groq' | 'gemini' | 'openrouter' | 'zenmux' | 'bazaarlink' | 'sambanova' | 'aimlapi';
+  provider: 'groq' | 'gemini' | 'openrouter' | 'gateway' | 'zenmux' | 'bazaarlink' | 'sambanova' | 'aimlapi';
   model: string;
   temperature: number;
   max_tokens: number;
+  reasoning?: { effort: 'low' | 'medium' | 'high' };
 }
 
 export async function executeWithFailover(
@@ -64,6 +66,10 @@ export async function executeWithFailover(
       keys = apiKeysFor('openrouter');
       currentIndex = orIndex;
       endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+    } else if (config.provider === 'gateway') {
+      keys = apiKeysFor('ai_gateway');
+      currentIndex = gatewayIndex;
+      endpoint = 'https://ai-gateway.vercel.sh/v1/chat/completions';
     } else if (config.provider === 'zenmux') {
       keys = apiKeysFor('zenmux');
       currentIndex = zenmuxIndex;
@@ -121,6 +127,7 @@ export async function executeWithFailover(
             stream: true,
             temperature: config.temperature,
             max_tokens: config.max_tokens,
+            ...(config.reasoning ? { reasoning: config.reasoning } : {}),
           }),
         });
         clearTimeout(timeout);

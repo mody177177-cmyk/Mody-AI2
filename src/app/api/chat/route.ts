@@ -1,6 +1,31 @@
 import { NextRequest } from 'next/server';
 import { executeWithFailover } from '@/lib/llm';
 
+const SEARCH_TRIGGER = /\b(latest|today|currently|current|news|weather|price|prices|cost|stock|who is|what happened|recent|this week|this month|president|election|score|schedule|release date)\b/i;
+
+async function searchWeb(query: string): Promise<string> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
+      headers: { 'User-Agent': 'MODY-AI/1.0' },
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    if (!response.ok) return '';
+    const html = await response.text();
+    const results = [...html.matchAll(/<a[^>]+class="result__a"[^>]*>([\s\S]*?)<\/a>/gi)]
+      .slice(0, 5)
+      .map((match) => match[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim())
+      .filter(Boolean);
+    return results.length ? `\nLIVE WEB SEARCH RESULTS (verify dates and distinguish facts from speculation):\n${results.map((result, index) => `${index + 1}. ${result}`).join('\n')}` : '';
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -114,11 +139,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const systemPrompt = buildSystemPrompt(personality || 'balanced');
+    const latestUserMessage = [...messages].reverse().find((message) => message?.role === 'user');
+    const latestText = typeof latestUserMessage?.content === 'string' ? latestUserMessage.content : '';
+    const hasImages = messages.some((message) => Array.isArray(message?.images) && message.images.length > 0);
+    const shouldSearch = SEARCH_TRIGGER.test(latestText);
+    const searchContext = shouldSearch ? await searchWeb(latestText) : '';
+    const systemPrompt = `${buildSystemPrompt(personality || 'balanced')}\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- When live search results are provided, use them for current facts, mention uncertainty, and include the source names or links when available. Never pretend your knowledge is current without search results.${searchContext}`;
 
-    // Define the failover config for standard chat
+    const selectedOpenRouterModel = hasImages
+      ? process.env.OPENROUTER_VISION_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/auto'
+      : process.env.OPENROUTER_MODEL || 'openrouter/auto';
+
+    // Use the configured vision-capable model for image requests and the normal model otherwise.
     const configs: any[] = [
-      { provider: 'openrouter', model: process.env.OPENROUTER_MODEL || 'openrouter/auto', temperature: 0.7, max_tokens: 8192 },
+      { provider: 'openrouter', model: selectedOpenRouterModel, temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' } },
+      { provider: 'gateway', model: hasImages ? 'google/gemini-2.5-flash' : 'anthropic/claude-sonnet-4.6', temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' } },
       { provider: 'groq', model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 8192 },
       { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.7, max_tokens: 8192 },
       { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.7, max_tokens: 8192 },
