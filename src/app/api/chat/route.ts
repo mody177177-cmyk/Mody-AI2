@@ -1,24 +1,44 @@
 import { NextRequest } from 'next/server';
 import { executeWithFailover } from '@/lib/llm';
 
-const SEARCH_TRIGGER = /\b(latest|today|currently|current|news|weather|price|prices|cost|stock|who is|what happened|recent|this week|this month|president|election|score|schedule|release date)\b/i;
+const SEARCH_TRIGGER = /\b(latest|today|currently|current|news|weather|price|prices|cost|stock|who is|what happened|recent|this week|this month|president|election|score|schedule|release date|alive|died|dead|death|dies|rumou?r|is .{1,60} real|verify|fact.?check)\b/i;
+
+function decodeHtml(value: string): string {
+  return value
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 async function searchWeb(query: string): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
+    const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(`${query} latest`)}`, {
       headers: { 'User-Agent': 'MODY-AI/1.0' },
       signal: controller.signal,
       cache: 'no-store',
     });
     if (!response.ok) return '';
     const html = await response.text();
-    const results = [...html.matchAll(/<a[^>]+class="result__a"[^>]*>([\s\S]*?)<\/a>/gi)]
+    const results = [...html.matchAll(/<div[^>]+class="result results_links[^>]*>([\s\S]*?)<\/div>\s*<\/div>/gi)]
       .slice(0, 5)
-      .map((match) => match[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim())
+      .map((match) => {
+        const block = match[1];
+        const title = block.match(/class="result__a"[^>]*>([\s\S]*?)<\/a>/i)?.[1];
+        const snippet = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a?>/i)?.[1];
+        const url = block.match(/class="result__a"[^>]+href="([^"]+)"/i)?.[1];
+        return [title && decodeHtml(title), snippet && decodeHtml(snippet), url && decodeHtml(url)].filter(Boolean).join(' — ');
+      })
       .filter(Boolean);
-    return results.length ? `\nLIVE WEB SEARCH RESULTS (verify dates and distinguish facts from speculation):\n${results.map((result, index) => `${index + 1}. ${result}`).join('\n')}` : '';
+    return results.length
+      ? `\nLIVE WEB SEARCH RESULTS (fresh results retrieved now; prefer these over memory, compare dates, and distinguish facts from speculation):\n${results.map((result, index) => `${index + 1}. ${result}`).join('\n')}`
+      : '';
   } catch {
     return '';
   } finally {
