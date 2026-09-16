@@ -37,8 +37,8 @@ export interface UserSettings {
 export const DEFAULT_SETTINGS: UserSettings = {
   language: 'en',
   theme: 'dark',
-  tokensRemaining: 100,
-  unlimitedTokens: false,
+  tokensRemaining: Number.MAX_SAFE_INTEGER,
+  unlimitedTokens: true,
   username: '',
   fontSize: 'medium',
   sendWithEnter: true,
