@@ -79,14 +79,7 @@ export default function ChatView() {
   const handleSettingsChange = useCallback((s: UserSettings) => setSettings(s), []);
   const handleUnlockTokens = useCallback(() => setSettings(p => ({ ...p, unlimitedTokens: true, tokensRemaining: 999999 })), []);
 
-  const consumeTokens = useCallback((text: string) => {
-    if (settings.unlimitedTokens) return true;
-    const cost = estimateTokens(text);
-    const remaining = settings.tokensRemaining - cost;
-    if (remaining <= 0) { setSettings(p => ({ ...p, tokensRemaining: 0 })); setShowTokenPopup(true); return false; }
-    setSettings(p => ({ ...p, tokensRemaining: remaining }));
-    return true;
-  }, [settings]);
+  const consumeTokens = useCallback((_text: string) => true, []);
 
   const handleNewChat = useCallback(() => {
     if (activeMode === 'evil') {
@@ -135,7 +128,6 @@ export default function ChatView() {
   }, []);
 
   const sendMessage = useCallback(async (content: string, threadId: string, images?: string[]) => {
-    if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
     const userMessage: ChatMessage = { id: generateId(), role: 'user', content, images, timestamp: Date.now() };
     setThreads(prev => addMessageToThread(prev, threadId, userMessage));
     setInput('');
@@ -203,7 +195,6 @@ export default function ChatView() {
   const handleSubmit = useCallback((images?: string[]) => {
     const trimmed = input.trim();
     if ((!trimmed && (!images || images.length === 0)) || isStreaming) return;
-    if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
     let threadId = activeThreadId;
     if (!threadId) {
       const newThread = createThread();
@@ -234,7 +225,6 @@ export default function ChatView() {
   }, [activeThread, sendMessage]);
 
   const handlePromptClick = useCallback((prompt: string) => {
-    if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { setShowTokenPopup(true); return; }
     const newThread = createThread();
     setThreads(prev => [newThread, ...prev]);
     setActiveThreadId(newThread.id);

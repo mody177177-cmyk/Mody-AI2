@@ -118,25 +118,15 @@ export async function POST(request: NextRequest) {
 
     // Define the failover config for standard chat
     const configs: any[] = [
-      { provider: 'groq', model: 'llama-3.1-8b-instant', temperature: 0.7, max_tokens: 8192 },
-      { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 8192 },
+      { provider: 'openrouter', model: process.env.OPENROUTER_MODEL || 'openrouter/auto', temperature: 0.7, max_tokens: 8192 },
+      { provider: 'groq', model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 8192 },
       { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.7, max_tokens: 8192 },
       { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.7, max_tokens: 8192 },
-      { provider: 'bazaarlink', model: 'auto:free', temperature: 0.7, max_tokens: 8192 },
     ];
 
     try {
       const response = await executeWithFailover(configs, systemPrompt, messages);
       
-      // Report real token usage to global counter (fire-and-forget)
-      const lastMsg = messages[messages.length - 1];
-      const estimatedTokens = Math.ceil((lastMsg?.content?.length || 50) / 4) + 150; // prompt + response estimate
-      fetch(new URL('/api/usage', request.url), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tokens: estimatedTokens })
-      }).catch(() => {});
-
       return response;
     } catch (e) {
       console.error(e);

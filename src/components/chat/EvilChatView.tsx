@@ -44,8 +44,6 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
   }, [setThreads, setActiveThreadId]);
 
   const sendMessage = useCallback(async (content: string, threadId: string) => {
-    if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { onTokensEmpty(); return; }
-
     const userMsg: ChatMessage = { id: generateId(), role: 'user', content, timestamp: Date.now() };
     setThreads((p) => p.map((th) => th.id !== threadId ? th : { ...th, messages: [...th.messages, userMsg], title: th.messages.length === 0 ? generateChatTitle(content) : th.title, updatedAt: Date.now() }));
     setInput(''); setIsWaiting(true);
@@ -82,7 +80,6 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
 
   const handleSubmit = useCallback(() => {
     const tr = input.trim(); if (!tr || isStreaming) return;
-    if (!settings.unlimitedTokens && settings.tokensRemaining <= 0) { onTokensEmpty(); return; }
     let tid = activeThreadId; if (!tid) tid = createNewThread();
     sendMessage(tr, tid);
   }, [input, isStreaming, activeThreadId, createNewThread, sendMessage, settings, onTokensEmpty]);

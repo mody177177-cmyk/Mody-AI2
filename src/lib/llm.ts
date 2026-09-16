@@ -1,27 +1,11 @@
-export const API_KEYS: Record<string, string[]> = {
-  openrouter: [
-    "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"
-  ],
-  bazaarlink: [
-    "sk-bl-cl8-Jmn5oxDhljIe6DsWYscYZCUrYT8kM5pDZfCfGzIrjNHt"
-  ],
-  gemini: [
-    "AQ.Ab8RN6K7YJx1xvL1_b3Gvs2a55xZKZ1gro897S59TmfHYOiT_Q"
-  ],
-  groq: [
-    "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",
-    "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",
-    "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",
-    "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",
-    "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"
-  ],
-  sambanova: [
-    "330cc2b2-35f2-4df5-951e-6dd3da86b500"
-  ],
-  aimlapi: [
-    "6620adae7295bfd99c2d6535868ea779"
-  ]
-};
+function keysFromEnv(name: string): string[] {
+  return (process.env[name] || '').split(',').map((key) => key.trim()).filter(Boolean);
+}
+
+function apiKeysFor(provider: string): string[] {
+  const plural = keysFromEnv(`${provider.toUpperCase()}_API_KEYS`);
+  return plural.length ? plural : keysFromEnv(`${provider.toUpperCase()}_API_KEY`);
+}
 
 let groqIndex = 0;
 let geminiIndex = 0;
@@ -69,31 +53,31 @@ export async function executeWithFailover(
     let endpoint = '';
     
     if (config.provider === 'groq') {
-      keys = API_KEYS.groq;
+      keys = apiKeysFor('groq');
       currentIndex = groqIndex;
       endpoint = 'https://api.groq.com/openai/v1/chat/completions';
     } else if (config.provider === 'gemini') {
-      keys = API_KEYS.gemini;
+      keys = apiKeysFor('gemini');
       currentIndex = geminiIndex;
       endpoint = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
     } else if (config.provider === 'openrouter') {
-      keys = API_KEYS.openrouter;
+      keys = apiKeysFor('openrouter');
       currentIndex = orIndex;
       endpoint = 'https://openrouter.ai/api/v1/chat/completions';
     } else if (config.provider === 'zenmux') {
-      keys = API_KEYS.zenmux;
+      keys = apiKeysFor('zenmux');
       currentIndex = zenmuxIndex;
       endpoint = 'https://zenmux.ai/api/v1/chat/completions';
     } else if (config.provider === 'bazaarlink') {
-      keys = API_KEYS.bazaarlink;
+      keys = apiKeysFor('bazaarlink');
       currentIndex = bazaarlinkIndex;
       endpoint = 'https://bazaarlink.ai/api/v1/chat/completions';
     } else if (config.provider === 'sambanova') {
-      keys = API_KEYS.sambanova;
+      keys = apiKeysFor('sambanova');
       currentIndex = sambanovaIndex;
       endpoint = 'https://api.sambanova.ai/v1/chat/completions';
     } else if (config.provider === 'aimlapi') {
-      keys = API_KEYS.aimlapi;
+      keys = apiKeysFor('aimlapi');
       currentIndex = aimlapiIndex;
       endpoint = 'https://api.aimlapi.com/v1/chat/completions';
     }
