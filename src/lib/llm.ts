@@ -132,6 +132,25 @@ export async function executeWithFailover(
         });
         clearTimeout(timeout);
 
+        if (!response.ok) {
+          const detail = (await response.text()).slice(0, 500);
+          console.warn(`[MODY] ${config.provider}/${config.model} returned ${response.status}: ${detail}`);
+          if (response.status === 400 && config.reasoning) {
+            const retry = await fetch(endpoint, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                model: config.model,
+                messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
+                stream: true,
+                temperature: config.temperature,
+                max_tokens: config.max_tokens,
+              }),
+            });
+            if (retry.ok && retry.body) return new Response(createSanitizedStream(retry.body), { headers: streamHeaders() });
+          }
+        }
+
         if (response.status === 429) {
           const retryAfter = Number(response.headers.get('retry-after'));
           const waitMs = Number.isFinite(retryAfter)
