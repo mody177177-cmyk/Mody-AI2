@@ -43,6 +43,7 @@ export default function ChatView() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamContentRef = useRef('');
+  const lastSpokenMessageIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -63,6 +64,23 @@ export default function ChatView() {
 
   useEffect(() => { scrollToBottom(); }, [threads, isWaiting, scrollToBottom]);
 
+  const activeThread = threads.find(t => t.id === activeThreadId) || null;
+
+  useEffect(() => {
+    if (isStreaming || isWaiting || !activeThread) return;
+    const lastMessage = activeThread.messages[activeThread.messages.length - 1];
+    if (!lastMessage || lastMessage.role !== 'assistant' || !lastMessage.content.trim()) return;
+    if (lastSpokenMessageIdRef.current === lastMessage.id) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+    lastSpokenMessageIdRef.current = lastMessage.id;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(lastMessage.content.replace(/[#*_`]/g, ''));
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    window.speechSynthesis.speak(utterance);
+  }, [activeThread, isStreaming, isWaiting]);
+
   // Online stats ping
   useEffect(() => {
     const userId = localStorage.getItem('mody_uid') || Math.random().toString(36).slice(2);
@@ -73,7 +91,6 @@ export default function ChatView() {
     return () => clearInterval(interval);
   }, []);
 
-  const activeThread = threads.find(t => t.id === activeThreadId) || null;
   const lang = settings.language;
 
   const handleSettingsChange = useCallback((s: UserSettings) => setSettings(s), []);
