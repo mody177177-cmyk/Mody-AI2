@@ -209,8 +209,8 @@ export default function ChatView() {
     }
   }, [threads, consumeTokens, settings]);
 
-  const handleSubmit = useCallback((images?: string[]) => {
-    const trimmed = input.trim();
+  const handleSubmit = useCallback((images?: string[], content?: string) => {
+    const trimmed = (content ?? input).trim();
     if ((!trimmed && (!images || images.length === 0)) || isStreaming) return;
     let threadId = activeThreadId;
     if (!threadId) {

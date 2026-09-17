@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles, Mic, MicOff } from 'lucide-react';
+import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles, Mic, MicOff, Phone, PhoneOff } from 'lucide-react';
 import type { Language } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface ChatInputProps {
   value: string;
   onChange: (value: string) => void;
-  onSubmit: (images?: string[]) => void;
+  onSubmit: (images?: string[], content?: string) => void;
   onStop: () => void;
   isStreaming: boolean;
   disabled?: boolean;
@@ -22,45 +22,99 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const [images, setImages] = useState<string[]>([]);
   const [isFocused, setIsFocused] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isVoiceCallActive, setIsVoiceCallActive] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const voiceCallRef = useRef(false);
+
+  const getSpeechRecognition = useCallback(() => {
+    return (window as typeof window & {
+      SpeechRecognition?: new () => any;
+      webkitSpeechRecognition?: new () => any;
+    }).SpeechRecognition || (window as typeof window & {
+      webkitSpeechRecognition?: new () => any;
+    }).webkitSpeechRecognition;
+  }, []);
+
+  const createRecognition = useCallback((continuous: boolean) => {
+    const SpeechRecognitionAPI = getSpeechRecognition();
+    if (!SpeechRecognitionAPI) return null;
+
+    const recognition = new SpeechRecognitionAPI();
+    recognition.continuous = continuous;
+    recognition.interimResults = true;
+    recognition.lang = lang === 'de' ? 'de-DE' : 'en-US';
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      let finalTranscript = '';
+      let interimTranscript = '';
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const text = event.results[index][0].transcript;
+        if (event.results[index].isFinal) finalTranscript += text;
+        else interimTranscript += text;
+      }
+      if (continuous && finalTranscript.trim()) {
+        onSubmit(undefined, finalTranscript.trim());
+      } else if (!continuous) {
+        onChange(`${finalTranscript}${interimTranscript}`);
+      }
+    };
+    recognition.onerror = () => {
+      setIsListening(false);
+      if (voiceCallRef.current) setIsVoiceCallActive(false);
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      if (voiceCallRef.current) {
+        window.setTimeout(() => {
+          if (!voiceCallRef.current) return;
+          const next = createRecognition(true);
+          if (next) {
+            recognitionRef.current = next;
+            next.start();
+          }
+        }, 250);
+      }
+    };
+    return recognition;
+  }, [getSpeechRecognition, lang, onChange, onSubmit]);
 
   const toggleVoiceInput = useCallback(() => {
     if (isListening) {
       recognitionRef.current?.stop();
       return;
     }
-
-    const SpeechRecognitionAPI = (window as typeof window & {
-      SpeechRecognition?: new () => any;
-      webkitSpeechRecognition?: new () => any;
-    }).SpeechRecognition || (window as typeof window & {
-      webkitSpeechRecognition?: new () => any;
-    }).webkitSpeechRecognition;
-
-    if (!SpeechRecognitionAPI) {
+    const recognition = createRecognition(false);
+    if (!recognition) {
       window.alert('Voice input is not supported in this browser. Try Chrome or Safari.');
       return;
     }
-
-    const recognition = new SpeechRecognitionAPI();
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.lang = lang === 'de' ? 'de-DE' : 'en-US';
-    recognition.onstart = () => setIsListening(true);
-    recognition.onresult = (event: any) => {
-      const transcript = Array.from(event.results as ArrayLike<any>).map((result: any) => result[0].transcript).join('');
-      onChange(transcript);
-    };
-    recognition.onerror = () => setIsListening(false);
-    recognition.onend = () => {
-      setIsListening(false);
-      recognitionRef.current = null;
-    };
     recognitionRef.current = recognition;
     recognition.start();
-  }, [isListening, lang, onChange]);
+  }, [createRecognition, isListening]);
 
-  useEffect(() => () => recognitionRef.current?.stop(), []);
+  const toggleVoiceCall = useCallback(() => {
+    if (isVoiceCallActive) {
+      voiceCallRef.current = false;
+      setIsVoiceCallActive(false);
+      recognitionRef.current?.stop();
+      return;
+    }
+    const recognition = createRecognition(true);
+    if (!recognition) {
+      window.alert('Voice calling is not supported in this browser. Try Chrome or Safari.');
+      return;
+    }
+    voiceCallRef.current = true;
+    setIsVoiceCallActive(true);
+    recognitionRef.current = recognition;
+    recognition.start();
+  }, [createRecognition, isVoiceCallActive]);
+
+  useEffect(() => () => {
+    voiceCallRef.current = false;
+    recognitionRef.current?.stop();
+  }, []);
 
   const adjustHeight = useCallback(() => {
     const ta = textareaRef.current;
@@ -177,12 +231,23 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           {/* Voice input */}
           <button
             onClick={toggleVoiceInput}
-            disabled={disabled || isStreaming}
-            aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
-            title={isListening ? 'Stop voice input' : 'Speak to MODY'}
-            className={`relative z-10 p-2.5 rounded-full transition-colors ${isListening ? 'bg-red-500/15 text-red-300 animate-pulse' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)]'}`}
+            disabled={disabled || isStreaming || isVoiceCallActive}
+            aria-label={isListening && !isVoiceCallActive ? 'Stop voice input' : 'Start voice input'}
+            title={isListening && !isVoiceCallActive ? 'Stop voice input' : 'Speak to MODY'}
+            className={`relative z-10 p-2.5 rounded-full transition-colors ${isListening && !isVoiceCallActive ? 'bg-red-500/15 text-red-300 animate-pulse' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)]'}`}
           >
-            {isListening ? <MicOff size={20} /> : <Mic size={20} />}
+            {isListening && !isVoiceCallActive ? <MicOff size={20} /> : <Mic size={20} />}
+          </button>
+
+          {/* Two-way voice call */}
+          <button
+            onClick={toggleVoiceCall}
+            disabled={disabled || isStreaming && !isVoiceCallActive}
+            aria-label={isVoiceCallActive ? 'End voice call' : 'Start voice call'}
+            title={isVoiceCallActive ? 'End voice call' : 'Talk with MODY'}
+            className={`relative z-10 p-2.5 rounded-full transition-colors ${isVoiceCallActive ? 'bg-emerald-500/20 text-emerald-300 animate-pulse' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)]'}`}
+          >
+            {isVoiceCallActive ? <PhoneOff size={20} /> : <Phone size={20} />}
           </button>
 
           {/* Send/Stop Button */}
