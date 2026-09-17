@@ -172,7 +172,10 @@ export default function ChatView() {
         body: JSON.stringify({ messages: allMessages, personality: settings.personality || 'balanced' }),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error('Request failed');
+      if (!response.ok) {
+    const errorBody = await response.json().catch(() => null);
+    throw new Error(errorBody?.error || `Chat request failed (${response.status})`);
+  }
       setIsWaiting(false);
       setIsStreaming(true);
       setThreads(prev => addMessageToThread(prev, threadId, assistantMessage));
@@ -201,7 +204,8 @@ export default function ChatView() {
       consumeTokens(streamContentRef.current);
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
-        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: 'Something went wrong. Please try again.', timestamp: Date.now() };
+        const errorMessage = err instanceof Error && err.message ? err.message : 'The AI service is temporarily unavailable.';
+        const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: errorMessage, timestamp: Date.now() };
         setThreads(prev => {
           const thread = prev.find(t => t.id === threadId);
           if (thread?.messages[thread.messages.length - 1]?.role === 'assistant' && thread.messages[thread.messages.length - 1].content === '') {
