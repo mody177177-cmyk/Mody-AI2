@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles, Mic, MicOff } from 'lucide-react';
 import type { Language } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -21,6 +21,46 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<string[]>([]);
   const [isFocused, setIsFocused] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  const toggleVoiceInput = useCallback(() => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+
+    const SpeechRecognitionAPI = (window as typeof window & {
+      SpeechRecognition?: new () => any;
+      webkitSpeechRecognition?: new () => any;
+    }).SpeechRecognition || (window as typeof window & {
+      webkitSpeechRecognition?: new () => any;
+    }).webkitSpeechRecognition;
+
+    if (!SpeechRecognitionAPI) {
+      window.alert('Voice input is not supported in this browser. Try Chrome or Safari.');
+      return;
+    }
+
+    const recognition = new SpeechRecognitionAPI();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = lang === 'de' ? 'de-DE' : 'en-US';
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results as ArrayLike<any>).map((result: any) => result[0].transcript).join('');
+      onChange(transcript);
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+    recognitionRef.current = recognition;
+    recognition.start();
+  }, [isListening, lang, onChange]);
+
+  useEffect(() => () => recognitionRef.current?.stop(), []);
 
   const adjustHeight = useCallback(() => {
     const ta = textareaRef.current;
@@ -133,6 +173,17 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
               caretColor: 'var(--text)',
             }}
           />
+
+          {/* Voice input */}
+          <button
+            onClick={toggleVoiceInput}
+            disabled={disabled || isStreaming}
+            aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+            title={isListening ? 'Stop voice input' : 'Speak to MODY'}
+            className={`relative z-10 p-2.5 rounded-full transition-colors ${isListening ? 'bg-red-500/15 text-red-300 animate-pulse' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)]'}`}
+          >
+            {isListening ? <MicOff size={20} /> : <Mic size={20} />}
+          </button>
 
           {/* Send/Stop Button */}
           <div className="relative z-10 flex items-center justify-center" style={{ flexShrink: 0 }}>
