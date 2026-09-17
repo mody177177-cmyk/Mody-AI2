@@ -11,8 +11,13 @@ function decodeHtml(value: string): string {
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&#x2F;|&#47;|\//g, '/')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function extractTag(block: string, tag: string): string {
+  return block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'))?.[1] || '';
 }
 
 async function searchWeb(query: string): Promise<string> {
@@ -32,17 +37,17 @@ async function searchWeb(query: string): Promise<string> {
       .slice(0, 5)
       .map((match) => {
         const block = match[1];
-        const title = block.match(/<title>([\s\S]*?)<\/title>/i)?.[1];
-        const source = block.match(/<source[^>]*>([\s\S]*?)<\/source>/i)?.[1];
-        const date = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1];
-        return [title && decodeHtml(title), source && `Source: ${decodeHtml(source)}`, date && `Date: ${decodeHtml(date)}`]
-          .filter(Boolean).join(' — ');
+        const title = decodeHtml(extractTag(block, 'title'));
+        const source = decodeHtml(extractTag(block, 'source'));
+        const date = decodeHtml(extractTag(block, 'pubDate'));
+        const link = decodeHtml(extractTag(block, 'link'));
+        return [title && `Headline: ${title}`, source && `Publisher: ${source}`, date && `Published: ${date}`, link && `URL: ${link}`]
+          .filter(Boolean).join(' | ');
       })
       .filter(Boolean);
-    const combined = results;
-    return combined.length
-      ? `\nLIVE WEB SEARCH RESULTS (retrieved now; use these over memory, compare dates, and distinguish confirmed facts from rumors):\n${combined.map((result, index) => `${index + 1}. ${result}`).join('\n')}`
-      : '';
+    return results.length
+      ? `\nVERIFIED SEARCH EVIDENCE (retrieved now; these are the only current sources you may cite):\n${results.map((result, index) => `${index + 1}. ${result}`).join('\n')}`
+      : '\nNO VERIFIED SEARCH EVIDENCE WAS RETURNED. You must not claim that the current event happened, and you must not invent sources, dates, places, numbers, or quotes.';
   } catch {
     return '';
   } finally {
@@ -169,8 +174,10 @@ export async function POST(request: NextRequest) {
     const shouldSearch = SEARCH_TRIGGER.test(latestText);
     const searchContext = shouldSearch ? await searchWeb(latestText) : '';
     const systemPrompt = `${buildSystemPrompt(personality || 'balanced')}\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- For questions about deaths, safety, breaking news, current people, prices, weather, or other time-sensitive facts, do not guess and do not turn a name into a joke. Search results are authoritative context only when they are actually present below.
-- If no live search results are present, say that you could not verify the claim and do not state that the person is alive or dead as a fact. If sources disagree, say so and explain what is confirmed versus unconfirmed.
-- When live search results are provided, use their dates and source names, answer the exact question first, and never invent a result, date, source, or URL.${searchContext}`;
+- The conversation may contain earlier assistant answers that were wrong. Treat every earlier assistant claim as untrusted and correct it instead of defending, extending, or role-playing it.
+- If the section below says NO VERIFIED SEARCH EVIDENCE, your answer must explicitly say you cannot verify the claim from live sources. Do not say the person is alive or dead, and do not provide a likely answer based on memory or common sense.
+- If live evidence is present, only use facts supported by the listed headlines, publishers, dates, and URLs. Never invent an outlet, article, date, place, cause of death, quote, or confirmation. A headline mentioning a rumor is not proof; describe it as a report or rumor unless multiple credible sources clearly confirm it.
+- For a death question, answer in this format when evidence is absent: "I can't verify that from live sources right now. I won't guess." Keep it short and do not add jokes.${searchContext}`;
 
     const selectedOpenRouterModel = hasImages
       ? process.env.OPENROUTER_VISION_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/auto'
