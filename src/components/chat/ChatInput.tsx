@@ -14,9 +14,10 @@ interface ChatInputProps {
   isStreaming: boolean;
   disabled?: boolean;
   language: Language;
+  onVoiceCallChange?: (state: { active: boolean; listening: boolean; stop: () => void; toggleMute: () => void }) => void;
 }
 
-export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang }: ChatInputProps) {
+export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang, onVoiceCallChange }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<string[]>([]);
@@ -36,10 +37,10 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   }, []);
 
   const createRecognition = useCallback((continuous: boolean) => {
-    const SpeechRecognitionAPI = getSpeechRecognition();
-    if (!SpeechRecognitionAPI) return null;
+    const RecognitionConstructor = getSpeechRecognition();
+    if (!RecognitionConstructor) return null;
 
-    const recognition = new SpeechRecognitionAPI();
+    const recognition = new RecognitionConstructor();
     recognition.continuous = continuous;
     recognition.interimResults = true;
     recognition.lang = lang === 'de' ? 'de-DE' : 'en-US';
@@ -100,16 +101,34 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
       recognitionRef.current?.stop();
       return;
     }
-    const recognition = createRecognition(true);
-    if (!recognition) {
-      window.alert('Voice calling is not supported in this browser. Try Chrome or Safari.');
-      return;
-    }
     voiceCallRef.current = true;
     setIsVoiceCallActive(true);
+    const recognition = createRecognition(true);
+    if (!recognition) return;
     recognitionRef.current = recognition;
     recognition.start();
   }, [createRecognition, isVoiceCallActive]);
+
+  const stopVoiceCall = useCallback(() => {
+    voiceCallRef.current = false;
+    setIsVoiceCallActive(false);
+    recognitionRef.current?.stop();
+  }, []);
+
+  const toggleVoiceCallMute = useCallback(() => {
+    if (isListening) recognitionRef.current?.stop();
+    else {
+      const recognition = createRecognition(true);
+      if (recognition) {
+        recognitionRef.current = recognition;
+        recognition.start();
+      }
+    }
+  }, [createRecognition, isListening]);
+
+  useEffect(() => {
+    onVoiceCallChange?.({ active: isVoiceCallActive, listening: isListening, stop: stopVoiceCall, toggleMute: toggleVoiceCallMute });
+  }, [isVoiceCallActive, isListening, onVoiceCallChange, stopVoiceCall, toggleVoiceCallMute]);
 
   useEffect(() => () => {
     voiceCallRef.current = false;
