@@ -60,8 +60,9 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
       }
     };
     recognition.onerror = () => {
+      // Keep the call room open when microphone recognition is unavailable or denied.
+      // The user can still use the room controls and hear MODY's spoken replies.
       setIsListening(false);
-      if (voiceCallRef.current) setIsVoiceCallActive(false);
     };
     recognition.onend = () => {
       setIsListening(false);
