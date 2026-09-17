@@ -133,7 +133,12 @@ export async function executeWithFailover(
         clearTimeout(timeout);
 
         if (response.status === 429) {
-          console.warn(`Rate limited on ${config.provider} (Key ${keyIndex}). Rotating...`);
+          const retryAfter = Number(response.headers.get('retry-after'));
+          const waitMs = Number.isFinite(retryAfter)
+            ? Math.min(Math.max(retryAfter * 1000, 250), 3000)
+            : 500;
+          console.warn(`Rate limited on ${config.provider} (key ${keyIndex}, model ${config.model}). Retrying/failing over...`);
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
           if (config.provider === 'groq') groqIndex = (groqIndex + 1) % keys.length;
           if (config.provider === 'gemini') geminiIndex = (geminiIndex + 1) % keys.length;
           if (config.provider === 'openrouter') orIndex = (orIndex + 1) % keys.length;
