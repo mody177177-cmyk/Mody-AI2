@@ -196,10 +196,16 @@ export async function POST(request: NextRequest) {
     const selectedOpenRouterModel = hasImages
       ? process.env.OPENROUTER_VISION_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/auto'
       : process.env.OPENROUTER_MODEL || 'openrouter/auto';
+    const openRouterFallbackModels = (process.env.OPENROUTER_FALLBACK_MODELS || '')
+      .split(',')
+      .map((model) => model.trim())
+      .filter((model) => model && model !== selectedOpenRouterModel);
+    const openRouterConfigs = [selectedOpenRouterModel, ...openRouterFallbackModels]
+      .map((model) => ({ provider: 'openrouter', model, temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' as const } }));
 
-    // Use the configured vision-capable model for image requests and the normal model otherwise.
+    // Try the configured model, then optional alternate models before using other providers.
     const configs: any[] = [
-      { provider: 'openrouter', model: selectedOpenRouterModel, temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' } },
+      ...openRouterConfigs,
       { provider: 'gateway', model: hasImages ? 'google/gemini-2.5-flash' : 'anthropic/claude-sonnet-4.6', temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' } },
       { provider: 'groq', model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 8192 },
       { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.7, max_tokens: 8192 },
