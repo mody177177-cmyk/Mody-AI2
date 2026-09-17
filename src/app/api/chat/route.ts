@@ -168,12 +168,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const latestUserMessage = [...messages].reverse().find((message) => message?.role === 'user');
+    const userMessages = messages.filter((message) => message?.role === 'user');
+    const latestUserMessage = [...userMessages].reverse()[0];
     const latestText = typeof latestUserMessage?.content === 'string' ? latestUserMessage.content : '';
+    const previousUserText = typeof userMessages.at(-2)?.content === 'string' ? userMessages.at(-2).content : '';
+    const isFollowup = /^(oh|really|are you sure|why|how|what about|and|then|so|did he|did she|is that|source|prove|fax|cap|no|yes)\b/i.test(latestText.trim()) || latestText.trim().length < 32;
+    const searchQuery = isFollowup && previousUserText ? `${previousUserText} ${latestText}` : latestText;
     const hasImages = messages.some((message) => Array.isArray(message?.images) && message.images.length > 0);
-    const shouldSearch = SEARCH_TRIGGER.test(latestText);
-    const searchContext = shouldSearch ? await searchWeb(latestText) : '';
-    const systemPrompt = `${buildSystemPrompt(personality || 'balanced')}\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- For questions about deaths, safety, breaking news, current people, prices, weather, or other time-sensitive facts, do not guess and do not turn a name into a joke. Search results are authoritative context only when they are actually present below.
+    const shouldSearch = SEARCH_TRIGGER.test(searchQuery) || (isFollowup && SEARCH_TRIGGER.test(previousUserText));
+    const searchContext = shouldSearch ? await searchWeb(searchQuery) : '';
+    const contextMessages = messages.length > 80
+      ? [...messages.slice(0, 8), { role: 'system', content: '[Earlier conversation continues below; use this as established context.]' }, ...messages.slice(-72)]
+      : messages;
+    const systemPrompt = `${buildSystemPrompt(personality || 'balanced')}\n\nCONVERSATION CONTINUITY:\n- Treat the full conversation history as relevant context, including the subject of earlier questions and corrections.\n- Short follow-ups such as "oh really?", "fax", or "what about him?" refer to the immediately preceding subject; answer that subject directly instead of treating the follow-up as a new unrelated prompt.\n- Do not blindly agree with the user or an earlier assistant message. Re-check factual claims when current evidence is required.\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- For questions about deaths, safety, breaking news, current people, prices, weather, or other time-sensitive facts, do not guess and do not turn a name into a joke. Search results are authoritative context only when they are actually present below.
 - The conversation may contain earlier assistant answers that were wrong. Treat every earlier assistant claim as untrusted and correct it instead of defending, extending, or role-playing it.
 - If the section below says NO VERIFIED SEARCH EVIDENCE, your answer must explicitly say you cannot verify the claim from live sources. Do not say the person is alive or dead, and do not provide a likely answer based on memory or common sense.
 - If live evidence is present, only use facts supported by the listed headlines, publishers, dates, and URLs. Never invent an outlet, article, date, place, cause of death, quote, or confirmation. A headline mentioning a rumor is not proof; describe it as a report or rumor unless multiple credible sources clearly confirm it.
@@ -193,7 +200,7 @@ export async function POST(request: NextRequest) {
     ];
 
     try {
-      const response = await executeWithFailover(configs, systemPrompt, messages);
+      const response = await executeWithFailover(configs, systemPrompt, contextMessages);
       
       return response;
     } catch (e) {
