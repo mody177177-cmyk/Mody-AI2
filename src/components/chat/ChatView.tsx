@@ -320,7 +320,7 @@ export default function ChatView() {
           </div>
           {showInput && (
             <div className="shrink-0 py-3 sm:py-8 bg-gradient-to-t from-black via-black/80 to-transparent">
-              <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} onVoiceCallChange={handleVoiceCallChange} />
+              <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} onVoiceCallChange={handleVoiceCallChange} voiceCallSpeaking={voiceCall?.speaking ?? false} />
             </div>
           )}
         </div>
