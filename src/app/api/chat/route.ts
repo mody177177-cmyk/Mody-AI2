@@ -196,10 +196,17 @@ export async function POST(request: NextRequest) {
     const selectedOpenRouterModel = hasImages
       ? process.env.OPENROUTER_VISION_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/auto'
       : process.env.OPENROUTER_MODEL || 'openrouter/auto';
-    const openRouterFallbackModels = (process.env.OPENROUTER_FALLBACK_MODELS || '')
+    const configuredFallbackModels = (process.env.OPENROUTER_FALLBACK_MODELS || '')
       .split(',')
       .map((model) => model.trim())
       .filter((model) => model && model !== selectedOpenRouterModel);
+    // Keep MODY usable when the preferred model is temporarily busy. These are
+    // current OpenRouter free routes and still use the single configured key.
+    const freeFallbackModels = hasImages
+      ? ['inclusionai/ling-3.0-flash-vl:free', 'google/gemma-4-31b-it:free']
+      : ['nex-agi/nex-n2.5-pro:free', 'qwen/qwen3.8-27b:free', 'google/gemma-4-31b-it:free'];
+    const openRouterFallbackModels = [...configuredFallbackModels, ...freeFallbackModels]
+      .filter((model, index, models) => model !== selectedOpenRouterModel && models.indexOf(model) === index);
     const openRouterConfigs = [selectedOpenRouterModel, ...openRouterFallbackModels]
       .map((model) => ({ provider: 'openrouter', model, temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' as const } }));
 
