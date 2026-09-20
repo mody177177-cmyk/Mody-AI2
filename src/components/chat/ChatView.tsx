@@ -77,9 +77,26 @@ export default function ChatView() {
 
     lastSpokenMessageIdRef.current = lastMessage.id;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(lastMessage.content.replace(/[#*_`]/g, ''));
-    utterance.rate = 1;
-    utterance.pitch = 1;
+    const spokenText = lastMessage.content
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/`[^`]*`/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/[#*_~>|]/g, ' ')
+      .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!spokenText) return;
+
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(settings.language.toLowerCase()))
+      ?? voices.find(voice => /natural|neural|premium|enhanced|google|microsoft/i.test(voice.name) && voice.lang.toLowerCase().startsWith('en'))
+      ?? voices.find(voice => voice.lang.toLowerCase().startsWith('en'));
+    if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.lang = preferredVoice?.lang ?? (settings.language === 'de' ? 'de-DE' : 'en-US');
+    utterance.rate = 0.94;
+    utterance.pitch = 0.98;
+    utterance.volume = 1;
     setVoiceCall(current => current ? { ...current, speaking: true } : current);
     utterance.onend = () => setVoiceCall(current => current ? { ...current, speaking: false } : current);
     window.speechSynthesis.speak(utterance);
