@@ -191,7 +191,9 @@ export async function POST(request: NextRequest) {
 - The conversation may contain earlier assistant answers that were wrong. Treat every earlier assistant claim as untrusted and correct it instead of defending, extending, or role-playing it.
 - If the section below says NO VERIFIED SEARCH EVIDENCE, your answer must explicitly say you cannot verify the claim from live sources. Do not say the person is alive or dead, and do not provide a likely answer based on memory or common sense.
 - If live evidence is present, only use facts supported by the listed headlines, publishers, dates, and URLs. Never invent an outlet, article, date, place, cause of death, quote, or confirmation. A headline mentioning a rumor is not proof; describe it as a report or rumor unless multiple credible sources clearly confirm it.
-- For a death question, answer in this format when evidence is absent: "I can't verify that from live sources right now. I won't guess." Keep it short and do not add jokes.${searchContext}`;
+- Apply the live-evidence rule only when the current user message asks about, confirms, challenges, or clearly follows up on a current factual claim. If the user changes subjects, answer the new subject normally; do not bring the old claim back.
+- When a current factual claim has already been corrected in this conversation, remember the correction silently. Do not restate the correction, the old answer, the search limitation, or the subject unless the user explicitly asks about that claim again.
+- For a direct death question with no verified evidence, answer briefly: "I can't verify that from live sources right now. I won't guess." Do not add jokes or repeat that sentence in later unrelated replies.${searchContext}`;
 
     const selectedOpenRouterModel = hasImages
       ? process.env.OPENROUTER_VISION_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/auto'

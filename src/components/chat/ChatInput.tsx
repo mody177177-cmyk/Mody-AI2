@@ -15,9 +15,10 @@ interface ChatInputProps {
   disabled?: boolean;
   language: Language;
   onVoiceCallChange?: (state: { active: boolean; listening: boolean; stop: () => void; toggleMute: () => void }) => void;
+  voiceCallSpeaking?: boolean;
 }
 
-export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang, onVoiceCallChange }: ChatInputProps) {
+export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang, onVoiceCallChange, voiceCallSpeaking = false }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<string[]>([]);
@@ -26,6 +27,9 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const [isVoiceCallActive, setIsVoiceCallActive] = useState(false);
   const recognitionRef = useRef<any>(null);
   const voiceCallRef = useRef(false);
+  const speakingRef = useRef(Boolean(voiceCallSpeaking));
+  const transcriptRef = useRef('');
+  const submitTimerRef = useRef<number | null>(null);
 
   const getSpeechRecognition = useCallback(() => {
     return (window as typeof window & {
@@ -53,9 +57,17 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
         if (event.results[index].isFinal) finalTranscript += text;
         else interimTranscript += text;
       }
-      if (continuous && finalTranscript.trim()) {
-        onSubmit(undefined, finalTranscript.trim());
-      } else if (!continuous) {
+      if (continuous) {
+        if (finalTranscript.trim()) transcriptRef.current = `${transcriptRef.current} ${finalTranscript.trim()}`.trim();
+        if (submitTimerRef.current) window.clearTimeout(submitTimerRef.current);
+        if (transcriptRef.current) {
+          submitTimerRef.current = window.setTimeout(() => {
+            const message = transcriptRef.current.trim();
+            transcriptRef.current = '';
+            if (message && voiceCallRef.current && !speakingRef.current) onSubmit(undefined, message);
+          }, 750);
+        }
+      } else {
         onChange(`${finalTranscript}${interimTranscript}`);
       }
     };
@@ -67,9 +79,9 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
     recognition.onend = () => {
       setIsListening(false);
       recognitionRef.current = null;
-      if (voiceCallRef.current) {
+      if (voiceCallRef.current && !speakingRef.current) {
         window.setTimeout(() => {
-          if (!voiceCallRef.current) return;
+          if (!voiceCallRef.current || speakingRef.current) return;
           const next = createRecognition(true);
           if (next) {
             recognitionRef.current = next;
@@ -131,8 +143,25 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
     onVoiceCallChange?.({ active: isVoiceCallActive, listening: isListening, stop: stopVoiceCall, toggleMute: toggleVoiceCallMute });
   }, [isVoiceCallActive, isListening, onVoiceCallChange, stopVoiceCall, toggleVoiceCallMute]);
 
+  useEffect(() => {
+    speakingRef.current = voiceCallSpeaking;
+    if (!isVoiceCallActive) return;
+    if (voiceCallSpeaking) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    if (!recognitionRef.current && voiceCallRef.current) {
+      const recognition = createRecognition(true);
+      if (recognition) {
+        recognitionRef.current = recognition;
+        recognition.start();
+      }
+    }
+  }, [createRecognition, isVoiceCallActive, voiceCallSpeaking]);
+
   useEffect(() => () => {
     voiceCallRef.current = false;
+    if (submitTimerRef.current) window.clearTimeout(submitTimerRef.current);
     recognitionRef.current?.stop();
   }, []);
 
