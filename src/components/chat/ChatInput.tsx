@@ -29,7 +29,9 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const voiceCallRef = useRef(false);
   const speakingRef = useRef(Boolean(voiceCallSpeaking));
   const transcriptRef = useRef('');
+  const lastFinalTranscriptRef = useRef('');
   const submitTimerRef = useRef<number | null>(null);
+  const mutedRef = useRef(false);
 
   const getSpeechRecognition = useCallback(() => {
     return (window as typeof window & {
@@ -58,14 +60,19 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
         else interimTranscript += text;
       }
       if (continuous) {
-        if (finalTranscript.trim()) transcriptRef.current = `${transcriptRef.current} ${finalTranscript.trim()}`.trim();
+        const cleanFinal = finalTranscript.trim();
+        if (cleanFinal && cleanFinal !== lastFinalTranscriptRef.current) {
+          lastFinalTranscriptRef.current = cleanFinal;
+          transcriptRef.current = `${transcriptRef.current} ${cleanFinal}`.trim();
+        }
         if (submitTimerRef.current) window.clearTimeout(submitTimerRef.current);
         if (transcriptRef.current) {
           submitTimerRef.current = window.setTimeout(() => {
             const message = transcriptRef.current.trim();
             transcriptRef.current = '';
-            if (message && voiceCallRef.current && !speakingRef.current) onSubmit(undefined, message);
-          }, 750);
+            lastFinalTranscriptRef.current = '';
+            if (message && voiceCallRef.current && !speakingRef.current && !mutedRef.current) onSubmit(undefined, message);
+          }, 1200);
         }
       } else {
         onChange(`${finalTranscript}${interimTranscript}`);
@@ -79,9 +86,9 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
     recognition.onend = () => {
       setIsListening(false);
       recognitionRef.current = null;
-      if (voiceCallRef.current && !speakingRef.current) {
+      if (voiceCallRef.current && !speakingRef.current && !mutedRef.current) {
         window.setTimeout(() => {
-          if (!voiceCallRef.current || speakingRef.current) return;
+          if (!voiceCallRef.current || speakingRef.current || mutedRef.current) return;
           const next = createRecognition(true);
           if (next) {
             recognitionRef.current = next;
@@ -110,6 +117,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
   const toggleVoiceCall = useCallback(() => {
     if (isVoiceCallActive) {
       voiceCallRef.current = false;
+      mutedRef.current = false;
       setIsVoiceCallActive(false);
       recognitionRef.current?.stop();
       return;
@@ -124,11 +132,15 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
   const stopVoiceCall = useCallback(() => {
     voiceCallRef.current = false;
+    mutedRef.current = false;
     setIsVoiceCallActive(false);
     recognitionRef.current?.stop();
   }, []);
 
   const toggleVoiceCallMute = useCallback(() => {
+    mutedRef.current = isListening;
+    transcriptRef.current = '';
+    lastFinalTranscriptRef.current = '';
     if (isListening) recognitionRef.current?.stop();
     else {
       const recognition = createRecognition(true);
