@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       return response;
     } catch (e) {
       console.error(e);
-      return new Response(JSON.stringify({ error: 'All code providers are currently busy. Please try again in a minute.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ error: 'Something went wrong. Please try again later.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
     }
   } catch {
     return new Response(JSON.stringify({ error: 'Something went wrong. Please try again.' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
