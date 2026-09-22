@@ -210,7 +210,14 @@ export async function POST(request: NextRequest) {
     const openRouterFallbackModels = [...configuredFallbackModels, ...freeFallbackModels]
       .filter((model, index, models) => model !== selectedOpenRouterModel && models.indexOf(model) === index);
     const openRouterConfigs = [selectedOpenRouterModel, ...openRouterFallbackModels]
-      .map((model) => ({ provider: 'openrouter', model, temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' as const } }));
+      .map((model, index) => ({
+        provider: 'openrouter',
+        model,
+        temperature: 0.7,
+        max_tokens: 8192,
+        // Free routes often reject provider-specific reasoning parameters.
+        ...(index === 0 && !model.endsWith(':free') ? { reasoning: { effort: 'medium' as const } } : {}),
+      }));
 
     // Try the configured model, then optional alternate models before using other providers.
     const configs: any[] = [
