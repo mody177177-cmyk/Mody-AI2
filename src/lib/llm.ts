@@ -184,6 +184,7 @@ export async function executeWithFailover(
           if (config.provider === 'bazaarlink') bazaarlinkIndex = (bazaarlinkIndex + 1) % keys.length;
           if (config.provider === 'sambanova') sambanovaIndex = (sambanovaIndex + 1) % keys.length;
           if (config.provider === 'aimlapi') aimlapiIndex = (aimlapiIndex + 1) % keys.length;
+          if (config.provider === 'experiential') experientialIndex = (experientialIndex + 1) % keys.length;
           continue;
         }
 
@@ -195,6 +196,7 @@ export async function executeWithFailover(
           if (config.provider === 'bazaarlink') bazaarlinkIndex = keyIndex;
           if (config.provider === 'sambanova') sambanovaIndex = keyIndex;
           if (config.provider === 'aimlapi') aimlapiIndex = keyIndex;
+          if (config.provider === 'experiential') experientialIndex = keyIndex;
           
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
         }
