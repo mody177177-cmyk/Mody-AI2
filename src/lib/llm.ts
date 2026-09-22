@@ -154,7 +154,7 @@ export async function executeWithFailover(
         if (!response.ok) {
           const detail = (await response.text()).slice(0, 500);
           console.warn(`[MODY] ${config.provider}/${config.model} returned ${response.status}: ${detail}`);
-          if (response.status === 400 && config.reasoning) {
+          if ((response.status === 400 || response.status === 404 || response.status === 422) && config.reasoning) {
             const retry = await fetch(endpoint, {
               method: 'POST',
               headers,
