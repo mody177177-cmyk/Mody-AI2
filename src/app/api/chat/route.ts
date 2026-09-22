@@ -215,6 +215,7 @@ export async function POST(request: NextRequest) {
     // Try the configured model, then optional alternate models before using other providers.
     const configs: any[] = [
       ...openRouterConfigs,
+      { provider: 'experiential', model: 'free-auto', temperature: 0.7, max_tokens: 8192 },
       { provider: 'gateway', model: hasImages ? 'google/gemini-2.5-flash' : 'anthropic/claude-sonnet-4.6', temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' } },
       { provider: 'groq', model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 8192 },
       { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.7, max_tokens: 8192 },
