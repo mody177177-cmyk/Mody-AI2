@@ -15,9 +15,10 @@ let zenmuxIndex = 0;
 let bazaarlinkIndex = 0;
 let sambanovaIndex = 0;
 let aimlapiIndex = 0;
+let experientialIndex = 0;
 
 interface LLMConfig {
-  provider: 'groq' | 'gemini' | 'openrouter' | 'gateway' | 'zenmux' | 'bazaarlink' | 'sambanova' | 'aimlapi';
+  provider: 'groq' | 'gemini' | 'openrouter' | 'gateway' | 'zenmux' | 'bazaarlink' | 'sambanova' | 'aimlapi' | 'experiential';
   model: string;
   temperature: number;
   max_tokens: number;
@@ -86,6 +87,10 @@ export async function executeWithFailover(
       keys = apiKeysFor('aimlapi');
       currentIndex = aimlapiIndex;
       endpoint = 'https://api.aimlapi.com/v1/chat/completions';
+    } else if (config.provider === 'experiential') {
+      keys = apiKeysFor('experiential_labs');
+      currentIndex = experientialIndex;
+      endpoint = 'https://api.experientiallabs.ai/v1/chat/completions';
     }
 
     if (keys.length === 0) {
@@ -113,6 +118,20 @@ export async function executeWithFailover(
           headers['X-Title'] = 'MODY AI';
         }
 
+        let requestModel = config.model;
+        if (config.provider === 'experiential' && requestModel === 'free-auto') {
+          const modelsResponse = await fetch('https://api.experientiallabs.ai/v1/models', { headers: { Authorization: `Bearer ${key}` } });
+          if (!modelsResponse.ok) continue;
+          const modelsPayload = await modelsResponse.json() as { data?: Array<{ id?: string; pricing?: { prompt?: string | number; completion?: string | number } }> };
+          const freeModels = (modelsPayload.data || []).filter((model) => {
+            const prompt = Number(model.pricing?.prompt);
+            const completion = Number(model.pricing?.completion);
+            return model.id && prompt === 0 && completion === 0;
+          });
+          if (!freeModels.length) continue;
+          requestModel = freeModels[experientialIndex % freeModels.length].id as string;
+        }
+
         // Universal 60s connection timeout so no slow endpoint can ever hang the UI forever
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 60000);
@@ -122,7 +141,7 @@ export async function executeWithFailover(
           headers,
           signal: controller.signal,
           body: JSON.stringify({
-            model: config.model,
+            model: requestModel,
             messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
             stream: true,
             temperature: config.temperature,
@@ -140,7 +159,7 @@ export async function executeWithFailover(
               method: 'POST',
               headers,
               body: JSON.stringify({
-                model: config.model,
+                model: requestModel,
                 messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
                 stream: true,
                 temperature: config.temperature,
