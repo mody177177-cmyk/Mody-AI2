@@ -7,8 +7,9 @@ function apiKeysFor(provider: string): string[] {
   return plural.length ? plural : keysFromEnv(`${provider.toUpperCase()}_API_KEY`);
 }
 
-let gatewayIndex = 0;
-let groqIndex = 0;
+  let xkiroIndex = 0;
+  let gatewayIndex = 0;
+  let groqIndex = 0;
 let geminiIndex = 0;
 let orIndex = 0;
 let zenmuxIndex = 0;
@@ -18,7 +19,7 @@ let aimlapiIndex = 0;
 let experientialIndex = 0;
 
 interface LLMConfig {
-  provider: 'groq' | 'gemini' | 'openrouter' | 'gateway' | 'zenmux' | 'bazaarlink' | 'sambanova' | 'aimlapi' | 'experiential';
+  provider: string;
   model: string;
   temperature: number;
   max_tokens: number;
@@ -55,7 +56,11 @@ export async function executeWithFailover(
     let currentIndex = 0;
     let endpoint = '';
     
-    if (config.provider === 'groq') {
+    if (config.provider === 'xkiro') {
+      keys = apiKeysFor('xkiro');
+      currentIndex = xkiroIndex;
+      endpoint = 'https://api.xkiro.com/v1/chat/completions';
+    } else if (config.provider === 'groq') {
       keys = apiKeysFor('groq');
       currentIndex = groqIndex;
       endpoint = 'https://api.groq.com/openai/v1/chat/completions';
@@ -177,6 +182,7 @@ export async function executeWithFailover(
             : 500;
           console.warn(`Rate limited on ${config.provider} (key ${keyIndex}, model ${config.model}). Retrying/failing over...`);
           await new Promise((resolve) => setTimeout(resolve, waitMs));
+          if (config.provider === 'xkiro') xkiroIndex = (xkiroIndex + 1) % keys.length;
           if (config.provider === 'groq') groqIndex = (groqIndex + 1) % keys.length;
           if (config.provider === 'gemini') geminiIndex = (geminiIndex + 1) % keys.length;
           if (config.provider === 'openrouter') orIndex = (orIndex + 1) % keys.length;
@@ -188,6 +194,7 @@ export async function executeWithFailover(
         }
 
         if (response.ok && response.body) {
+          if (config.provider === 'xkiro') xkiroIndex = keyIndex;
           if (config.provider === 'groq') groqIndex = keyIndex;
           if (config.provider === 'gemini') geminiIndex = keyIndex;
           if (config.provider === 'openrouter') orIndex = keyIndex;

@@ -14,8 +14,12 @@ export async function GET(request: NextRequest) {
       return new Response(JSON.stringify({ error: 'Prompt is required' }), { status: 400 });
     }
 
-    const HF_TOKEN = process.env.HUGGINGFACE_API_KEY || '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';
-    const MODEL = 'prompthero/openjourney';
+    const HF_TOKEN = process.env.HUGGINGFACE_API_KEY;
+    const MODEL = process.env.HUGGINGFACE_IMAGE_MODEL || 'prompthero/openjourney';
+
+    if (!HF_TOKEN) {
+      return new Response(JSON.stringify({ error: 'Image generation is not configured.' }), { status: 503 });
+    }
 
     const response = await fetch(`https://api-inference.huggingface.co/models/${MODEL}`, {
       method: 'POST',
