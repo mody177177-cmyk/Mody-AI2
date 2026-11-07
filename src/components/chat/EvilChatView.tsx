@@ -124,7 +124,7 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
           <span className="text-red-100 font-medium text-sm">SHADOW</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-800/40 font-medium">18+</span>
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-800/40 font-medium">DIRECT</span>
           <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-800/40 font-medium">Beta</span>
         </div>
       </div>
