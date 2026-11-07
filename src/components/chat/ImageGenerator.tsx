@@ -50,18 +50,10 @@ export default function ImageGenerator({ language: _lang }: ImageGeneratorProps)
     if (!prompt.trim()) return;
     setIsEnhancing(true);
     try {
-      const apiKey = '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';
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const res = await fetch('/api/enhance-prompt', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [
-            { role: 'system', content: 'You are an expert at writing detailed, vivid image generation prompts. When given a simple description, expand it into a rich, detailed prompt for an AI image generator. Keep it under 150 words. Return ONLY the enhanced prompt, nothing else.' },
-            { role: 'user', content: `Enhance this image prompt: "${prompt}"` }
-          ],
-          max_tokens: 200,
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
       });
       const data = await res.json();
       const enhanced = data.choices?.[0]?.message?.content?.trim();

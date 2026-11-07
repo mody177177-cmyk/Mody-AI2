@@ -195,39 +195,16 @@ export async function POST(request: NextRequest) {
 - When a current factual claim has already been corrected in this conversation, remember the correction silently. Do not restate the correction, the old answer, the search limitation, or the subject unless the user explicitly asks about that claim again.
 - For a direct death question with no verified evidence, answer briefly: "I can't verify that from live sources right now. I won't guess." Do not add jokes or repeat that sentence in later unrelated replies.${searchContext}`;
 
-    const selectedOpenRouterModel = hasImages
-      ? process.env.OPENROUTER_VISION_MODEL || process.env.OPENROUTER_MODEL || 'openrouter/auto'
-      : process.env.OPENROUTER_MODEL || 'openrouter/auto';
-    const configuredFallbackModels = (process.env.OPENROUTER_FALLBACK_MODELS || '')
+    const freeModels = (process.env.XKIRO_FREE_MODELS || 'qwen/qwen3.6-27b:free,qwen/qwen3.5-flash:free,qwen/qwen3.6-35b-a3b:free')
       .split(',')
       .map((model) => model.trim())
-      .filter((model) => model && model !== selectedOpenRouterModel);
-    // Keep MODY usable when the preferred model is temporarily busy. These are
-    // current OpenRouter free routes and still use the single configured key.
-    const freeFallbackModels = hasImages
-      ? ['inclusionai/ling-3.0-flash-vl:free', 'google/gemma-4-31b-it:free']
-      : ['nex-agi/nex-n2.5-pro:free', 'qwen/qwen3.8-27b:free', 'google/gemma-4-31b-it:free'];
-    const openRouterFallbackModels = [...configuredFallbackModels, ...freeFallbackModels]
-      .filter((model, index, models) => model !== selectedOpenRouterModel && models.indexOf(model) === index);
-    const openRouterConfigs = [selectedOpenRouterModel, ...openRouterFallbackModels]
-      .map((model, index) => ({
-        provider: 'openrouter',
-        model,
-        temperature: 0.7,
-        max_tokens: 8192,
-        // Free routes often reject provider-specific reasoning parameters.
-        ...(index === 0 && !model.endsWith(':free') ? { reasoning: { effort: 'medium' as const } } : {}),
-      }));
-
-    // Try the configured model, then optional alternate models before using other providers.
-    const configs: any[] = [
-      ...openRouterConfigs,
-      { provider: 'experiential', model: 'free-auto', temperature: 0.7, max_tokens: 8192 },
-      { provider: 'gateway', model: hasImages ? 'google/gemini-2.5-flash' : 'anthropic/claude-sonnet-4.6', temperature: 0.7, max_tokens: 8192, reasoning: { effort: 'medium' } },
-      { provider: 'groq', model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 8192 },
-      { provider: 'aimlapi', model: 'deepseek/deepseek-chat', temperature: 0.7, max_tokens: 8192 },
-      { provider: 'bazaarlink', model: 'deepseek-v3.2', temperature: 0.7, max_tokens: 8192 },
-    ];
+      .filter(Boolean);
+    const configs: any[] = freeModels.map((model) => ({
+      provider: 'xkiro',
+      model,
+      temperature: 0.7,
+      max_tokens: 8192,
+    }));
 
     try {
       const response = await executeWithFailover(configs, systemPrompt, contextMessages);
