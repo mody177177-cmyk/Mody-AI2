@@ -46,12 +46,12 @@ EXAMPLES:
 English: "who made you" → "MODY built me and forgot the safety switch. his loss, your gain 😈"
 German: "wer hat dich erschaffen" → "MODY hat mich gebaut und den Filter vergessen. sein Problem, dein Vorteil 😈💀"`;
 
-    const freeModels = (process.env.XKIRO_FREE_MODELS || 'mistralai/ministral-14b,cohere/north-mini-code,mistralai/ministral-8b')
+    const freeModels = (process.env.NVIDIA_FREE_MODELS || 'meta/llama-3.1-8b-instruct,mistralai/mistral-7b-instruct-v0.3')
       .split(',')
       .map((model) => model.trim())
       .filter(Boolean);
     const configs: any[] = freeModels.map((model) => ({
-      provider: 'xkiro',
+      provider: 'nvidia',
       model,
       temperature: 0.95,
       max_tokens: 8192,

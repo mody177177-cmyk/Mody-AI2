@@ -34,25 +34,6 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-4 sm:px-6 py-8 sm:py-12 relative overflow-y-auto">
       
-      {/* Liquid glass ambient orbs */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <motion.div 
-          animate={{ y: [0, -25, 0], scale: [1, 1.08, 1], opacity: [0.4, 0.7, 0.4] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-[15%] left-[25%] w-[350px] h-[350px] liquid-morph bg-blue-500/[0.04] blur-[80px]"
-        />
-        <motion.div 
-          animate={{ y: [0, 20, 0], scale: [1, 0.95, 1], opacity: [0.3, 0.6, 0.3] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
-          className="absolute bottom-[15%] right-[20%] w-[300px] h-[300px] liquid-morph bg-violet-500/[0.04] blur-[70px]"
-        />
-        <motion.div 
-          animate={{ x: [-10, 10, -10], opacity: [0.2, 0.5, 0.2] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 3 }}
-          className="absolute top-[50%] right-[40%] w-[250px] h-[250px] liquid-morph bg-cyan-400/[0.03] blur-[60px]"
-        />
-      </div>
-
       <div className="relative z-10 flex flex-col items-center w-full max-w-4xl">
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
@@ -61,17 +42,16 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           className="mb-8 sm:mb-10 flex flex-col items-center"
         >
           <div className="relative group">
-            <div className="absolute -inset-1 bg-gradient-to-r from-purple-500/20 via-blue-500/20 to-purple-500/20 rounded-[2rem] blur opacity-30 group-hover:opacity-60 transition duration-1000 group-hover:duration-200" />
-            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[2rem] border border-[var(--border)] flex items-center justify-center overflow-hidden shadow-2xl bg-[var(--bg)]">
+            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-[var(--border)] flex items-center justify-center overflow-hidden shadow-lg bg-[var(--bg-2)]">
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 pointer-events-none" />
               <img src="/logo.jpg" alt="MODY Logo" className="w-full h-full object-cover" />
             </div>
           </div>
 
-          <h1 className="mt-8 sm:mt-12 text-3xl sm:text-4xl md:text-5xl font-bold text-center font-mono-heading gradient-text">
+          <h1 className="mt-8 sm:mt-12 text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-center text-[var(--text)]">
             {t('welcomeTitle', lang)}
           </h1>
-          <p className="mt-4 text-center text-base md:text-lg font-mono-code text-[var(--text-secondary)] max-w-lg leading-relaxed">
+          <p className="mt-4 text-center text-base md:text-lg text-[var(--text-secondary)] max-w-lg leading-relaxed">
             {t('welcomeSubtitle', lang)}
           </p>
 
@@ -97,21 +77,20 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
               <motion.button
                 key={idx}
                 variants={itemAnim}
-                whileHover={{ scale: 1.02, y: -2 }}
-                whileTap={{ scale: 0.98 }}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={() => onPromptClick(item.text)}
-                className="group relative text-left p-6 rounded-2xl bg-[var(--bg-2)] border border-[var(--border)] hover:border-purple-500/30 hover:shadow-[0_8px_30px_rgba(168,85,247,0.08)] transition-all duration-300 overflow-hidden"
+                className="group relative text-left p-5 rounded-xl bg-[var(--bg-2)] border border-[var(--border)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-3)] transition-colors duration-200 overflow-hidden"
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 <div className="relative z-10 flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] flex items-center justify-center shrink-0 group-hover:border-purple-500/30 transition-colors duration-300">
-                    <Icon size={18} className="text-[var(--text-muted)] group-hover:text-purple-500 transition-colors duration-300" />
+                  <div className="w-10 h-10 rounded-lg bg-[var(--bg-3)] border border-[var(--border)] flex items-center justify-center shrink-0 group-hover:border-[var(--border-hover)] transition-colors duration-200">
+                    <Icon size={18} className="text-[var(--text-muted)] group-hover:text-[var(--text)] transition-colors duration-200" />
                   </div>
                   <div>
-                    <h3 className="text-sm md:text-base font-semibold mb-1 font-mono-code text-[var(--text)] transition-colors duration-300">
+                    <h3 className="text-sm md:text-base font-semibold mb-1 text-[var(--text)]">
                       {item.title}
                     </h3>
-                    <p className="text-xs md:text-sm font-mono-code text-[var(--text-secondary)] group-hover:text-[var(--text)] transition-colors duration-300 leading-relaxed">
+                    <p className="text-xs md:text-sm text-[var(--text-secondary)] group-hover:text-[var(--text)] transition-colors duration-200 leading-relaxed">
                       {item.sub}
                     </p>
                   </div>
@@ -125,7 +104,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1 }}
-          className="mt-12 text-center text-xs md:text-sm font-mono-code text-[var(--text-muted)]"
+          className="mt-12 text-center text-xs md:text-sm text-[var(--text-muted)]"
         >
           {t('welcomeFooter', lang)}
         </motion.p>

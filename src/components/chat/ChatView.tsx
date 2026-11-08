@@ -13,8 +13,6 @@ import ComingSoon from './ComingSoon';
 import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
 import TokenLiquid from '@/components/ui/TokenLiquid';
-import VoiceCallOverlay from './VoiceCallOverlay';
-
 import TopNav from './TopNav';
 import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
@@ -39,14 +37,10 @@ export default function ChatView() {
   const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [showTokenPopup, setShowTokenPopup] = useState(false);
-  const [voiceCall, setVoiceCall] = useState<{ active: boolean; listening: boolean; speaking: boolean; stop: () => void; toggleMute: () => void } | null>(null);
-
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamContentRef = useRef('');
-  const lastSpokenMessageIdRef = useRef<string | null>(null);
-
   useEffect(() => {
     setMounted(true);
     setThreads(getThreads());
@@ -68,40 +62,6 @@ export default function ChatView() {
 
   const activeThread = threads.find(t => t.id === activeThreadId) || null;
 
-  useEffect(() => {
-    if (!voiceCall?.active || isStreaming || isWaiting || !activeThread) return;
-    const lastMessage = activeThread.messages[activeThread.messages.length - 1];
-    if (!lastMessage || lastMessage.role !== 'assistant' || !lastMessage.content.trim()) return;
-    if (lastSpokenMessageIdRef.current === lastMessage.id) return;
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-
-    lastSpokenMessageIdRef.current = lastMessage.id;
-    window.speechSynthesis.cancel();
-    const spokenText = lastMessage.content
-      .replace(/```[\s\S]*?```/g, ' ')
-      .replace(/`[^`]*`/g, ' ')
-      .replace(/https?:\/\/\S+/g, ' ')
-      .replace(/[#*_~>|]/g, ' ')
-      .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F]/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (!spokenText) return;
-
-    const utterance = new SpeechSynthesisUtterance(spokenText);
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(settings.language.toLowerCase()))
-      ?? voices.find(voice => /natural|neural|premium|enhanced|google|microsoft/i.test(voice.name) && voice.lang.toLowerCase().startsWith('en'))
-      ?? voices.find(voice => voice.lang.toLowerCase().startsWith('en'));
-    if (preferredVoice) utterance.voice = preferredVoice;
-    utterance.lang = preferredVoice?.lang ?? (settings.language === 'de' ? 'de-DE' : 'en-US');
-    utterance.rate = 0.94;
-    utterance.pitch = 0.98;
-    utterance.volume = 1;
-    setVoiceCall(current => current ? { ...current, speaking: true } : current);
-    utterance.onend = () => setVoiceCall(current => current ? { ...current, speaking: false } : current);
-    window.speechSynthesis.speak(utterance);
-  }, [activeThread, isStreaming, isWaiting, voiceCall?.active]);
-
   // Online stats ping
   useEffect(() => {
     const userId = localStorage.getItem('mody_uid') || Math.random().toString(36).slice(2);
@@ -113,10 +73,6 @@ export default function ChatView() {
   }, []);
 
   const lang = settings.language;
-
-  const handleVoiceCallChange = useCallback((state: { active: boolean; listening: boolean; stop: () => void; toggleMute: () => void }) => {
-    setVoiceCall(current => ({ ...state, speaking: current?.speaking ?? false }));
-  }, []);
 
   const handleSettingsChange = useCallback((s: UserSettings) => setSettings(s), []);
   const handleUnlockTokens = useCallback(() => setSettings(p => ({ ...p, unlimitedTokens: true, tokensRemaining: 999999 })), []);
@@ -337,12 +293,11 @@ export default function ChatView() {
           </div>
           {showInput && (
             <div className="shrink-0 py-3 sm:py-8 bg-gradient-to-t from-black via-black/80 to-transparent">
-              <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} onVoiceCallChange={handleVoiceCallChange} voiceCallSpeaking={voiceCall?.speaking ?? false} />
+              <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
             </div>
           )}
         </div>
         <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
-        {voiceCall?.active && <VoiceCallOverlay isListening={voiceCall.listening} isSpeaking={voiceCall.speaking} language={lang} onEnd={voiceCall.stop} onToggleMute={voiceCall.toggleMute} />}
       </div>
     </>
   );
