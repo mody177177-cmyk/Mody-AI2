@@ -8,6 +8,7 @@ function apiKeysFor(provider: string): string[] {
 }
 
   let xkiroIndex = 0;
+  let nvidiaIndex = 0;
   let gatewayIndex = 0;
   let groqIndex = 0;
 let geminiIndex = 0;
@@ -60,6 +61,10 @@ export async function executeWithFailover(
       keys = apiKeysFor('xkiro');
       currentIndex = xkiroIndex;
       endpoint = 'https://api.xkiro.com/v1/chat/completions';
+    } else if (config.provider === 'nvidia') {
+      keys = apiKeysFor('nvidia');
+      currentIndex = nvidiaIndex;
+      endpoint = 'https://integrate.api.nvidia.com/v1/chat/completions';
     } else if (config.provider === 'groq') {
       keys = apiKeysFor('groq');
       currentIndex = groqIndex;
@@ -183,6 +188,7 @@ export async function executeWithFailover(
           console.warn(`Rate limited on ${config.provider} (key ${keyIndex}, model ${config.model}). Retrying/failing over...`);
           await new Promise((resolve) => setTimeout(resolve, waitMs));
           if (config.provider === 'xkiro') xkiroIndex = (xkiroIndex + 1) % keys.length;
+          if (config.provider === 'nvidia') nvidiaIndex = (nvidiaIndex + 1) % keys.length;
           if (config.provider === 'groq') groqIndex = (groqIndex + 1) % keys.length;
           if (config.provider === 'gemini') geminiIndex = (geminiIndex + 1) % keys.length;
           if (config.provider === 'openrouter') orIndex = (orIndex + 1) % keys.length;
@@ -195,6 +201,7 @@ export async function executeWithFailover(
 
         if (response.ok && response.body) {
           if (config.provider === 'xkiro') xkiroIndex = keyIndex;
+          if (config.provider === 'nvidia') nvidiaIndex = keyIndex;
           if (config.provider === 'groq') groqIndex = keyIndex;
           if (config.provider === 'gemini') geminiIndex = keyIndex;
           if (config.provider === 'openrouter') orIndex = keyIndex;

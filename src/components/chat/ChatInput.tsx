@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles, Mic, MicOff, Phone, PhoneOff } from 'lucide-react';
+import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles, Mic, MicOff } from 'lucide-react';
 import type { Language } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,24 +14,15 @@ interface ChatInputProps {
   isStreaming: boolean;
   disabled?: boolean;
   language: Language;
-  onVoiceCallChange?: (state: { active: boolean; listening: boolean; stop: () => void; toggleMute: () => void }) => void;
-  voiceCallSpeaking?: boolean;
 }
 
-export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang, onVoiceCallChange, voiceCallSpeaking = false }: ChatInputProps) {
+export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<string[]>([]);
   const [isFocused, setIsFocused] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [isVoiceCallActive, setIsVoiceCallActive] = useState(false);
   const recognitionRef = useRef<any>(null);
-  const voiceCallRef = useRef(false);
-  const speakingRef = useRef(Boolean(voiceCallSpeaking));
-  const transcriptRef = useRef('');
-  const lastFinalTranscriptRef = useRef('');
-  const submitTimerRef = useRef<number | null>(null);
-  const mutedRef = useRef(false);
 
   const getSpeechRecognition = useCallback(() => {
     return (window as typeof window & {
@@ -59,24 +50,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
         if (event.results[index].isFinal) finalTranscript += text;
         else interimTranscript += text;
       }
-      if (continuous) {
-        const cleanFinal = finalTranscript.trim();
-        if (cleanFinal && cleanFinal !== lastFinalTranscriptRef.current) {
-          lastFinalTranscriptRef.current = cleanFinal;
-          transcriptRef.current = `${transcriptRef.current} ${cleanFinal}`.trim();
-        }
-        if (submitTimerRef.current) window.clearTimeout(submitTimerRef.current);
-        if (transcriptRef.current) {
-          submitTimerRef.current = window.setTimeout(() => {
-            const message = transcriptRef.current.trim();
-            transcriptRef.current = '';
-            lastFinalTranscriptRef.current = '';
-            if (message && voiceCallRef.current && !speakingRef.current && !mutedRef.current) onSubmit(undefined, message);
-          }, 1200);
-        }
-      } else {
-        onChange(`${finalTranscript}${interimTranscript}`);
-      }
+      onChange(`${finalTranscript}${interimTranscript}`);
     };
     recognition.onerror = () => {
       // Keep the call room open when microphone recognition is unavailable or denied.
@@ -86,16 +60,6 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
     recognition.onend = () => {
       setIsListening(false);
       recognitionRef.current = null;
-      if (voiceCallRef.current && !speakingRef.current && !mutedRef.current) {
-        window.setTimeout(() => {
-          if (!voiceCallRef.current || speakingRef.current || mutedRef.current) return;
-          const next = createRecognition(true);
-          if (next) {
-            recognitionRef.current = next;
-            next.start();
-          }
-        }, 250);
-      }
     };
     return recognition;
   }, [getSpeechRecognition, lang, onChange, onSubmit]);
@@ -114,66 +78,9 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
     recognition.start();
   }, [createRecognition, isListening]);
 
-  const toggleVoiceCall = useCallback(() => {
-    if (isVoiceCallActive) {
-      voiceCallRef.current = false;
-      mutedRef.current = false;
-      setIsVoiceCallActive(false);
-      recognitionRef.current?.stop();
-      return;
-    }
-    voiceCallRef.current = true;
-    setIsVoiceCallActive(true);
-    const recognition = createRecognition(true);
-    if (!recognition) return;
-    recognitionRef.current = recognition;
-    recognition.start();
-  }, [createRecognition, isVoiceCallActive]);
 
-  const stopVoiceCall = useCallback(() => {
-    voiceCallRef.current = false;
-    mutedRef.current = false;
-    setIsVoiceCallActive(false);
-    recognitionRef.current?.stop();
-  }, []);
-
-  const toggleVoiceCallMute = useCallback(() => {
-    mutedRef.current = isListening;
-    transcriptRef.current = '';
-    lastFinalTranscriptRef.current = '';
-    if (isListening) recognitionRef.current?.stop();
-    else {
-      const recognition = createRecognition(true);
-      if (recognition) {
-        recognitionRef.current = recognition;
-        recognition.start();
-      }
-    }
-  }, [createRecognition, isListening]);
-
-  useEffect(() => {
-    onVoiceCallChange?.({ active: isVoiceCallActive, listening: isListening, stop: stopVoiceCall, toggleMute: toggleVoiceCallMute });
-  }, [isVoiceCallActive, isListening, onVoiceCallChange, stopVoiceCall, toggleVoiceCallMute]);
-
-  useEffect(() => {
-    speakingRef.current = voiceCallSpeaking;
-    if (!isVoiceCallActive) return;
-    if (voiceCallSpeaking) {
-      recognitionRef.current?.stop();
-      return;
-    }
-    if (!recognitionRef.current && voiceCallRef.current) {
-      const recognition = createRecognition(true);
-      if (recognition) {
-        recognitionRef.current = recognition;
-        recognition.start();
-      }
-    }
-  }, [createRecognition, isVoiceCallActive, voiceCallSpeaking]);
 
   useEffect(() => () => {
-    voiceCallRef.current = false;
-    if (submitTimerRef.current) window.clearTimeout(submitTimerRef.current);
     recognitionRef.current?.stop();
   }, []);
 
@@ -292,23 +199,12 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           {/* Voice input */}
           <button
             onClick={toggleVoiceInput}
-            disabled={disabled || isStreaming || isVoiceCallActive}
-            aria-label={isListening && !isVoiceCallActive ? 'Stop voice input' : 'Start voice input'}
-            title={isListening && !isVoiceCallActive ? 'Stop voice input' : 'Speak to MODY'}
-            className={`relative z-10 p-2.5 rounded-full transition-colors ${isListening && !isVoiceCallActive ? 'bg-red-500/15 text-red-300 animate-pulse' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)]'}`}
+            disabled={disabled || isStreaming}
+            aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+            title={isListening ? 'Stop voice input' : 'Speak to MODY'}
+            className={`relative z-10 p-2.5 rounded-full transition-colors ${isListening ? 'bg-red-500/15 text-red-300 animate-pulse' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)]'}`}
           >
-            {isListening && !isVoiceCallActive ? <MicOff size={20} /> : <Mic size={20} />}
-          </button>
-
-          {/* Two-way voice call */}
-          <button
-            onClick={toggleVoiceCall}
-            disabled={disabled || isStreaming && !isVoiceCallActive}
-            aria-label={isVoiceCallActive ? 'End voice call' : 'Start voice call'}
-            title={isVoiceCallActive ? 'End voice call' : 'Talk with MODY'}
-            className={`relative z-10 p-2.5 rounded-full transition-colors ${isVoiceCallActive ? 'bg-emerald-500/20 text-emerald-300 animate-pulse' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)]'}`}
-          >
-            {isVoiceCallActive ? <PhoneOff size={20} /> : <Phone size={20} />}
+            {isListening ? <MicOff size={20} /> : <Mic size={20} />}
           </button>
 
           {/* Send/Stop Button */}
