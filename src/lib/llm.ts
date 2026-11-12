@@ -3,8 +3,11 @@ function keysFromEnv(name: string): string[] {
 }
 
 function apiKeysFor(provider: string): string[] {
-  const plural = keysFromEnv(`${provider.toUpperCase()}_API_KEYS`);
-  return plural.length ? plural : keysFromEnv(`${provider.toUpperCase()}_API_KEY`);
+  const prefix = provider.toUpperCase();
+  return [...new Set([
+    ...keysFromEnv(`${prefix}_API_KEYS`),
+    ...keysFromEnv(`${prefix}_API_KEY`),
+  ])];
 }
 
   let xkiroIndex = 0;
