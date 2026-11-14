@@ -22,7 +22,7 @@ export default function Hero() {
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-white/70 text-xs font-medium mb-8 backdrop-blur-sm"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>MODY AI 2026 EDITION IS HERE</span>
+            <span>FREE AI CHAT, ONE WORKSPACE</span>
           </motion.div>
 
           <motion.h1
@@ -31,9 +31,9 @@ export default function Hero() {
             transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
             className="text-5xl md:text-7xl lg:text-8xl font-['Share_Tech_Mono'] tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-white/40 mb-6"
           >
-            INTELLIGENCE,
+            ONE PLACE
             <br />
-            REDEFINED.
+            FOR YOUR IDEAS.
           </motion.h1>
 
           <motion.p
@@ -42,9 +42,7 @@ export default function Hero() {
             transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
             className="max-w-2xl text-lg md:text-xl text-white/50 mb-10 leading-relaxed font-light"
           >
-            Experience the next generation of AI interaction. Premium, OLED-optimized, 
-            and designed for seamless integration into your workflow. 
-            Welcome to the future.
+            Chat with free AI models in one focused workspace. Ask questions, explore ideas, and choose the model that fits your task.
           </motion.p>
 
           <motion.div
@@ -84,8 +82,8 @@ export default function Hero() {
               <div className="w-20 h-20 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6">
                 <Sparkles className="w-10 h-10 text-white/50" />
               </div>
-              <h3 className="text-2xl font-['Share_Tech_Mono'] text-white/80">MODY AI TERMINAL</h3>
-              <p className="text-white/40 mt-2 font-mono text-sm">System initialized. Awaiting commands...</p>
+              <h3 className="text-2xl font-['Share_Tech_Mono'] text-white/80">Start with a question</h3>
+              <p className="text-white/40 mt-2 font-mono text-sm">Choose a model and start a conversation.</p>
             </div>
           </div>
         </motion.div>

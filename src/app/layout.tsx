@@ -4,16 +4,47 @@ import { Analytics } from "@vercel/analytics/next";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "./globals.css";
 
+const siteUrl = new URL("https://mody-ai.vercel.app");
+const pageTitle = "Mody AI | Free AI Chat";
+const pageDescription =
+  "Chat with free AI models in one focused workspace. Ask questions, explore ideas, and choose a model for your task.";
+
 export const metadata: Metadata = {
-  title: "MODY AI — Your AI Assistant",
-  description: "Your AI Assistant",
+  metadataBase: siteUrl,
+  title: pageTitle,
+  description: pageDescription,
+  applicationName: "Mody AI",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
-    icon: [
+    icon: [{ url: "/icon.png", type: "image/png", sizes: "512x512" }],
+    apple: [{ url: "/icon.png", type: "image/png", sizes: "512x512" }],
+  },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Mody AI",
+    title: pageTitle,
+    description: pageDescription,
+    images: [
       {
-        url: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='black'/><text x='16' y='22' text-anchor='middle' font-size='18' font-weight='bold' fill='white' font-family='Inter,sans-serif'>M</text></svg>",
-        type: "image/svg+xml",
+        url: "/og-mody-ai.png",
+        width: 1200,
+        height: 630,
+        alt: "Mody AI, free AI chat in one focused workspace",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: pageTitle,
+    description: pageDescription,
+    images: ["/og-mody-ai.png"],
   },
 };
 
