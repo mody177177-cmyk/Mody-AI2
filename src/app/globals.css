@@ -55,6 +55,7 @@ html.light {
 }
 
 html {
+  min-height: 100%;
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -63,8 +64,9 @@ html {
 }
 
 body {
-  overflow: hidden;
-  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 100dvh;
   background-color: var(--bg);
   color: var(--text);
 }

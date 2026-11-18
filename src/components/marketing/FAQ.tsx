@@ -6,20 +6,20 @@ import { ChevronDown } from 'lucide-react';
 
 const faqs = [
   {
-    question: "What makes MODY AI different?",
-    answer: "MODY AI combines state-of-the-art language models with an ultra-optimized, OLED-dark interface. It's built for speed, aesthetics, and power users who demand the best.",
+    question: 'What is Mody AI?',
+    answer: 'Mody AI is an app for chatting with AI models. You can use it in a browser or download the optional Windows app.',
   },
   {
-    question: "Is my data secure?",
-    answer: "Absolutely. We employ end-to-end encryption and strict data isolation policies. Your queries are not used to train public models unless you explicitly opt-in.",
+    question: 'Is Mody AI free?',
+    answer: 'Some models may be available at no cost. Model access, usage limits, and any provider charges can vary, so check the options shown in the app before you start.',
   },
   {
-    question: "Can I use it on mobile?",
-    answer: "Yes, the interface is fully responsive. It provides a native-like app experience on mobile devices with optimized animations to preserve battery life.",
+    question: 'Do I need to install anything?',
+    answer: 'No. You can open the chat in your browser. The Windows app is an optional download.',
   },
   {
-    question: "What is the refund policy?",
-    answer: "We offer a 14-day money-back guarantee for all Pro subscriptions. No questions asked.",
+    question: 'Who processes my messages?',
+    answer: 'Your prompt is sent to the provider for the model you select. Providers have different data and retention policies, so avoid sharing sensitive information unless you have checked the provider’s terms.',
   },
 ];
 
@@ -27,57 +27,54 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
-    <section id="faq" className="py-32 relative">
-      <div className="max-w-3xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-4xl md:text-5xl font-['Share_Tech_Mono'] text-white mb-4"
-          >
-            FAQ
-          </motion.h2>
+    <section id="faq" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-10 text-center sm:mb-16">
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-violet-300">Good to know</p>
+          <h2 className="text-3xl font-['Share_Tech_Mono'] text-white sm:text-5xl">Frequently asked questions</h2>
         </div>
 
-        <div className="space-y-4">
-          {faqs.map((faq, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="border border-white/10 rounded-2xl bg-white/[0.01] overflow-hidden"
-            >
-              <button
-                onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between p-6 text-left focus:outline-none"
+        <div className="flex flex-col gap-3">
+          {faqs.map((faq, index) => {
+            const isOpen = openIndex === index;
+            const answerId = `faq-answer-${index}`;
+
+            return (
+              <motion.div
+                key={faq.question}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: index * 0.05 }}
+                className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]"
               >
-                <span className="text-white font-medium text-lg">{faq.question}</span>
-                <ChevronDown 
-                  className={`w-5 h-5 text-white/50 transition-transform duration-300 ${
-                    openIndex === i ? 'rotate-180 text-white' : ''
-                  }`} 
-                />
-              </button>
-              
-              <AnimatePresence>
-                {openIndex === i && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    <div className="px-6 pb-6 text-white/50 leading-relaxed">
-                      {faq.answer}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          ))}
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={answerId}
+                  onClick={() => setOpenIndex(isOpen ? null : index)}
+                  className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet-300 sm:px-6"
+                >
+                  <span className="text-sm font-medium leading-6 text-white sm:text-base">{faq.question}</span>
+                  <ChevronDown aria-hidden="true" className={`size-5 shrink-0 text-white/50 transition-transform duration-300 ${isOpen ? 'rotate-180 text-white' : ''}`} />
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      id={answerId}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      <p className="px-4 pb-5 text-sm leading-6 text-white/55 sm:px-6 sm:pb-6">{faq.answer}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>
