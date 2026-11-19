@@ -27,7 +27,7 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       role="group"
       aria-label="Chat modes"
-      className="liquid-glass flex items-center gap-1 p-1.5 rounded-full relative overflow-x-auto no-scrollbar max-w-full shadow-xl"
+      className="flex items-center gap-1 rounded-full border border-white/10 bg-black/70 p-1.5 shadow-lg backdrop-blur-md relative overflow-x-auto no-scrollbar max-w-full"
     >
       {TABS.map((tab) => {
         const isActive = activeMode === tab.id;
@@ -53,9 +53,8 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
                 layoutId="tabActive"
                 className="absolute inset-0 rounded-xl"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06))',
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  boxShadow: '0 4px 18px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.2)',
+                  background: 'rgba(255,255,255,0.12)',
+                  border: '1px solid rgba(255,255,255,0.12)',
                 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
               />
