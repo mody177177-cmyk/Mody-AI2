@@ -154,7 +154,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
       <div className="relative group">
         <div
-          className={`chat-composer relative flex w-full items-end gap-1.5 rounded-[26px] border border-white/10 bg-black/75 px-2 py-2.5 shadow-lg backdrop-blur-md transition-all duration-300 sm:gap-4 sm:rounded-2xl sm:px-5 sm:py-3.5 ${isFocused ? 'border-white/20 shadow-xl' : 'hover:border-white/15 hover:shadow-xl'}`}
+          className={`chat-composer relative flex w-full items-end gap-1.5 rounded-[26px] border border-white/15 bg-white/[0.035] px-2 py-2.5 shadow-lg backdrop-blur-2xl transition-all duration-300 sm:gap-4 sm:rounded-2xl sm:px-5 sm:py-3.5 ${isFocused ? 'border-white/20 shadow-xl' : 'hover:border-white/15 hover:shadow-xl'}`}
         >
           <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
 
