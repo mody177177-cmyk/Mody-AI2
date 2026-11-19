@@ -280,7 +280,7 @@ function WaterGlass({ label, value, max, colorTop, colorMid, colorBot, glowColor
   return (
     <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
       <span className="font-mono-heading text-[9px] uppercase text-[var(--text-muted)] tracking-widest font-bold">{label}</span>
-      <canvas ref={canvasRef} className="w-[48px] h-[120px]" style={{ imageRendering: 'auto' }} />
+      <canvas ref={canvasRef} className="h-16 w-9 sm:h-[120px] sm:w-[48px]" style={{ imageRendering: 'auto' }} />
       <div className="flex flex-col items-center leading-none">
         <span className={`font-mono-code text-[11px] font-bold ${textColor}`}>{value.toLocaleString()}</span>
         <span className="text-[7px] text-[var(--text-muted)] font-mono-code uppercase tracking-wider">tokens</span>

@@ -67,7 +67,7 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
 
             {/* Bubble Background */}
             <div
-              className={`relative ${isUser ? 'liquid-glass rounded-3xl rounded-tr-sm px-4 py-3 shadow-lg sm:px-5 sm:py-3.5' : 'py-1'}`}
+              className={`relative ${isUser ? 'rounded-3xl rounded-tr-sm border border-white/10 bg-black/60 px-4 py-3 shadow-lg backdrop-blur-md sm:px-5 sm:py-3.5' : 'py-1'}`}
             >
               <div className="relative z-10">
                 {isUser ? (

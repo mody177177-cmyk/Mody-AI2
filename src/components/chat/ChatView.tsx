@@ -278,13 +278,6 @@ export default function ChatView() {
 
       <div className="flex h-dvh relative overflow-hidden bg-black text-white selection:bg-white/20 selection:text-white">
         
-        {/* Liquid glass ambient blobs */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-          <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] liquid-morph bg-blue-500/[0.04] blur-[100px] aurora" />
-          <div className="absolute bottom-[-10%] left-[-5%] w-[700px] h-[700px] liquid-morph bg-violet-500/[0.04] blur-[120px] aurora" style={{ animationDelay: '2s', animationDuration: '15s' }} />
-          <div className="absolute top-[40%] left-[50%] w-[400px] h-[400px] liquid-morph bg-cyan-400/[0.025] blur-[80px] aurora" style={{ animationDelay: '4s', animationDuration: '12s' }} />
-        </div>
-
         <Sidebar {...sidebarProps} />
         <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full relative z-10">
           {header}
