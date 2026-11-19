@@ -6,12 +6,12 @@ import { ChevronDown } from 'lucide-react';
 
 const faqs = [
   {
-    question: 'What is Mody AI?',
-    answer: 'Mody AI is an app for chatting with AI models. You can use it in a browser or download the optional Windows app.',
+    question: 'What is Mody AI Online?',
+    answer: 'Mody AI Online lets you chat with AI right in your browser. No installation is needed to get started.',
   },
   {
-    question: 'Is Mody AI free?',
-    answer: 'Some models may be available at no cost. Model access, usage limits, and any provider charges can vary, so check the options shown in the app before you start.',
+    question: 'Is Mody AI Online free and unlimited?',
+    answer: 'Yes. Mody AI Online is free and unlimited right now. We’re keeping it open while we grow and improve the service, but limits may be introduced in the future. Try it while it’s available.',
   },
   {
     question: 'Do I need to install anything?',
