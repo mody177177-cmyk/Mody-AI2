@@ -249,7 +249,7 @@ export default function ChatView() {
 
   const header = (
     <header
-      className="relative z-20 flex shrink-0 items-center justify-between border-b border-white/5 bg-black/70 px-2 py-2 backdrop-blur-md sm:px-6 sm:py-4"
+      className="relative z-20 flex shrink-0 items-center justify-between border-b border-white/10 bg-black/40 px-2 py-2 backdrop-blur-xl sm:px-6 sm:py-4"
     >
       {!sidebarOpen ? (
         <button
