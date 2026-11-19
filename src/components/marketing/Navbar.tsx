@@ -29,10 +29,8 @@ export default function Navbar() {
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? 'py-4 backdrop-blur-xl bg-black/40 border-b border-white/5 shadow-[0_0_24px_rgba(255,255,255,0.03)]'
-          : 'py-6 bg-transparent'
+      className={`fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-black/70 backdrop-blur-md transition-all duration-300 ${
+        isScrolled ? 'py-4' : 'py-6'
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between">
