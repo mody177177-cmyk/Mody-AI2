@@ -149,8 +149,49 @@ h1, h2, h3, h4, .font-mono-heading {
   border-radius: 20px;
   box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
 }
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.055) 28%, rgba(255,255,255,0.025) 62%, rgba(255,255,255,0.08) 100%);
+  backdrop-filter: blur(28px) saturate(175%);
+  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.035);
+}
+
+.liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(118deg, rgba(255,255,255,0.18), transparent 28% 72%, rgba(255,255,255,0.055));
+  pointer-events: none;
+}
+
+.chat-composer {
+  border-color: rgba(255,255,255,0.2);
+}
+
+.chat-composer:hover,
+.chat-composer:focus-within {
+  border-color: rgba(255,255,255,0.32);
+}
+
+.chat-composer:focus-within {
+  box-shadow: 0 14px 38px rgba(0,0,0,0.42), 0 0 24px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+
+@media (max-width: 640px) {
+  .liquid-glass {
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+  }
+}
 
 .glass-button {
+
   background: rgba(255,255,255,0.05);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255,255,255,0.1);
@@ -324,6 +365,25 @@ html.light .glass-panel {
   border-color: rgba(0,0,0,0.08);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+html.light .liquid-glass {
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.72) 48%, rgba(255,255,255,0.84));
+  border-color: rgba(0,0,0,0.1);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+}
+
+html.light .liquid-glass::before {
+  background: linear-gradient(118deg, rgba(255,255,255,0.7), transparent 35% 72%, rgba(255,255,255,0.3));
+}
+
+html.light .chat-composer {
+  border-color: rgba(0,0,0,0.14);
+}
+
+html.light .chat-composer:hover,
+html.light .chat-composer:focus-within {
+  border-color: rgba(0,0,0,0.24);
 }
 
 html.light .glass-button {

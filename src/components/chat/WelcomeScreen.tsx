@@ -32,14 +32,14 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
   };
 
   return (
-    <div className="flex flex-col items-center justify-center flex-1 px-4 sm:px-6 py-8 sm:py-12 relative overflow-y-auto">
+    <div className="relative flex flex-1 flex-col items-center justify-start overflow-y-auto px-3 py-6 sm:justify-center sm:px-6 sm:py-12">
       
       <div className="relative z-10 flex flex-col items-center w-full max-w-4xl">
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-8 sm:mb-10 flex flex-col items-center"
+          className="mb-6 flex flex-col items-center sm:mb-10"
         >
           <div className="relative group">
             <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-[var(--border)] flex items-center justify-center overflow-hidden shadow-lg bg-[var(--bg-2)]">
@@ -57,7 +57,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
 
           <a 
             href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.2/MODY.Agent.Setup.0.2.2.exe"
-            className="mt-12 glass-button flex items-center gap-3 px-6 py-3 group"
+            className="glass-button mt-8 flex items-center gap-3 px-6 py-3 group sm:mt-12"
           >
             <Zap size={16} className="text-[var(--text-muted)] group-hover:text-[var(--text)] transition-colors" />
             <span className="text-sm font-mono-code text-[var(--text-secondary)] group-hover:text-[var(--text)] transition-colors">MODY Agent App</span>
@@ -69,7 +69,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
           variants={container}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full"
+          className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6"
         >
           {prompts.map((item, idx) => {
             const Icon = item.icon;
@@ -80,10 +80,10 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => onPromptClick(item.text)}
-                className="group relative text-left p-5 rounded-xl bg-[var(--bg-2)] border border-[var(--border)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-3)] transition-colors duration-200 overflow-hidden"
+                className="liquid-glass group relative overflow-hidden rounded-2xl p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25 sm:p-5"
               >
                 <div className="relative z-10 flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-[var(--bg-3)] border border-[var(--border)] flex items-center justify-center shrink-0 group-hover:border-[var(--border-hover)] transition-colors duration-200">
+                  <div className="liquid-glass flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 sm:size-12">
                     <Icon size={18} className="text-[var(--text-muted)] group-hover:text-[var(--text)] transition-colors duration-200" />
                   </div>
                   <div>
