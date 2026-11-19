@@ -36,33 +36,34 @@ export default function CookieBanner() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-6 left-6 right-6 md:left-auto md:right-6 md:w-[450px] z-[100] bg-black/80 backdrop-blur-xl border border-white/10 p-6 rounded-2xl shadow-[0_20px_40px_rgba(0,0,0,0.5)]"
+          className="fixed bottom-3 left-3 right-3 z-[100] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-white/10 bg-black/90 p-4 shadow-[0_20px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:bottom-6 sm:left-auto sm:right-6 sm:w-[420px] sm:p-6"
         >
-          <div className="flex items-start justify-between mb-4">
+          <div className="mb-2 flex items-start justify-between sm:mb-4">
             <div className="flex items-center gap-2 text-white font-medium">
               <ShieldCheck className="w-5 h-5 text-white/70" />
               Your Privacy
             </div>
-            <button onClick={handleReject} className="text-white/40 hover:text-white transition-colors">
+            <button type="button" aria-label="Use essential cookies only" onClick={handleReject} className="rounded-sm text-white/40 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               <X className="w-5 h-5" />
             </button>
           </div>
           
-          <p className="text-white/50 text-sm leading-relaxed mb-6">
-            We use cookies to enhance your experience, analyze site traffic, and serve tailored content. 
-            Read our <Link href="/cookie-policy" className="text-white underline hover:text-white/80 transition-colors">Cookie Policy</Link> for details.
+          <p className="mb-3 text-xs leading-5 text-white/55 sm:mb-6 sm:text-sm sm:leading-relaxed">
+            We use cookies and local storage to remember your preferences. Read our{' '}
+            <Link href="/cookie-policy" className="text-white underline hover:text-white/80 transition-colors">Cookie Policy</Link>{' '}
+            for details.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-row gap-2 sm:gap-3">
             <button
               onClick={handleAccept}
-              className="flex-1 px-4 py-2.5 bg-white text-black text-sm font-semibold rounded-lg hover:bg-white/90 transition-colors"
+              className="min-h-10 flex-1 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-black transition-colors hover:bg-white/90 sm:px-4 sm:py-2.5 sm:text-sm"
             >
               Accept All
             </button>
             <button
               onClick={handleReject}
-              className="flex-1 px-4 py-2.5 bg-white/5 text-white text-sm font-medium rounded-lg border border-white/10 hover:bg-white/10 transition-colors"
+              className="min-h-10 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/10 sm:px-4 sm:py-2.5 sm:text-sm"
             >
               Essential Only
             </button>
