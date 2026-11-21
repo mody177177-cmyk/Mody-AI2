@@ -25,8 +25,9 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="flex items-center gap-1 p-1 rounded-xl relative overflow-x-auto no-scrollbar max-w-full bg-[var(--bg-2)] border border-[var(--border)]"
-      
+      role="group"
+      aria-label="Chat modes"
+      className="flex items-center gap-1 rounded-full border border-white/10 bg-black/70 p-1.5 shadow-lg backdrop-blur-md relative overflow-x-auto no-scrollbar max-w-full"
     >
       {TABS.map((tab) => {
         const isActive = activeMode === tab.id;
@@ -36,8 +37,11 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
             key={tab.id}
             onClick={() => !tab.soon && onModeChange(tab.id)}
             title={tab.label}
+            aria-label={tab.label}
+            type="button"
+            aria-pressed={isActive}
             disabled={tab.soon}
-            className="relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-20"
+            className="relative flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-all duration-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 sm:px-4"
             style={{
               flexShrink: 0,
               fontFamily: "'Fira Code', monospace",
@@ -49,9 +53,8 @@ export default function TopNav({ activeMode, onModeChange, language: lang }: Top
                 layoutId="tabActive"
                 className="absolute inset-0 rounded-xl"
                 style={{
-                  background: 'rgba(255,255,255,0.08)',
+                  background: 'rgba(255,255,255,0.12)',
                   border: '1px solid rgba(255,255,255,0.12)',
-                  boxShadow: '0 0 20px rgba(255,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.06)',
                 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
               />

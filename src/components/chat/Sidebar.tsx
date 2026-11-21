@@ -83,16 +83,16 @@ export default function Sidebar({
 
       <motion.aside
         initial={false}
-        animate={{ width: isOpen ? 260 : 0, opacity: isOpen ? 1 : 0 }}
+        animate={{ width: isOpen ? '88vw' : 0, opacity: isOpen ? 1 : 0 }}
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed md:relative z-50 h-full overflow-hidden flex flex-col bg-[var(--bg)] border-r border-[var(--border)]"
+        className="fixed z-50 flex h-full max-w-[min(88vw,340px)] flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--bg)] md:relative md:max-w-[260px]"
       >
         <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent pointer-events-none" />
         
-        <div className="flex flex-col h-full w-[260px] relative z-10">
+        <div className="relative z-10 flex h-full w-[min(88vw,340px)] flex-col md:w-[260px]">
           
-          <div className="flex flex-col px-5 py-6 border-b border-[var(--border)]">
-            <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col border-b border-[var(--border)] px-4 py-4 sm:px-5 sm:py-6">
+            <div className="mb-4 flex items-center justify-between sm:mb-6">
               <div className="flex items-center gap-3">
                 <div className="w-7 h-7 rounded-md overflow-hidden bg-[var(--text)] border border-[var(--border)] flex items-center justify-center">
                   <img src="/logo.jpg" alt="MODY" className="w-full h-full object-cover" />
@@ -118,7 +118,7 @@ export default function Sidebar({
           </div>
 
           {(activeMode === 'chat' || activeMode === 'evil') && (
-            <div className="flex-1 overflow-y-auto px-3 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
               {groups.length === 0 && (
                 <div className="px-4 py-10 text-center text-sm font-mono-code text-white/30">
                   {t('noChatYet', lang)}
@@ -181,8 +181,8 @@ export default function Sidebar({
 
           {(activeMode !== 'chat' && activeMode !== 'evil') && <div className="flex-1" />}
 
-          <div className="flex flex-col gap-2 p-5 bg-[var(--sidebar-bg)] border-t border-[var(--border)] shrink-0">
-            <div className="flex justify-center mb-2">
+          <div className="flex shrink-0 flex-col gap-1.5 border-t border-[var(--border)] bg-[var(--sidebar-bg)] p-3 sm:gap-2 sm:p-5">
+            <div className="mb-1 hidden justify-center sm:flex sm:mb-2">
               <TokenLiquid />
             </div>
 

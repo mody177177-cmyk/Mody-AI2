@@ -249,13 +249,13 @@ export default function ChatView() {
 
   const header = (
     <header
-      className="flex items-center justify-between px-3 py-2.5 sm:px-6 sm:py-4 shrink-0 relative z-20"
-      style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+      className="relative z-20 flex shrink-0 items-center justify-between border-b border-white/5 bg-black/70 px-2 py-2 backdrop-blur-md sm:px-6 sm:py-4"
     >
       {!sidebarOpen ? (
         <button
           onClick={() => setSidebarOpen(true)}
-          className="p-2 rounded-lg transition-all duration-200 cursor-pointer"
+          aria-label="Open sidebar"
+          className="flex size-10 items-center justify-center rounded-xl transition-all duration-200 cursor-pointer"
           style={{ color: 'rgba(255,255,255,0.3)' }}
           onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.8)'; (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.05)'; }}
           onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.3)'; (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
@@ -264,7 +264,7 @@ export default function ChatView() {
         </button>
       ) : <div className="w-8" />}
 
-      <div className="flex-1 flex justify-center min-w-0 mx-4 overflow-x-auto relative">
+      <div className="relative mx-2 flex min-w-0 flex-1 justify-center overflow-x-auto sm:mx-4">
         {topNav}
       </div>
 
@@ -292,7 +292,7 @@ export default function ChatView() {
             {content}
           </div>
           {showInput && (
-            <div className="shrink-0 py-3 sm:py-8 bg-gradient-to-t from-black via-black/80 to-transparent">
+            <div className="shrink-0 bg-gradient-to-t from-black via-black/80 to-transparent px-1 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:px-0 sm:py-8">
               <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
             </div>
           )}
