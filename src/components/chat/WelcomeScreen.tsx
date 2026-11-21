@@ -57,7 +57,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
 
           <a 
             href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.2/MODY.Agent.Setup.0.2.2.exe"
-            className="mt-8 flex items-center gap-3 rounded-xl border border-white/10 bg-black/60 px-6 py-3 backdrop-blur-md transition-colors hover:bg-white/5 group sm:mt-12"
+            className="glass-button mt-8 flex items-center gap-3 px-6 py-3 group sm:mt-12"
           >
             <Zap size={16} className="text-[var(--text-muted)] group-hover:text-[var(--text)] transition-colors" />
             <span className="text-sm font-mono-code text-[var(--text-secondary)] group-hover:text-[var(--text)] transition-colors">MODY Agent App</span>
@@ -80,10 +80,10 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => onPromptClick(item.text)}
-                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-black/55 p-4 text-left backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-black/65 sm:p-5"
+                className="liquid-glass group relative overflow-hidden rounded-2xl p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25 sm:p-5"
               >
                 <div className="relative z-10 flex items-start gap-4">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm transition-colors duration-200 sm:size-12">
+                  <div className="liquid-glass flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 sm:size-12">
                     <Icon size={18} className="text-[var(--text-muted)] group-hover:text-[var(--text)] transition-colors duration-200" />
                   </div>
                   <div>

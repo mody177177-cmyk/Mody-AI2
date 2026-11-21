@@ -153,8 +153,14 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
       </AnimatePresence>
 
       <div className="relative group">
+        {/* Glow behind input when focused */}
         <div
-          className={`chat-composer relative flex w-full items-end gap-1.5 rounded-[26px] border border-white/20 bg-white/10 px-2 py-2.5 shadow-lg backdrop-blur-2xl transition-all duration-300 sm:gap-4 sm:rounded-2xl sm:px-5 sm:py-3.5 ${isFocused ? 'border-white/20 shadow-xl' : 'hover:border-white/15 hover:shadow-xl'}`}
+          className={`absolute -inset-1 bg-gradient-to-r from-[var(--border)] via-[var(--bg-3)] to-[var(--border)] rounded-3xl blur-md transition-opacity duration-500 pointer-events-none ${isFocused ? 'opacity-100' : 'opacity-0'}`}
+        />
+
+        {/* Input Container */}
+        <div
+          className={`liquid-glass chat-composer relative flex w-full items-end gap-1.5 rounded-[26px] px-2 py-2.5 shadow-lg transition-all duration-300 sm:gap-4 sm:rounded-2xl sm:px-5 sm:py-3.5 ${isFocused ? 'shadow-xl' : 'hover:shadow-xl'}`}
         >
           <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
 

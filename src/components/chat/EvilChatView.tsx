@@ -106,7 +106,14 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
   return (
     <div className="flex flex-col h-full relative bg-transparent overflow-hidden">
       
+      {/* Dark Crimson Liquid Ambient Blobs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0 bg-black/60">
+        <div className="absolute top-[-20%] right-[-10%] w-[900px] h-[900px] liquid-morph bg-red-600/[0.06] blur-[120px] aurora" style={{ animationDuration: '25s' }} />
+        <div className="absolute bottom-[-20%] left-[-10%] w-[700px] h-[700px] liquid-morph bg-red-900/[0.1] blur-[100px] aurora" style={{ animationDelay: '5s', animationDuration: '30s' }} />
+        <div className="absolute top-[20%] left-[20%] w-[600px] h-[600px] liquid-morph bg-orange-700/[0.04] blur-[90px] aurora" style={{ animationDelay: '2s', animationDuration: '22s' }} />
+        <div className="absolute bottom-[30%] right-[20%] w-[500px] h-[500px] liquid-morph bg-rose-800/[0.05] blur-[80px] aurora" style={{ animationDelay: '7s', animationDuration: '28s' }} />
+
+        {/* Shadow Vignette overlay to make it darker */}
         <div className="absolute inset-0 bg-black/50 pointer-events-none" />
         <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.015] pointer-events-none mix-blend-overlay" />
       </div>

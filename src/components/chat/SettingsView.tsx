@@ -63,7 +63,7 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
               <div className="max-w-xl mx-auto px-4 py-8 space-y-6">
                 
                 {/* Token Card Premium */}
-                <div className="bg-[var(--bg-2)]/80 backdrop-blur-md p-1 border border-[var(--border)] rounded-2xl overflow-hidden relative group">
+                <div className="glass-panel p-1 border border-[var(--border)] rounded-2xl overflow-hidden relative group">
                   <div className="absolute inset-0 bg-gradient-to-r from-purple-500/10 to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   <div className="relative bg-[var(--bg-2)] rounded-xl p-5 flex items-center justify-between">
                     <div className="flex items-center gap-4">
@@ -186,7 +186,7 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
             <div className="flex-1 overflow-y-auto">
               <div className="max-w-xl mx-auto px-4 py-6 space-y-4">
                 
-                <div className="bg-[var(--bg-2)]/80 backdrop-blur-md p-6 rounded-2xl border border-[var(--border)] relative overflow-hidden">
+                <div className="glass-panel p-6 rounded-2xl border border-[var(--border)] relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 blur-[50px]" />
                   <div className="text-sm font-bold mb-6 font-mono-heading">
                     {lang === 'de' ? 'Kreativität (Liquid Glass)' : 'Creativity (Liquid Glass)'}
@@ -204,7 +204,7 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
                   </div>
                 </div>
 
-                <div className="bg-[var(--bg-2)]/80 backdrop-blur-md rounded-2xl border border-[var(--border)] overflow-hidden">
+                <div className="glass-panel rounded-2xl border border-[var(--border)] overflow-hidden">
                   <ToggleItem
                     label={lang === 'de' ? 'Mit Enter senden' : 'Send with Enter'}
                     desc={lang === 'de' ? 'Enter sendet die Nachricht ab' : 'Press Enter to send message'}
@@ -251,7 +251,7 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
             <div className="flex-1 overflow-y-auto">
               <div className="max-w-xl mx-auto px-4 py-8">
                 
-                <div className="bg-[var(--bg-2)]/80 backdrop-blur-md p-6 rounded-3xl border-red-500/20 bg-red-500/5 relative overflow-hidden">
+                <div className="glass-panel p-6 rounded-3xl border-red-500/20 bg-red-500/5 relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 blur-[50px]" />
                   <div className="flex items-start gap-4 mb-6">
                     <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-500">
