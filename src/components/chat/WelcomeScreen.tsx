@@ -80,10 +80,10 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.99 }}
                 onClick={() => onPromptClick(item.text)}
-                className="liquid-glass group relative overflow-hidden rounded-2xl p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-white/25 sm:p-5"
+                className="group relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-2)] p-5 text-left transition-colors duration-200 hover:border-[var(--border-hover)] hover:bg-[var(--bg-3)]"
               >
                 <div className="relative z-10 flex items-start gap-4">
-                  <div className="liquid-glass flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 sm:size-12">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-3)] transition-colors duration-200 group-hover:border-[var(--border-hover)]">
                     <Icon size={18} className="text-[var(--text-muted)] group-hover:text-[var(--text)] transition-colors duration-200" />
                   </div>
                   <div>

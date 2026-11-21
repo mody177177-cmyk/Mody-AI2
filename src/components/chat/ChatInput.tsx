@@ -160,7 +160,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
 
         {/* Input Container */}
         <div
-          className={`liquid-glass chat-composer relative flex w-full items-end gap-1.5 rounded-[26px] px-2 py-2.5 shadow-lg transition-all duration-300 sm:gap-4 sm:rounded-2xl sm:px-5 sm:py-3.5 ${isFocused ? 'shadow-xl' : 'hover:shadow-xl'}`}
+          className={`glass-panel relative flex w-full items-end gap-1.5 rounded-2xl px-2.5 py-2.5 shadow-sm transition-all duration-300 sm:gap-4 sm:px-5 sm:py-3.5 ${isFocused ? 'border-[var(--border-hover)] shadow-lg' : 'border-[var(--border)] hover:border-[var(--border-hover)] hover:shadow-md'}`}
         >
           <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
 
@@ -168,7 +168,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           <button
             onClick={() => fileInputRef.current?.click()}
             aria-label="Attach image"
-            className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-white/10 hover:text-[var(--text)]"
+            className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-3)] hover:text-[var(--text)]"
             title="Attach image"
           >
             <ImageIcon size={20} strokeWidth={2} />
@@ -203,7 +203,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             disabled={disabled || isStreaming}
             aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
             title={isListening ? 'Stop voice input' : 'Speak to MODY'}
-            className={`relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors ${isListening ? 'bg-red-500/15 text-red-300 animate-pulse' : 'text-[var(--text-muted)] hover:bg-white/10 hover:text-[var(--text)]'}`}
+            className={`relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors ${isListening ? 'bg-red-500/15 text-red-300 animate-pulse' : 'text-[var(--text-muted)] hover:bg-[var(--bg-3)] hover:text-[var(--text)]'}`}
           >
             {isListening ? <MicOff size={20} /> : <Mic size={20} />}
           </button>
@@ -213,7 +213,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             {isStreaming ? (
               <button
                 onClick={onStop}
-                className="flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/10 text-[var(--text)] shadow-lg transition-all hover:bg-white/15"
+                className="flex size-10 items-center justify-center rounded-2xl bg-[var(--bg-3)] text-[var(--text)] shadow-md transition-all hover:bg-[var(--border)]"
                 title={t('stopGenerating', lang)}
               >
                 <Square size={14} fill="currentColor" />
@@ -222,10 +222,10 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
               <button
                 onClick={() => { onSubmit(images); setImages([]); }}
                 disabled={!canSend}
-                className={`flex size-11 items-center justify-center rounded-full border transition-all duration-300 ${
+                className={`flex size-10 items-center justify-center rounded-2xl transition-all duration-300 ${
                   canSend
-                    ? 'border-white/25 bg-white/90 text-black shadow-[0_4px_24px_rgba(255,255,255,0.18)] hover:scale-105 active:scale-95'
-                    : 'border-white/10 bg-white/[0.06] text-[var(--text-muted)]'
+                    ? 'bg-[var(--text)] text-[var(--bg)] shadow-md hover:scale-105 active:scale-95'
+                    : 'bg-[var(--bg-3)] text-[var(--text-muted)]'
                 }`}
                 title={t('sendMessage', lang)}
               >
