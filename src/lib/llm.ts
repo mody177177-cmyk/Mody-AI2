@@ -1,3 +1,5 @@
+import { ProviderAdmissionError, recordProviderAttempt } from '@/lib/security';
+
 function keysFromEnv(name: string): string[] {
   return (process.env[name] || '').split(',').map((key) => key.trim()).filter(Boolean);
 }
@@ -117,6 +119,11 @@ export async function executeWithFailover(
       const key = keys[keyIndex];
 
       try {
+        try {
+          if (await recordProviderAttempt() !== 1) throw new ProviderAdmissionError();
+        } catch {
+          throw new ProviderAdmissionError();
+        }
         if (typeof window !== 'undefined') {
           fetch(`/api/stats?action=log&provider=${config.provider}&model=${config.model}`).catch(() => {});
         }
@@ -168,6 +175,11 @@ export async function executeWithFailover(
           const detail = (await response.text()).slice(0, 500);
           console.warn(`[MODY] ${config.provider}/${config.model} returned ${response.status}: ${detail}`);
           if ((response.status === 400 || response.status === 404 || response.status === 422) && config.reasoning) {
+            try {
+              if (await recordProviderAttempt() !== 1) throw new ProviderAdmissionError();
+            } catch {
+              throw new ProviderAdmissionError();
+            }
             const retry = await fetch(endpoint, {
               method: 'POST',
               headers,
@@ -216,6 +228,7 @@ export async function executeWithFailover(
           return new Response(createSanitizedStream(response.body), { headers: streamHeaders() });
         }
       } catch (e) {
+        if (e instanceof ProviderAdmissionError) throw e;
         console.error(`Network error on ${config.provider}:`, e);
       }
     }

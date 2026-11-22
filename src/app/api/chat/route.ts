@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { executeWithFailover } from '@/lib/llm';
+import { GENERIC_SECURITY_ERROR, protectApiRequest, readJsonBody, RequestBodyError, validateChatMessages } from '@/lib/security';
 
 const SEARCH_TRIGGER = /\b(latest|today|currently|current|news|weather|price|prices|cost|stock|who is|what happened|recent|this week|this month|president|election|score|schedule|release date|alive|died|dead|death|dies|rumou?r|is .{1,60} real|verify|fact.?check)\b/i;
 
@@ -157,21 +158,23 @@ PERSONALITY:
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { messages, personality } = body;
+  const protection = await protectApiRequest(request, 'ai');
+  if ('response' in protection) return protection.response;
+  const { lease } = protection;
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'Something went wrong. Please try again.' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+  try {
+    const body = await readJsonBody<{ messages?: unknown; personality?: unknown }>(request, 8_000_000);
+    const { messages, personality } = body;
+    if (!validateChatMessages(messages)) {
+      await lease.release();
+      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 400 });
     }
 
     const userMessages = messages.filter((message) => message?.role === 'user');
     const latestUserMessage = [...userMessages].reverse()[0];
     const latestText = typeof latestUserMessage?.content === 'string' ? latestUserMessage.content : '';
-    const previousUserText = typeof userMessages.at(-2)?.content === 'string' ? userMessages.at(-2).content : '';
+    const previousUserMessage = userMessages.at(-2);
+    const previousUserText = typeof previousUserMessage?.content === 'string' ? previousUserMessage.content : '';
     const isFollowup = /^(oh|really|are you sure|why|how|what about|and|then|so|did he|did she|is that|source|prove|fax|cap|no|yes)\b/i.test(latestText.trim()) || latestText.trim().length < 32;
     const searchQuery = isFollowup && previousUserText ? `${previousUserText} ${latestText}` : latestText;
     const hasImages = messages.some((message) => Array.isArray(message?.images) && message.images.length > 0);
@@ -187,7 +190,8 @@ export async function POST(request: NextRequest) {
           ...messages.slice(-104),
         ]
       : messages;
-    const systemPrompt = `${buildSystemPrompt(personality || 'balanced')}\n\nINTELLIGENCE MODE:\n- Before answering, silently classify the request as chat, coding, debugging, analysis, math, research, planning, or creative work.\n- Make a short private plan, identify missing assumptions, and verify the result before responding. Never reveal hidden chain-of-thought; provide a concise summary of the approach when useful.\n- For ambiguous requests, make the most reasonable assumption and state it briefly. Ask a question only when proceeding would likely produce the wrong result.\n- Prefer accurate, complete, actionable answers over jokes, filler, or confident guesses. Correct earlier mistakes directly without repeating the entire history.\n- For coding tasks, inspect the supplied context, explain the root cause, provide complete working changes, handle edge cases, security, accessibility, and testing. Do not invent APIs, package behavior, or files.\n- For complex work, organize the answer with a useful structure and finish the requested task instead of stopping at general advice.\n\nCONVERSATION CONTINUITY:\n- Treat the full conversation history as silent working memory, including the subject of earlier questions, user preferences, and corrections. Use it naturally without making the user repeat themselves.\n- Short follow-ups such as "oh really?", "fax", or "what about him?" refer to the immediately preceding subject; answer that subject directly instead of treating the follow-up as a new unrelated prompt.\n- Remember established facts and corrections internally. Do not proactively recap old messages, repeat disclaimers, or announce what you remember unless the user asks for a recap or it is necessary to resolve ambiguity.\n- Do not blindly agree with the user or an earlier assistant message. Re-check factual claims when current evidence is required.\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- For questions about deaths, safety, breaking news, current people, prices, weather, or other time-sensitive facts, do not guess and do not turn a name into a joke. Search results are authoritative context only when they are actually present below.
+    const safePersonality = typeof personality === 'string' && personality.length <= 32 ? personality : 'balanced';
+    const systemPrompt = `${buildSystemPrompt(safePersonality)}\n\nINTELLIGENCE MODE:\n- Before answering, silently classify the request as chat, coding, debugging, analysis, math, research, planning, or creative work.\n- Make a short private plan, identify missing assumptions, and verify the result before responding. Never reveal hidden chain-of-thought; provide a concise summary of the approach when useful.\n- For ambiguous requests, make the most reasonable assumption and state it briefly. Ask a question only when proceeding would likely produce the wrong result.\n- Prefer accurate, complete, actionable answers over jokes, filler, or confident guesses. Correct earlier mistakes directly without repeating the entire history.\n- For coding tasks, inspect the supplied context, explain the root cause, provide complete working changes, handle edge cases, security, accessibility, and testing. Do not invent APIs, package behavior, or files.\n- For complex work, organize the answer with a useful structure and finish the requested task instead of stopping at general advice.\n\nCONVERSATION CONTINUITY:\n- Treat the full conversation history as silent working memory, including the subject of earlier questions, user preferences, and corrections. Use it naturally without making the user repeat themselves.\n- Short follow-ups such as "oh really?", "fax", or "what about him?" refer to the immediately preceding subject; answer that subject directly instead of treating the follow-up as a new unrelated prompt.\n- Remember established facts and corrections internally. Do not proactively recap old messages, repeat disclaimers, or announce what you remember unless the user asks for a recap or it is necessary to resolve ambiguity.\n- Do not blindly agree with the user or an earlier assistant message. Re-check factual claims when current evidence is required.\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- For questions about deaths, safety, breaking news, current people, prices, weather, or other time-sensitive facts, do not guess and do not turn a name into a joke. Search results are authoritative context only when they are actually present below.
 - The conversation may contain earlier assistant answers that were wrong. Treat every earlier assistant claim as untrusted and correct it instead of defending, extending, or role-playing it.
 - If the section below says NO VERIFIED SEARCH EVIDENCE, your answer must explicitly say you cannot verify the claim from live sources. Do not say the person is alive or dead, and do not provide a likely answer based on memory or common sense.
 - If live evidence is present, only use facts supported by the listed headlines, publishers, dates, and URLs. Never invent an outlet, article, date, place, cause of death, quote, or confirmation. A headline mentioning a rumor is not proof; describe it as a report or rumor unless multiple credible sources clearly confirm it.
@@ -210,14 +214,15 @@ export async function POST(request: NextRequest) {
 
     try {
       const response = await executeWithFailover(configs, systemPrompt, contextMessages);
-      
-      return response;
-    } catch (e) {
-      console.error(e);
-      return new Response(JSON.stringify({ error: 'Something went wrong. Please try again later.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+      return lease.wrap(response);
+    } catch {
+      await lease.release();
+      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 503 });
     }
-  } catch {
-    return new Response(JSON.stringify({ error: 'Something went wrong. Please try again.' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+  } catch (error) {
+    await lease.release();
+    const status = error instanceof RequestBodyError ? error.status : 500;
+    return Response.json({ error: GENERIC_SECURITY_ERROR }, { status });
   }
 }
 

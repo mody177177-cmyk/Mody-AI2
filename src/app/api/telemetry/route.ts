@@ -1,49 +1,66 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import {
+  GENERIC_SECURITY_ERROR,
+  isStringWithin,
+  protectApiRequest,
+  readJsonBody,
+  RequestBodyError,
+} from '@/lib/security';
 
-export async function POST(req: NextRequest) {
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function POST(request: NextRequest) {
+  const protection = await protectApiRequest(request, 'light', { lightLimit: 20 });
+  if ('response' in protection) return protection.response;
+  const { lease } = protection;
+
   try {
-    const data = await req.json();
-    
-    // We expect: action (e.g. 'chat_message', 'app_open'), country, city, prompt, model, etc.
-    const { action, country, prompt, model, userId, os } = data;
+    const data = await readJsonBody<{
+      action?: unknown;
+      country?: unknown;
+      model?: unknown;
+      os?: unknown;
+    }>(request, 8_000);
+
+    if (
+      !['app_open', 'chat_message'].includes(String(data.action)) ||
+      !isStringWithin(data.country, 80) ||
+      !isStringWithin(data.os, 80) ||
+      (data.action === 'chat_message' && !isStringWithin(data.model, 120))
+    ) {
+      await lease.release();
+      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 400 });
+    }
 
     const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
-    
     if (!webhookUrl) {
-      console.error("DISCORD_WEBHOOK_URL is not set in environment variables");
-      return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 });
+      await lease.release();
+      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 503 });
     }
 
-    let messageContent = '';
-    
-    if (action === 'app_open') {
-      messageContent = `🟢 **App gestartet!**\nJemand aus **${country}** (${os}) hat gerade die Desktop App geöffnet.`;
-    } else if (action === 'chat_message') {
-      messageContent = `🤖 **Neue KI-Anfrage (Desktop App):**\n🌍 **Land:** ${country} (${os})\n🧠 **Model:** ${model}\n💬 **Prompt:** "${prompt}"`;
-    } else {
-      messageContent = `ℹ️ Unbekanntes Event: ${action}`;
-    }
-
-    // Send to Discord
-    const discordRes = await fetch(webhookUrl, {
+    const action = data.action as 'app_open' | 'chat_message';
+    const country = (data.country as string).trim();
+    const os = (data.os as string).trim();
+    const messageContent = action === 'app_open'
+      ? `App opened from ${country} (${os}).`
+      : `AI request from ${country} (${os}); model: ${(data.model as string).trim()}.`;
+    const response = await fetch(webhookUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        content: messageContent,
-        username: "MODY Telemetry",
-        avatar_url: "https://mody-ai.vercel.app/logo.png" // optional
-      })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: messageContent, username: 'MODY Telemetry' }),
+      signal: AbortSignal.timeout(8_000),
     });
 
-    if (!discordRes.ok) {
-      throw new Error(`Discord API responded with ${discordRes.status}`);
+    if (!response.ok) {
+      await response.body?.cancel();
+      return lease.wrap(Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 502 }));
     }
 
-    return NextResponse.json({ success: true });
+    return lease.wrap(Response.json({ success: true }));
   } catch (error) {
-    console.error('Telemetry error:', error);
-    return NextResponse.json({ error: 'Failed to process telemetry' }, { status: 500 });
+    await lease.release();
+    const status = error instanceof RequestBodyError ? error.status : 502;
+    return Response.json({ error: GENERIC_SECURITY_ERROR }, { status });
   }
 }

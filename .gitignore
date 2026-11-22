@@ -27,3 +27,4 @@ next-env.d.ts
 
 # Large binaries (hosted via GitHub Releases)
 public/*.exe
+.env*

@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@types/react-syntax-highlighter": "^15.5.13",
+    "@upstash/redis": "^1.41.0",
     "@vercel/analytics": "^2.0.1",
+    "botid": "^1.5.13",
     "clsx": "^2.1.1",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",

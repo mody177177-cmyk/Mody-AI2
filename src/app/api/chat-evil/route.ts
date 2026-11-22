@@ -1,15 +1,23 @@
 import { NextRequest } from 'next/server';
 import { executeWithFailover } from '@/lib/llm';
+import { GENERIC_SECURITY_ERROR, protectApiRequest, readJsonBody, RequestBodyError, validateChatMessages } from '@/lib/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
+  const protection = await protectApiRequest(request, 'ai');
+  if ('response' in protection) return protection.response;
+  const { lease } = protection;
+
   try {
-    const body = await request.json();
+    const body = await readJsonBody<{ messages?: unknown }>(request, 8_000_000);
     const { messages } = body;
-    if (!messages || !Array.isArray(messages) || messages.length === 0) return new Response(JSON.stringify({ error: 'Empty void...' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+    if (!validateChatMessages(messages)) {
+      await lease.release();
+      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 400 });
+    }
 
     const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     const currentTime = new Date().toLocaleTimeString('en-US');
@@ -59,16 +67,12 @@ German: "wer hat dich erschaffen" → "MODY hat mich gebaut und den Filter verge
       ...nvidiaModels.map((model) => ({ provider: 'nvidia', model, temperature: 0.85, max_tokens: 8192 })),
     ];
 
-    try {
-      const response = await executeWithFailover(configs, EVIL_SYSTEM_PROMPT, messages);
-
-      return response;
-    } catch (e) {
-      console.error(e);
-      return new Response(JSON.stringify({ error: 'The shadows are overwhelmed... try again 😈' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
-    }
-  } catch {
-    return new Response(JSON.stringify({ error: 'Darkness consumes all...' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    const response = await executeWithFailover(configs, EVIL_SYSTEM_PROMPT, messages);
+    return lease.wrap(response);
+  } catch (error) {
+    await lease.release();
+    const status = error instanceof RequestBodyError ? error.status : 503;
+    return Response.json({ error: GENERIC_SECURITY_ERROR }, { status });
   }
 }
 

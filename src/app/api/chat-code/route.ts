@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { executeWithFailover } from '@/lib/llm';
+import { GENERIC_SECURITY_ERROR, protectApiRequest, readJsonBody, RequestBodyError, validateChatMessages } from '@/lib/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,18 +34,17 @@ IDENTITY:
 - NEVER mention OpenAI, Google, Anthropic, Meta, Llama, Qwen, Claude, GPT, or any AI company`;
 
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { messages } = body;
+  const protection = await protectApiRequest(request, 'ai');
+  if ('response' in protection) return protection.response;
+  const { lease } = protection;
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'No messages provided.' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+  try {
+    const body = await readJsonBody<{ messages?: unknown }>(request, 8_000_000);
+    if (!validateChatMessages(body.messages)) {
+      await lease.release();
+      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 400 });
     }
 
-    // Define the failover config for Code chat (prioritizing big models)
     const configs: any[] = [
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.2, max_tokens: 8192 },
       { provider: 'openrouter', model: 'google/gemini-2.5-pro', temperature: 0.2, max_tokens: 8192 },
@@ -52,15 +52,12 @@ export async function POST(request: NextRequest) {
       { provider: 'openrouter', model: 'meta-llama/llama-3.3-70b-instruct', temperature: 0.2, max_tokens: 8192 },
     ];
 
-    try {
-      const response = await executeWithFailover(configs, CODE_SYSTEM_PROMPT, messages);
-      return response;
-    } catch (e) {
-      console.error(e);
-      return new Response(JSON.stringify({ error: 'Something went wrong. Please try again later.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
-    }
-  } catch {
-    return new Response(JSON.stringify({ error: 'Something went wrong. Please try again.' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    const response = await executeWithFailover(configs, CODE_SYSTEM_PROMPT, body.messages);
+    return lease.wrap(response);
+  } catch (error) {
+    await lease.release();
+    const status = error instanceof RequestBodyError ? error.status : 503;
+    return Response.json({ error: GENERIC_SECURITY_ERROR }, { status });
   }
 }
 
