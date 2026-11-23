@@ -32,11 +32,19 @@ interface LLMConfig {
   reasoning?: { effort: 'low' | 'medium' | 'high' };
 }
 
+type LLMExecutionDependencies = {
+  fetchImpl?: typeof fetch;
+  recordProviderAttempt?: () => Promise<number>;
+};
+
 export async function executeWithFailover(
   configs: LLMConfig[],
   systemPrompt: string,
-  messages: { role: string; content: string; images?: string[] }[]
+  messages: { role: string; content: string; images?: string[] }[],
+  dependencies: LLMExecutionDependencies = {},
 ): Promise<Response> {
+  const fetchImpl = dependencies.fetchImpl ?? fetch;
+  const admitProviderAttempt = dependencies.recordProviderAttempt ?? recordProviderAttempt;
   // Format messages to handle images (multimodal)
   const cleanMessages = messages.map(msg => {
     if (msg.images && msg.images.length > 0) {
@@ -120,7 +128,7 @@ export async function executeWithFailover(
 
       try {
         try {
-          if (await recordProviderAttempt() !== 1) throw new ProviderAdmissionError();
+          if (await admitProviderAttempt() !== 1) throw new ProviderAdmissionError();
         } catch {
           throw new ProviderAdmissionError();
         }
@@ -140,7 +148,7 @@ export async function executeWithFailover(
 
         let requestModel = config.model;
         if (config.provider === 'experiential' && requestModel === 'free-auto') {
-          const modelsResponse = await fetch('https://api.experientiallabs.ai/v1/models', { headers: { Authorization: `Bearer ${key}` } });
+          const modelsResponse = await fetchImpl('https://api.experientiallabs.ai/v1/models', { headers: { Authorization: `Bearer ${key}` } });
           if (!modelsResponse.ok) continue;
           const modelsPayload = await modelsResponse.json() as { data?: Array<{ id?: string; pricing?: { prompt?: string | number; completion?: string | number } }> };
           const freeModels = (modelsPayload.data || []).filter((model) => {
@@ -156,7 +164,7 @@ export async function executeWithFailover(
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 60000);
 
-        const response = await fetch(endpoint, {
+        const response = await fetchImpl(endpoint, {
           method: 'POST',
           headers,
           signal: controller.signal,
@@ -176,11 +184,11 @@ export async function executeWithFailover(
           console.warn(`[MODY] ${config.provider}/${config.model} returned ${response.status}: ${detail}`);
           if ((response.status === 400 || response.status === 404 || response.status === 422) && config.reasoning) {
             try {
-              if (await recordProviderAttempt() !== 1) throw new ProviderAdmissionError();
+              if (await admitProviderAttempt() !== 1) throw new ProviderAdmissionError();
             } catch {
               throw new ProviderAdmissionError();
             }
-            const retry = await fetch(endpoint, {
+            const retry = await fetchImpl(endpoint, {
               method: 'POST',
               headers,
               body: JSON.stringify({

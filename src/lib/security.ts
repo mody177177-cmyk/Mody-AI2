@@ -311,6 +311,11 @@ export type ChatMessage = {
   images?: string[];
 };
 
+export function compactChatMessages(value: unknown): unknown {
+  if (!Array.isArray(value) || value.length <= 120) return value;
+  return [...value.slice(0, 16), ...value.slice(-104)];
+}
+
 export function validateChatMessages(value: unknown): value is ChatMessage[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > 120) return false;
   let totalTextLength = 0;
@@ -391,6 +396,17 @@ export async function noteAbusiveAttempt(redis: Redis, sessionKey: string, ipKey
 
 export type ProtectionKind = 'ai' | 'expensive' | 'light';
 
+export async function recordRateLimitAbuse(
+  redis: Redis,
+  sessionKey: string,
+  ipKey: string,
+  kind: ProtectionKind,
+  escalateLightRateLimit = true,
+) {
+  if (kind === 'light' && !escalateLightRateLimit) return;
+  await noteAbusiveAttempt(redis, sessionKey, ipKey);
+}
+
 export type ProtectionLease = {
   sessionId: string;
   release: () => Promise<void>;
@@ -440,7 +456,7 @@ export function wrapResponseWithLease(response: Response, hasLease: boolean, rel
 export async function protectApiRequest(
   request: Request,
   kind: ProtectionKind = 'ai',
-  options: { detectBots?: boolean; lightLimit?: number } = {},
+  options: { detectBots?: boolean; lightLimit?: number; escalateLightRateLimit?: boolean } = {},
 ): Promise<ProtectionResult> {
   let redis: Redis;
   let globalRequestState: number;
@@ -501,7 +517,7 @@ export async function protectApiRequest(
       const sessionRequests = await incrementSecurityWindow(redis, `${RATE_LIMIT_PREFIX}:requests:light:${sessionKey}`, 60);
       const maxRequests = options.lightLimit ?? 90;
       if (sessionRequests > maxRequests) {
-        await noteAbusiveAttempt(redis, sessionKey, ipKey);
+        await recordRateLimitAbuse(redis, sessionKey, ipKey, kind, options.escalateLightRateLimit);
         return { response: securityResponse(429) };
       }
     } else {

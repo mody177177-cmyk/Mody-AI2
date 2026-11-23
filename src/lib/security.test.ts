@@ -3,7 +3,10 @@ import test from 'node:test';
 import type { Redis } from '@upstash/redis';
 import {
   acquireGlobalConcurrencySlot,
+  compactChatMessages,
   noteAbusiveAttempt,
+  validateChatMessages,
+  recordRateLimitAbuse,
   recordGlobalApiRequest,
   recordProviderAttempt,
   SECURITY_COOLDOWN_MS,
@@ -184,6 +187,47 @@ test('abuse counters stay atomic and the existing cooldown and cadence remain un
   assert.equal(redis.cooldowns.get('mody:security:v1:cooldown:session:session'), SECURITY_COOLDOWN_MS);
   assert.equal(redis.cooldowns.has('mody:security:v1:cooldown:ip:ip'), false);
   assert.equal(redis.evalCalls, 20);
+});
+
+test('chat history is bounded before validation at 120, 121, and larger sizes', () => {
+  const makeMessages = (count: number) => Array.from({ length: count }, (_, index) => ({
+    role: index % 2 === 0 ? 'user' as const : 'assistant' as const,
+    content: `message-${index}`,
+  }));
+
+  const atLimit = makeMessages(120);
+  assert.equal(compactChatMessages(atLimit), atLimit);
+  assert.equal(validateChatMessages(compactChatMessages(atLimit)), true);
+  const overLimit = makeMessages(121);
+  const compactedOverLimit = compactChatMessages(overLimit);
+  assert.equal(validateChatMessages(compactedOverLimit), true);
+  assert.deepEqual(compactedOverLimit, [
+    ...makeMessages(121).slice(0, 16),
+    ...makeMessages(121).slice(-104),
+  ]);
+  const longer = compactChatMessages(makeMessages(260));
+  assert.ok(Array.isArray(longer));
+  assert.equal(validateChatMessages(longer), true);
+  assert.equal(longer.length, 120);
+  assert.equal(longer[0].content, 'message-0');
+  assert.equal(longer[15].content, 'message-15');
+  assert.equal(longer[16].content, 'message-156');
+  assert.equal(longer[119].content, 'message-259');
+});
+
+test('passive light polling limits do not escalate, while genuine abuse still cools down', async () => {
+  const redis = new AtomicRedisMock();
+
+  await Promise.all(Array.from({ length: 200 }, () =>
+    recordRateLimitAbuse(asRedis(redis), 'poll-session', 'poll-ip', 'light', false),
+  ));
+  assert.equal(redis.counts.size, 0);
+  assert.equal(redis.cooldowns.size, 0);
+
+  await Promise.all(Array.from({ length: 10 }, () =>
+    recordRateLimitAbuse(asRedis(redis), 'abusive-session', 'abusive-ip', 'ai'),
+  ));
+  assert.equal(redis.cooldowns.get('mody:security:v1:cooldown:session:abusive-session'), SECURITY_COOLDOWN_MS);
 });
 
 test('stream completion, cancellation, and errors release a lease exactly once', async (t) => {

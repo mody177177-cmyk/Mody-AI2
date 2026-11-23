@@ -20,7 +20,7 @@ function usageKey(day: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const protection = await protectApiRequest(request, 'light', { lightLimit: 90 });
+  const protection = await protectApiRequest(request, 'light', { lightLimit: 90, escalateLightRateLimit: false });
   if ('response' in protection) return protection.response;
   const { lease } = protection;
 

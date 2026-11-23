@@ -18,7 +18,7 @@ const API_LOGS_KEY = 'mody:stats:api-logs:v1';
 const PROVIDERS = new Set(['groq', 'gemini', 'openrouter', 'xkiro', 'nvidia', 'gateway', 'zenmux', 'bazaarlink', 'sambanova', 'aimlapi', 'experiential']);
 
 export async function GET(request: NextRequest) {
-  const protection = await protectApiRequest(request, 'light', { lightLimit: 180 });
+  const protection = await protectApiRequest(request, 'light', { lightLimit: 180, escalateLightRateLimit: false });
   if ('response' in protection) return protection.response;
   const { lease } = protection;
 
