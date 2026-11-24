@@ -603,16 +603,16 @@ export function isAdminTokenValid(candidate: string | null | undefined) {
   return candidateBuffer.length === expectedBuffer.length && timingSafeEqual(candidateBuffer, expectedBuffer);
 }
 
-export function createSessionSigningCookie(token: string) {
-  return {
-    name: sessionCookieName(),
-    value: token,
-    options: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
-      path: '/',
-      maxAge: SESSION_LIFETIME_SECONDS,
-    },
-  };
+export function createSessionSigningCookie(token: string, secure = process.env.NODE_ENV === 'production') {
+  const attributes = [
+    `${sessionCookieName()}=${token}`,
+    'Path=/',
+    `Max-Age=${SESSION_LIFETIME_SECONDS}`,
+    'HttpOnly',
+    secure ? 'Secure' : '',
+    secure ? 'SameSite=None' : 'SameSite=Lax',
+    secure ? 'Partitioned' : '',
+  ].filter(Boolean);
+
+  return attributes.join('; ');
 }

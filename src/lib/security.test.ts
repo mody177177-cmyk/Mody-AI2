@@ -4,6 +4,7 @@ import type { Redis } from '@upstash/redis';
 import {
   acquireGlobalConcurrencySlot,
   compactChatMessages,
+  createSessionSigningCookie,
   noteAbusiveAttempt,
   validateChatMessages,
   recordRateLimitAbuse,
@@ -114,6 +115,23 @@ test.after(() => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+});
+
+test('HTTPS session cookies work in embedded preview contexts', () => {
+  const cookie = createSessionSigningCookie('signed-session-token', true);
+
+  assert.match(cookie, /; Secure(?:;|$)/);
+  assert.match(cookie, /; SameSite=None(?:;|$)/);
+  assert.match(cookie, /; Partitioned(?:;|$)/);
+  assert.match(cookie, /; HttpOnly(?:;|$)/);
+});
+
+test('local HTTP session cookies remain usable without secure transport', () => {
+  const cookie = createSessionSigningCookie('signed-session-token', false);
+
+  assert.match(cookie, /; SameSite=Lax(?:;|$)/);
+  assert.doesNotMatch(cookie, /; Secure(?:;|$)/);
+  assert.doesNotMatch(cookie, /; Partitioned(?:;|$)/);
 });
 
 test('shared concurrency admits no more than the configured cap atomically', async () => {

@@ -33,8 +33,11 @@ export default function proxy(request: NextRequest) {
     if (!verifySessionToken(currentToken)) {
       const token = createSessionToken();
       if (token) {
-        const cookie = createSessionSigningCookie(token);
-        response.cookies.set(cookie.name, cookie.value, cookie.options);
+        const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+        const secure = process.env.NODE_ENV === 'production'
+          || request.nextUrl.protocol === 'https:'
+          || forwardedProto === 'https';
+        response.headers.append('Set-Cookie', createSessionSigningCookie(token, secure));
       }
     }
   }
