@@ -38,6 +38,7 @@ export default function Sidebar({
   const [clickCount, setClickCount] = useState(0);
   const [showPwd, setShowPwd] = useState(false);
   const [pwdInput, setPwdInput] = useState('');
+  const [adminToken, setAdminToken] = useState('');
   const [showAdmin, setShowAdmin] = useState(false);
 
   const handleSecretClick = () => {
@@ -47,10 +48,25 @@ export default function Sidebar({
     });
   };
 
-  const handlePwdSubmit = (e: React.FormEvent) => {
+  const handlePwdSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pwdInput === '1w2q3r4e5tr') { setShowPwd(false); setPwdInput(''); setShowAdmin(true); }
-    else { setShowPwd(false); setPwdInput(''); }
+    try {
+      const response = await fetch('/api/stats?action=get', {
+        headers: { Authorization: `Bearer ${pwdInput}` },
+        cache: 'no-store',
+      });
+      if (response.ok) {
+        setAdminToken(pwdInput);
+        setShowPwd(false);
+        setPwdInput('');
+        setShowAdmin(true);
+        return;
+      }
+    } catch {
+      // Keep failed authentication silent to preserve the existing flow.
+    }
+    setPwdInput('');
+    setShowPwd(false);
   };
 
   const sortedThreads = [...threads].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -276,7 +292,7 @@ export default function Sidebar({
         )}
       </AnimatePresence>
 
-      {showAdmin && <AdminDashboard onClose={() => setShowAdmin(false)} />}
+      {showAdmin && <AdminDashboard token={adminToken} onClose={() => { setShowAdmin(false); setAdminToken(''); }} />}
     </>
   );
 }

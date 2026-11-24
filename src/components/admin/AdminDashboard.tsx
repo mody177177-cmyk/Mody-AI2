@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { ShieldAlert, Globe, Activity, Terminal, Cpu, X, Server } from 'lucide-react';
 import { useTheme } from '@/components/providers/ThemeProvider';
 
-export default function AdminDashboard({ onClose }: { onClose: () => void }) {
+export default function AdminDashboard({ onClose, token }: { onClose: () => void; token: string }) {
   const [stats, setStats] = useState<any>(null);
   const [isClient, setIsClient] = useState(false);
   const { theme } = useTheme();
@@ -14,18 +14,23 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     setIsClient(true);
     const fetchStats = async () => {
       try {
-        const res = await fetch('/api/stats?action=get&pwd=1w2q3r4e5tr');
+        const res = await fetch('/api/stats?action=get', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
         if (res.ok) {
           const data = await res.json();
           setStats(data);
         }
-      } catch (e) {}
+      } catch {
+        // Keep the existing dashboard silent when the network is unavailable.
+      }
     };
 
     fetchStats();
     const interval = setInterval(fetchStats, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [token]);
 
   if (!isClient) return null;
 

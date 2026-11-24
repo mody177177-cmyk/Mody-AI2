@@ -1,39 +1,60 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import {
+  GENERIC_SECURITY_ERROR,
+  getSecurityRedis,
+  protectApiRequest,
+  readJsonBody,
+  RequestBodyError,
+} from '@/lib/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// In-memory counter — persists across warm Vercel invocations, resets on cold start
-// Each entry: { day: "YYYY-MM-DD", tokens: number }
-let globalUsage = { day: '', tokens: 0 };
-
-function getTodayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function currentDay() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function ensureToday() {
-  const today = getTodayStr();
-  if (globalUsage.day !== today) {
-    globalUsage = { day: today, tokens: 0 };
+function usageKey(day: string) {
+  return `mody:usage:informational:${day}`;
+}
+
+export async function GET(request: NextRequest) {
+  const protection = await protectApiRequest(request, 'light', { lightLimit: 90, escalateLightRateLimit: false });
+  if ('response' in protection) return protection.response;
+  const { lease } = protection;
+
+  try {
+    const day = currentDay();
+    const tokens = Number(await getSecurityRedis().get(usageKey(day))) || 0;
+    return lease.wrap(Response.json({ day, tokens }));
+  } catch {
+    await lease.release();
+    return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 503 });
   }
 }
 
-// GET: return current global usage
-export async function GET() {
-  ensureToday();
-  return NextResponse.json({ day: globalUsage.day, tokens: globalUsage.tokens });
-}
+export async function POST(request: NextRequest) {
+  const protection = await protectApiRequest(request, 'light', { lightLimit: 90 });
+  if ('response' in protection) return protection.response;
+  const { lease } = protection;
 
-// POST: increment global usage { tokens: number }
-export async function POST(req: NextRequest) {
-  ensureToday();
   try {
-    const body = await req.json();
-    const amount = Math.max(0, Math.min(50000, Number(body.tokens) || 0));
-    globalUsage.tokens += amount;
-    return NextResponse.json({ day: globalUsage.day, tokens: globalUsage.tokens });
-  } catch {
-    return NextResponse.json({ error: 'bad request' }, { status: 400 });
+    const body = await readJsonBody<{ tokens?: unknown }>(request, 1_024);
+    const amount = body.tokens;
+    if (!Number.isSafeInteger(amount) || Number(amount) < 1 || Number(amount) > 50_000) {
+      await lease.release();
+      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 400 });
+    }
+
+    const day = currentDay();
+    const redis = getSecurityRedis();
+    const total = await redis.incrby(usageKey(day), Number(amount));
+    if (total === Number(amount)) await redis.expire(usageKey(day), 172_800);
+    return lease.wrap(Response.json({ day, tokens: total }));
+  } catch (error) {
+    await lease.release();
+    const status = error instanceof RequestBodyError ? error.status : 503;
+    return Response.json({ error: GENERIC_SECURITY_ERROR }, { status });
   }
 }
