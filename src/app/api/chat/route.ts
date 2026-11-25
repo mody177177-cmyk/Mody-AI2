@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { executeWithFailover } from '@/lib/llm';
+import { executeWithFailover, ProviderFailoverError } from '@/lib/llm';
 import { compactChatMessages, GENERIC_SECURITY_ERROR, protectApiRequest, readJsonBody, RequestBodyError, validateChatMessages } from '@/lib/security';
 
 const SEARCH_TRIGGER = /\b(latest|today|currently|current|news|weather|price|prices|cost|stock|who is|what happened|recent|this week|this month|president|election|score|schedule|release date|alive|died|dead|death|dies|rumou?r|is .{1,60} real|verify|fact.?check)\b/i;
@@ -207,9 +207,10 @@ export async function POST(request: NextRequest) {
     try {
       const response = await executeWithFailover(configs, systemPrompt, contextMessages);
       return lease.wrap(response);
-    } catch {
+    } catch (error) {
       await lease.release();
-      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 503 });
+      const message = error instanceof ProviderFailoverError ? error.message : GENERIC_SECURITY_ERROR;
+      return Response.json({ error: message }, { status: 503 });
     }
   } catch (error) {
     await lease.release();

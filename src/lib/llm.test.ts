@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { executeWithFailover } from '@/lib/llm';
+import { executeWithFailover, ProviderFailoverError } from '@/lib/llm';
 
 const originalKeys = new Map(['XKIRO_API_KEY', 'XKIRO_API_KEYS', 'NVIDIA_API_KEY', 'NVIDIA_API_KEYS'].map((name) => [name, process.env[name]]));
+const configs = [
+  { provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 },
+  { provider: 'nvidia', model: 'nvidia/test-model', temperature: 0.7, max_tokens: 8 },
+];
+const successStream = (content: string) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`;
+const dependencies = (fetchImpl: typeof fetch, extra: { timeoutMs?: number; sleepImpl?: (milliseconds: number) => Promise<void> } = {}) => ({
+  fetchImpl,
+  recordProviderAttempt: async () => 1,
+  ...extra,
+});
+
 test.before(() => {
   process.env.XKIRO_API_KEY = 'test-xkiro-key';
   process.env.XKIRO_API_KEYS = '';
@@ -16,51 +27,177 @@ test.after(() => {
   }
 });
 
-test('streaming response completes with the existing SSE format', async () => {
-  const source = 'data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n';
+test('uses XKIRO when its complete stream succeeds', async () => {
+  const attempts: string[] = [];
   const response = await executeWithFailover(
-    [{ provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 }],
+    configs,
     'system',
     [{ role: 'user', content: 'hello' }],
-    {
-      fetchImpl: async () => new Response(source, { status: 200 }),
-      recordProviderAttempt: async () => 1,
-    },
+    dependencies(async (input) => {
+      attempts.push(String(input));
+      return new Response(successStream('hello'), { status: 200 });
+    }),
   );
 
-  assert.equal(response.headers.get('content-type'), 'text/event-stream');
-  const streamed = await response.text();
-  assert.ok(streamed.startsWith('data: {"content":"hello"}'));
-  assert.equal(streamed.split('[DONE]').length - 1, 2);
+  assert.deepEqual(attempts, ['https://api.xkiro.com/v1/chat/completions']);
+  assert.match(await response.text(), /"content":"hello"/);
 });
 
-test('provider errors fail over without changing the streamed response format', async () => {
+test('HTTP 500 from XKIRO attempts NVIDIA and returns its full response with the original context', async () => {
   const attempts: string[] = [];
-  const source = 'data: {"choices":[{"delta":{"content":"recovered"}}]}\n\ndata: [DONE]\n\n';
-  const response = await executeWithFailover(
-    [
-      { provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 },
-      { provider: 'nvidia', model: 'nvidia/test-model', temperature: 0.7, max_tokens: 8 },
-    ],
-    'system',
-    [{ role: 'user', content: 'hello' }],
-    {
-      fetchImpl: async (input) => {
-        const endpoint = String(input);
-        attempts.push(endpoint);
-        return endpoint.includes('xkiro')
-          ? new Response('provider unavailable', { status: 503 })
-          : new Response(source, { status: 200 });
-      },
-      recordProviderAttempt: async () => 1,
-    },
-  );
+  const conversation = [
+    { role: 'user', content: 'previous question' },
+    { role: 'assistant', content: 'previous answer' },
+    { role: 'user', content: 'follow-up question' },
+  ];
+  let nvidiaBody: { messages: Array<{ role: string; content: string }> } | undefined;
+  const response = await executeWithFailover(configs, 'system prompt', conversation, dependencies(async (input, init) => {
+    const endpoint = String(input);
+    attempts.push(endpoint);
+    if (endpoint.includes('xkiro')) return new Response('provider unavailable', { status: 500 });
+    nvidiaBody = JSON.parse(String(init?.body));
+    return new Response(successStream('complete NVIDIA response'), { status: 200 });
+  }));
 
   assert.deepEqual(attempts, [
     'https://api.xkiro.com/v1/chat/completions',
     'https://integrate.api.nvidia.com/v1/chat/completions',
   ]);
+  assert.deepEqual(nvidiaBody?.messages, [{ role: 'system', content: 'system prompt' }, ...conversation]);
   const streamed = await response.text();
-  assert.ok(streamed.startsWith('data: {"content":"recovered"}'));
-  assert.equal(streamed.split('[DONE]').length - 1, 2);
+  assert.match(streamed, /complete NVIDIA response/);
+  assert.equal(streamed.split('[DONE]').length - 1, 1);
+});
+
+test('a provider timeout aborts XKIRO and attempts NVIDIA', async () => {
+  const attempts: string[] = [];
+  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies((async (input, init) => {
+    const endpoint = String(input);
+    attempts.push(endpoint);
+    if (endpoint.includes('nvidia')) return new Response(successStream('recovered after timeout'), { status: 200 });
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    });
+  }) as typeof fetch, { timeoutMs: 5 }));
+
+  assert.deepEqual(attempts, [
+    'https://api.xkiro.com/v1/chat/completions',
+    'https://integrate.api.nvidia.com/v1/chat/completions',
+  ]);
+  assert.match(await response.text(), /recovered after timeout/);
+});
+
+test('a connection failure from XKIRO attempts NVIDIA', async () => {
+  const attempts: string[] = [];
+  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) => {
+    const endpoint = String(input);
+    attempts.push(endpoint);
+    if (endpoint.includes('xkiro')) throw new TypeError('fetch failed');
+    return new Response(successStream('connection recovered'), { status: 200 });
+  }));
+
+  assert.equal(attempts.length, 2);
+  assert.match(await response.text(), /connection recovered/);
+});
+
+test('HTTP 429 honors the existing bounded Retry-After delay before failing over', async () => {
+  const attempts: string[] = [];
+  const waits: number[] = [];
+  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) => {
+    const endpoint = String(input);
+    attempts.push(endpoint);
+    return endpoint.includes('xkiro')
+      ? new Response('rate limited', { status: 429, headers: { 'Retry-After': '0' } })
+      : new Response(successStream('after rate limit'), { status: 200 });
+  }, { sleepImpl: async (milliseconds) => { waits.push(milliseconds); } }));
+
+  assert.deepEqual(waits, [250]);
+  assert.equal(attempts.length, 2);
+  assert.match(await response.text(), /after rate limit/);
+});
+
+for (const status of [401, 403]) {
+  test(`HTTP ${status} is treated as a provider configuration failure and allows configured fallback`, async () => {
+    const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
+      String(input).includes('xkiro')
+        ? new Response('invalid key', { status })
+        : new Response(successStream('fallback available'), { status: 200 }),
+    ));
+
+    assert.match(await response.text(), /fallback available/);
+  });
+}
+
+test('invalid provider keys produce a safe configuration error when all configured providers reject authentication', async () => {
+  await assert.rejects(
+    executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
+      new Response('secret invalid-key detail', { status: String(input).includes('xkiro') ? 401 : 403 }),
+    )),
+    (error: unknown) => error instanceof ProviderFailoverError
+      && error.message === 'AI provider configuration is unavailable. Please contact support.'
+      && !error.message.includes('secret'),
+  );
+});
+
+test('a streaming HTTP error event retries without exposing its provider text', async () => {
+  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
+    String(input).includes('xkiro')
+      ? new Response('data: {"error":{"message":"Server, we are on it"}}\n\n', { status: 200 })
+      : new Response(successStream('clean fallback'), { status: 200 }),
+  ));
+
+  const streamed = await response.text();
+  assert.match(streamed, /clean fallback/);
+  assert.doesNotMatch(streamed, /Server, we are on it/);
+});
+
+test('plain server-error messages in a successful HTTP stream trigger fallback', async () => {
+  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
+    String(input).includes('xkiro')
+      ? new Response('data: {"message":"Server, we are on it"}\n\ndata: [DONE]\n\n', { status: 200 })
+      : new Response(successStream('fallback after provider error'), { status: 200 }),
+  ));
+
+  const streamed = await response.text();
+  assert.match(streamed, /fallback after provider error/);
+  assert.doesNotMatch(streamed, /Server, we are on it/);
+});
+
+test('a partially emitted provider stream is discarded before the fallback response', async () => {
+  const partialStream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(successStream('incomplete XKIRO text').replace('data: [DONE]\n\n', '')));
+      controller.error(new Error('connection dropped during stream'));
+    },
+  });
+  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
+    String(input).includes('xkiro')
+      ? new Response(partialStream, { status: 200 })
+      : new Response(successStream('complete NVIDIA text'), { status: 200 }),
+  ));
+
+  const streamed = await response.text();
+  assert.match(streamed, /complete NVIDIA text/);
+  assert.doesNotMatch(streamed, /incomplete XKIRO text/);
+  assert.equal(streamed.split('[DONE]').length - 1, 1);
+});
+
+test('clear safe error is returned when all configured providers fail', async () => {
+  await assert.rejects(
+    executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async () => new Response('down', { status: 503 }))),
+    (error: unknown) => error instanceof ProviderFailoverError && error.message === 'AI services are temporarily unavailable. Please try again shortly.',
+  );
+});
+
+test('one successful SSE stream emits only one completion marker', async () => {
+  const response = await executeWithFailover(
+    [{ provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 }],
+    'system',
+    [{ role: 'user', content: 'hello' }],
+    dependencies(async () => new Response(`${successStream('hello')}data: [DONE]\n\n`, { status: 200 })),
+  );
+
+  const streamed = await response.text();
+  assert.match(streamed, /"content":"hello"/);
+  assert.equal(streamed.split('[DONE]').length - 1, 1);
 });
