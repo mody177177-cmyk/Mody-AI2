@@ -1,5 +1,13 @@
+import type { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata(
+  '/copyright',
+  'Copyright Notice | MODY AI',
+  'Read the copyright and intellectual property notice for the MODY AI website.',
+);
 
 export default function CopyrightNotice() {
   return (

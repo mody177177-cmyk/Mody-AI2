@@ -1,5 +1,13 @@
+import type { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata(
+  '/privacy',
+  'Privacy Policy | MODY AI',
+  'Read how MODY AI handles information when you use the website and AI chat service.',
+);
 
 export default function PrivacyPolicy() {
   return (

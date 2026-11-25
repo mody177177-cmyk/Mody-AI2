@@ -1,5 +1,13 @@
+import type { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata(
+  '/acceptable-use',
+  'Acceptable Use Policy | MODY AI',
+  'Review the acceptable use rules for the MODY AI website and AI chat.',
+);
 
 export default function AcceptableUsePolicy() {
   return (

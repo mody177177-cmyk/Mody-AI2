@@ -1,51 +1,63 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { Analytics } from "@vercel/analytics/next";
-import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { Analytics } from '@vercel/analytics/next';
+import { ThemeProvider } from '@/components/providers/ThemeProvider';
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_IMAGE } from '@/lib/seo';
+import './globals.css';
 
-const siteUrl = new URL("https://mody-ai.vercel.app");
-const pageTitle = "Mody AI | Free AI Chat";
-const pageDescription =
-  "Chat with free AI models in one focused workspace. Ask questions, explore ideas, and choose a model for your task.";
+const pageTitle = 'MODY AI – Free AI Chatbot & Multiple AI Models Online';
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl,
+  metadataBase: new URL(SITE_URL),
   title: pageTitle,
-  description: pageDescription,
-  applicationName: "Mody AI",
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
   alternates: {
-    canonical: "/",
+    canonical: '/',
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
   },
   icons: {
-    icon: [{ url: "/icon.png", type: "image/png", sizes: "512x512" }],
-    apple: [{ url: "/icon.png", type: "image/png", sizes: "512x512" }],
+    icon: [{ url: '/icon.png', type: 'image/png', sizes: '512x512' }],
+    apple: [{ url: '/icon.png', type: 'image/png', sizes: '512x512' }],
   },
   openGraph: {
-    type: "website",
-    url: "/",
-    siteName: "Mody AI",
+    type: 'website',
+    url: '/',
+    siteName: SITE_NAME,
     title: pageTitle,
-    description: pageDescription,
+    description: DEFAULT_DESCRIPTION,
     images: [
       {
-        url: "/og-mody-ai.png",
+        url: SOCIAL_IMAGE,
         width: 1200,
         height: 630,
-        alt: "Mody AI, free AI chat in one focused workspace",
+        alt: 'MODY AI — free online AI chat for questions, coding, and ideas',
       },
     ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: 'summary_large_image',
     title: pageTitle,
-    description: pageDescription,
-    images: ["/og-mody-ai.png"],
+    description: DEFAULT_DESCRIPTION,
+    images: [SOCIAL_IMAGE],
   },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  userScalable: true,
+  themeColor: '#050505',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

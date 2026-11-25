@@ -1,5 +1,13 @@
+import type { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata(
+  '/legal',
+  'Legal Contact | MODY AI',
+  'Find contact information for legal inquiries and policy questions about MODY AI.',
+);
 
 export default function LegalContact() {
   return (

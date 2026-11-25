@@ -1,5 +1,13 @@
+import type { Metadata } from 'next';
 import Navbar from '@/components/marketing/Navbar';
 import Footer from '@/components/marketing/Footer';
+import { createPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPageMetadata(
+  '/terms',
+  'Terms of Use | MODY AI',
+  'Review the terms for using the MODY AI website and online AI chat.',
+);
 
 export default function TermsOfUse() {
   return (
