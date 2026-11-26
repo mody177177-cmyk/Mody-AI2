@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { executeWithFailover } from '@/lib/llm';
+import { executeWithFailover, ProviderFailoverError } from '@/lib/llm';
+import { getAvailableXkiroFreeModels } from '@/lib/xkiro-models';
 import { compactChatMessages, GENERIC_SECURITY_ERROR, protectApiRequest, readJsonBody, RequestBodyError, validateChatMessages } from '@/lib/security';
 
 const SEARCH_TRIGGER = /\b(latest|today|currently|current|news|weather|price|prices|cost|stock|who is|what happened|recent|this week|this month|president|election|score|schedule|release date|alive|died|dead|death|dies|rumou?r|is .{1,60} real|verify|fact.?check)\b/i;
@@ -191,10 +192,7 @@ export async function POST(request: NextRequest) {
 - When a current factual claim has already been corrected in this conversation, remember the correction silently. Do not restate the correction, the old answer, the search limitation, or the subject unless the user explicitly asks about that claim again.
 - For a direct death question with no verified evidence, answer briefly: "I can't verify that from live sources right now. I won't guess." Do not add jokes or repeat that sentence in later unrelated replies.${searchContext}`;
 
-    const xkiroModels = (process.env.XKIRO_FREE_MODELS || 'mistralai/ministral-3b')
-      .split(',')
-      .map((model) => model.trim())
-      .filter(Boolean);
+    const xkiroModels = await getAvailableXkiroFreeModels();
     const nvidiaModels = (process.env.NVIDIA_FREE_MODELS || 'nvidia/llama-3.1-nemotron-51b-instruct,mistralai/mistral-7b-instruct-v0.3')
       .split(',')
       .map((model) => model.trim())
@@ -207,9 +205,10 @@ export async function POST(request: NextRequest) {
     try {
       const response = await executeWithFailover(configs, systemPrompt, contextMessages);
       return lease.wrap(response);
-    } catch {
+    } catch (error) {
       await lease.release();
-      return Response.json({ error: GENERIC_SECURITY_ERROR }, { status: 503 });
+      const message = error instanceof ProviderFailoverError ? error.message : GENERIC_SECURITY_ERROR;
+      return Response.json({ error: message }, { status: 503 });
     }
   } catch (error) {
     await lease.release();

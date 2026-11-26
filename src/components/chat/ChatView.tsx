@@ -132,6 +132,7 @@ export default function ChatView() {
     setIsWaiting(true);
     const assistantMessage: ChatMessage = { id: generateId(), role: 'assistant', content: '', timestamp: Date.now() };
     const currentThread = threads.find(t => t.id === threadId);
+    let safeResponseError: string | null = null;
     const allMessages = [
       ...(currentThread?.messages || []).map(m => ({ role: m.role, content: m.content, images: m.images })),
       { role: 'user' as const, content, images },
@@ -146,9 +147,12 @@ export default function ChatView() {
         signal: controller.signal,
       });
       if (!response.ok) {
-    const errorBody = await response.json().catch(() => null);
-    throw new Error(errorBody?.error || `Chat request failed (${response.status})`);
-  }
+        const errorBody = await response.json().catch(() => null);
+        safeResponseError = typeof errorBody?.error === 'string'
+          ? errorBody.error
+          : `Chat request failed (${response.status})`;
+        throw new Error(safeResponseError ?? `Chat request failed (${response.status})`);
+      }
       setIsWaiting(false);
       setIsStreaming(true);
       setThreads(prev => addMessageToThread(prev, threadId, assistantMessage));
@@ -177,15 +181,15 @@ export default function ChatView() {
       consumeTokens(streamContentRef.current);
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
-        const errorMessage = err instanceof Error && err.message ? err.message : 'The AI service is temporarily unavailable.';
+        const errorMessage = safeResponseError ?? 'The AI response was interrupted. Please try again.';
         const errorMsg: ChatMessage = { id: generateId(), role: 'assistant', content: errorMessage, timestamp: Date.now() };
-        setThreads(prev => {
-          const thread = prev.find(t => t.id === threadId);
-          if (thread?.messages[thread.messages.length - 1]?.role === 'assistant' && thread.messages[thread.messages.length - 1].content === '') {
-            return addMessageToThread(prev.map(t => t.id !== threadId ? t : { ...t, messages: t.messages.slice(0, -1) }), threadId, errorMsg);
-          }
-          return addMessageToThread(prev, threadId, errorMsg);
-        });
+        setThreads(prev => addMessageToThread(
+          prev.map(thread => thread.id !== threadId
+            ? thread
+            : { ...thread, messages: thread.messages.filter(message => message.id !== assistantMessage.id) }),
+          threadId,
+          errorMsg,
+        ));
       }
     } finally {
       setIsStreaming(false);
