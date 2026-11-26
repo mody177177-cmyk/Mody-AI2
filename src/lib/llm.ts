@@ -343,7 +343,7 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
   let buffer = '';
-  const state = { isThinking: false, isDone: false };
+  const state = { isDone: false };
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -354,7 +354,6 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
           if (done) {
             buffer += decoder.decode();
             if (buffer.trim()) processLines(buffer.split('\n'), controller, encoder, state);
-            if (state.isThinking) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: '\n</think>\n' })}\n\n`));
             if (!state.isDone) controller.enqueue(encoder.encode('data: [DONE]\n\n'));
             controller.close();
             break;
@@ -373,16 +372,12 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
   });
 }
 
-function processLines(lines: string[], controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder, state: { isThinking: boolean; isDone: boolean }) {
+function processLines(lines: string[], controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder, state: { isDone: boolean }) {
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     if (trimmed === 'data: [DONE]') {
       if (state.isDone) continue;
-      if (state.isThinking) {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: '\n</think>\n' })}\n\n`));
-        state.isThinking = false;
-      }
       state.isDone = true;
       controller.enqueue(encoder.encode('data: [DONE]\n\n'));
       continue;
@@ -395,23 +390,8 @@ function processLines(lines: string[], controller: ReadableStreamDefaultControll
       const delta = parsed.choices?.[0]?.delta;
       if (!delta) continue;
 
-      let outputContent = '';
-
-      if (delta.reasoning_content) {
-        if (!state.isThinking) {
-          outputContent += '<think>\n';
-          state.isThinking = true;
-        }
-        outputContent += delta.reasoning_content;
-      } else if (delta.content !== undefined && delta.content !== null) {
-        if (state.isThinking && delta.content !== '') {
-          outputContent += '\n</think>\n';
-          state.isThinking = false;
-        }
-        outputContent += delta.content;
-      }
-
-      if (outputContent.length > 0) {
+      const outputContent = typeof delta.content === 'string' ? delta.content : '';
+      if (outputContent) {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: outputContent })}\n\n`));
       }
     } catch {}

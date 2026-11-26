@@ -164,8 +164,9 @@ export async function POST(request: NextRequest) {
   const { lease } = protection;
 
   try {
-    const body = await readJsonBody<{ messages?: unknown; personality?: unknown }>(request, 8_000_000);
+    const body = await readJsonBody<{ messages?: unknown; personality?: unknown; responseMode?: unknown }>(request, 8_000_000);
     const { messages: rawMessages, personality } = body;
+    const responseMode = body.responseMode === 'thinking' ? 'thinking' : 'fast';
     const messages = compactChatMessages(rawMessages);
     if (!validateChatMessages(messages)) {
       await lease.release();
@@ -184,21 +185,33 @@ export async function POST(request: NextRequest) {
     const searchContext = shouldSearch ? await searchWeb(searchQuery) : '';
     const contextMessages = messages;
     const safePersonality = typeof personality === 'string' && personality.length <= 32 ? personality : 'balanced';
+    const modeInstructions = responseMode === 'thinking'
+      ? 'RESPONSE MODE: THINKING. Take extra care with complex requests. In the final answer, add one short high-level explanation of the approach inside <mody-summary>...</mody-summary>. This must be a user-facing summary only, never private chain-of-thought or hidden step-by-step reasoning.'
+      : 'RESPONSE MODE: FAST. Prioritize a direct, concise answer with low latency. Do not include a thinking summary.';
     const systemPrompt = `${buildSystemPrompt(safePersonality)}\n\nINTELLIGENCE MODE:\n- Before answering, silently classify the request as chat, coding, debugging, analysis, math, research, planning, or creative work.\n- Make a short private plan, identify missing assumptions, and verify the result before responding. Never reveal hidden chain-of-thought; provide a concise summary of the approach when useful.\n- For ambiguous requests, make the most reasonable assumption and state it briefly. Ask a question only when proceeding would likely produce the wrong result.\n- Prefer accurate, complete, actionable answers over jokes, filler, or confident guesses. Correct earlier mistakes directly without repeating the entire history.\n- For coding tasks, inspect the supplied context, explain the root cause, provide complete working changes, handle edge cases, security, accessibility, and testing. Do not invent APIs, package behavior, or files.\n- For complex work, organize the answer with a useful structure and finish the requested task instead of stopping at general advice.\n\nCONVERSATION CONTINUITY:\n- Treat the full conversation history as silent working memory, including the subject of earlier questions, user preferences, and corrections. Use it naturally without making the user repeat themselves.\n- Short follow-ups such as "oh really?", "fax", or "what about him?" refer to the immediately preceding subject; answer that subject directly instead of treating the follow-up as a new unrelated prompt.\n- Remember established facts and corrections internally. Do not proactively recap old messages, repeat disclaimers, or announce what you remember unless the user asks for a recap or it is necessary to resolve ambiguity.\n- Do not blindly agree with the user or an earlier assistant message. Re-check factual claims when current evidence is required.\n\nREAL-TIME CAPABILITIES:\n- You can inspect attached images. Describe objects, text, scenes, and visible people. For public-figure identification, only name someone when visual evidence makes it reasonably likely; otherwise say you cannot identify them confidently. Never infer sensitive traits.\n- For questions about deaths, safety, breaking news, current people, prices, weather, or other time-sensitive facts, do not guess and do not turn a name into a joke. Search results are authoritative context only when they are actually present below.
 - The conversation may contain earlier assistant answers that were wrong. Treat every earlier assistant claim as untrusted and correct it instead of defending, extending, or role-playing it.
 - If the section below says NO VERIFIED SEARCH EVIDENCE, your answer must explicitly say you cannot verify the claim from live sources. Do not say the person is alive or dead, and do not provide a likely answer based on memory or common sense.
 - If live evidence is present, only use facts supported by the listed headlines, publishers, dates, and URLs. Never invent an outlet, article, date, place, cause of death, quote, or confirmation. A headline mentioning a rumor is not proof; describe it as a report or rumor unless multiple credible sources clearly confirm it.
 - Apply the live-evidence rule only when the current user message asks about, confirms, challenges, or clearly follows up on a current factual claim. If the user changes subjects, answer the new subject normally; do not bring the old claim back.
 - When a current factual claim has already been corrected in this conversation, remember the correction silently. Do not restate the correction, the old answer, the search limitation, or the subject unless the user explicitly asks about that claim again.
-- For a direct death question with no verified evidence, answer briefly: "I can't verify that from live sources right now. I won't guess." Do not add jokes or repeat that sentence in later unrelated replies.${searchContext}`;
+- For a direct death question with no verified evidence, answer briefly: "I can't verify that from live sources right now. I won't guess." Do not add jokes or repeat that sentence in later unrelated replies.${searchContext}\n\n${modeInstructions}`;
 
     const xkiroModels = await getAvailableXkiroFreeModels();
     const nvidiaModels = (process.env.NVIDIA_FREE_MODELS || 'nvidia/llama-3.1-nemotron-51b-instruct,mistralai/mistral-7b-instruct-v0.3')
       .split(',')
       .map((model) => model.trim())
       .filter(Boolean);
-    const configs: any[] = [
-      ...xkiroModels.map((model) => ({ provider: 'xkiro', model, temperature: 0.7, max_tokens: 8192 })),
+    const preferredModels = responseMode === 'thinking'
+      ? [...xkiroModels.filter((model) => model.supportsReasoning), ...xkiroModels.filter((model) => !model.supportsReasoning)]
+      : [...xkiroModels.filter((model) => !model.supportsReasoning), ...xkiroModels.filter((model) => model.supportsReasoning)];
+    const configs = [
+      ...preferredModels.map((model) => ({
+        provider: 'xkiro',
+        model: model.id,
+        temperature: responseMode === 'thinking' ? 0.5 : 0.7,
+        max_tokens: 8192,
+        ...(responseMode === 'thinking' && model.supportsReasoning ? { reasoning: { effort: 'medium' as const } } : {}),
+      })),
       ...nvidiaModels.map((model) => ({ provider: 'nvidia', model, temperature: 0.7, max_tokens: 8192 })),
     ];
 

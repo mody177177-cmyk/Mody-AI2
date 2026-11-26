@@ -1,20 +1,26 @@
 const DEFAULT_XKIRO_MODEL = 'cohere/command-a';
 const MODEL_CATALOG_TTL_MS = 5 * 60 * 1000;
 
+export interface XkiroFreeModel {
+  id: string;
+  supportsReasoning: boolean;
+}
+
 type XkiroModel = {
   id?: unknown;
   modality?: unknown;
   access_tier?: unknown;
+  capabilities?: { reasoning?: unknown };
   pricing?: {
     input?: unknown;
     output?: unknown;
   };
 };
 
-let cachedModels: { ids: string[]; expiresAt: number } | null = null;
-let pendingCatalogRequest: Promise<string[]> | null = null;
+let cachedModels: { models: XkiroFreeModel[]; expiresAt: number } | null = null;
+let pendingCatalogRequest: Promise<XkiroFreeModel[]> | null = null;
 
-export function freeChatModelIds(payload: unknown): string[] {
+export function freeChatModels(payload: unknown): XkiroFreeModel[] {
   if (!payload || typeof payload !== 'object' || !('data' in payload)) return [];
   const models = (payload as { data?: unknown }).data;
   if (!Array.isArray(models)) return [];
@@ -24,22 +30,32 @@ export function freeChatModelIds(payload: unknown): string[] {
     const model = value as XkiroModel;
     const hasFreePricing = Number(model.pricing?.input) === 0 && Number(model.pricing?.output) === 0;
     const isFreeChatModel = model.modality === 'chat' && (model.access_tier === 'free' || hasFreePricing);
-    return isFreeChatModel && typeof model.id === 'string' && model.id.trim() ? [model.id.trim()] : [];
+    if (!isFreeChatModel || typeof model.id !== 'string' || !model.id.trim()) return [];
+    return [{ id: model.id.trim(), supportsReasoning: model.capabilities?.reasoning === true }];
   });
 }
 
-export async function getAvailableXkiroFreeModels(): Promise<string[]> {
-  const configuredModels = (process.env.XKIRO_FREE_MODELS || '').split(',').map((model) => model.trim()).filter(Boolean);
-  if (configuredModels.length) return configuredModels;
+export function freeChatModelIds(payload: unknown): string[] {
+  return freeChatModels(payload).map((model) => model.id);
+}
 
-  if (cachedModels && cachedModels.expiresAt > Date.now()) return cachedModels.ids;
-  if (pendingCatalogRequest) return pendingCatalogRequest;
+export async function getAvailableXkiroFreeModels(): Promise<XkiroFreeModel[]> {
+  const configuredIds = (process.env.XKIRO_FREE_MODELS || '').split(',').map((model) => model.trim()).filter(Boolean);
+  const selectConfiguredModels = (models: XkiroFreeModel[]) => {
+    if (!configuredIds.length) return models;
+    return [...new Set(configuredIds)].map((id) => models.find((model) => model.id === id) || { id, supportsReasoning: false });
+  };
+
+  if (cachedModels && cachedModels.expiresAt > Date.now()) return selectConfiguredModels(cachedModels.models);
+  if (pendingCatalogRequest) return selectConfiguredModels(await pendingCatalogRequest);
 
   const apiKeys = [
     ...(process.env.XKIRO_API_KEYS || '').split(','),
     process.env.XKIRO_API_KEY || '',
   ].map((key) => key.trim()).filter(Boolean);
-  if (!apiKeys.length) return [DEFAULT_XKIRO_MODEL];
+  if (!apiKeys.length) {
+    return selectConfiguredModels([{ id: DEFAULT_XKIRO_MODEL, supportsReasoning: false }]);
+  }
 
   pendingCatalogRequest = (async () => {
     try {
@@ -48,18 +64,20 @@ export async function getAvailableXkiroFreeModels(): Promise<string[]> {
         cache: 'no-store',
         signal: AbortSignal.timeout(5000),
       });
-      if (!response.ok) return [DEFAULT_XKIRO_MODEL];
+      if (!response.ok) return [{ id: DEFAULT_XKIRO_MODEL, supportsReasoning: false }];
 
-      const ids = freeChatModelIds(await response.json());
-      const availableModels = ids.length ? [...new Set(ids)] : [DEFAULT_XKIRO_MODEL];
-      cachedModels = { ids: availableModels, expiresAt: Date.now() + MODEL_CATALOG_TTL_MS };
-      return availableModels;
+      const models = freeChatModels(await response.json());
+      const uniqueModels = models.length
+        ? [...new Map(models.map((model) => [model.id, model])).values()]
+        : [{ id: DEFAULT_XKIRO_MODEL, supportsReasoning: false }];
+      cachedModels = { models: uniqueModels, expiresAt: Date.now() + MODEL_CATALOG_TTL_MS };
+      return uniqueModels;
     } catch {
-      return [DEFAULT_XKIRO_MODEL];
+      return [{ id: DEFAULT_XKIRO_MODEL, supportsReasoning: false }];
     } finally {
       pendingCatalogRequest = null;
     }
   })();
 
-  return pendingCatalogRequest;
+  return selectConfiguredModels(await pendingCatalogRequest);
 }

@@ -43,6 +43,24 @@ test('uses XKIRO when its complete stream succeeds', async () => {
   assert.match(await response.text(), /"content":"hello"/);
 });
 
+test('reasoning content is never included in the client-visible stream', async () => {
+  const response = await executeWithFailover(
+    [{ provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.5, max_tokens: 8, reasoning: { effort: 'medium' } }],
+    'system',
+    [{ role: 'user', content: 'hello' }],
+    dependencies(async () => new Response([
+      `data: ${JSON.stringify({ choices: [{ delta: { reasoning_content: 'private internal reasoning' } }] })}`,
+      `data: ${JSON.stringify({ choices: [{ delta: { content: 'safe final answer' } }] })}`,
+      'data: [DONE]',
+      '',
+    ].join('\n\n'), { status: 200 })),
+  );
+
+  const streamed = await response.text();
+  assert.match(streamed, /safe final answer/);
+  assert.doesNotMatch(streamed, /private internal reasoning/);
+});
+
 test('HTTP 500 from XKIRO attempts NVIDIA and returns its full response with the original context', async () => {
   const attempts: string[] = [];
   const conversation = [
