@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
 - When a current factual claim has already been corrected in this conversation, remember the correction silently. Do not restate the correction, the old answer, the search limitation, or the subject unless the user explicitly asks about that claim again.
 - For a direct death question with no verified evidence, answer briefly: "I can't verify that from live sources right now. I won't guess." Do not add jokes or repeat that sentence in later unrelated replies.${searchContext}\n\n${modeInstructions}`;
 
-    const xkiroModels = await getAvailableXkiroFreeModels();
+    const xkiroModels = responseMode === 'thinking' ? await getAvailableXkiroFreeModels() : [];
     const nvidiaModels = (process.env.NVIDIA_FREE_MODELS || 'nvidia/llama-3.1-nemotron-51b-instruct,mistralai/mistral-7b-instruct-v0.3')
       .split(',')
       .map((model) => model.trim())
@@ -204,12 +204,9 @@ export async function POST(request: NextRequest) {
     const preferredModels = responseMode === 'thinking'
       ? [...xkiroModels.filter((model) => model.supportsReasoning), ...xkiroModels.filter((model) => !model.supportsReasoning)]
       : [];
-    const fastNvidiaModels = nvidiaModels.filter((model) => /(?:mistral|ministral).*(?:3b|7b|8b)/i.test(model));
     const selectedNvidiaModels = responseMode === 'thinking'
       ? nvidiaModels
-      : fastNvidiaModels.length
-        ? fastNvidiaModels
-        : ['mistralai/mistral-7b-instruct-v0.3'];
+      : ['nvidia/nemotron-3.5-bolt-e4b'];
     const configs = [
       ...preferredModels.map((model) => ({
         provider: 'xkiro',
