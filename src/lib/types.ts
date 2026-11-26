@@ -1,8 +1,11 @@
+export type ResponseMode = 'fast' | 'thinking';
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   images?: string[];
+  responseMode?: ResponseMode;
   timestamp: number;
   liked?: boolean;
   disliked?: boolean;

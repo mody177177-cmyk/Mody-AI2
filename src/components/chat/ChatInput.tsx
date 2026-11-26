@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { ArrowUp, Square, Paperclip, X, Image as ImageIcon, Sparkles, Mic, MicOff } from 'lucide-react';
-import type { Language } from '@/lib/types';
+import { ArrowUp, Square, X, Image as ImageIcon, Sparkles, Mic, MicOff, Brain, Zap } from 'lucide-react';
+import type { Language, ResponseMode } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -12,11 +12,13 @@ interface ChatInputProps {
   onSubmit: (images?: string[], content?: string) => void;
   onStop: () => void;
   isStreaming: boolean;
+  responseMode: ResponseMode;
+  onResponseModeChange: (mode: ResponseMode) => void;
   disabled?: boolean;
   language: Language;
 }
 
-export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, disabled, language: lang }: ChatInputProps) {
+export default function ChatInput({ value, onChange, onSubmit, onStop, isStreaming, responseMode, onResponseModeChange, disabled, language: lang }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<string[]>([]);
@@ -151,6 +153,36 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
           </motion.div>
         )}
       </AnimatePresence>
+
+      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+        <span className="shrink-0 text-[10px] font-mono-code uppercase tracking-wider text-[var(--text-muted)]">
+          {t('responseMode', lang)}
+        </span>
+        <div className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg-2)] p-1" role="group" aria-label={t('responseMode', lang)}>
+          <button
+            type="button"
+            onClick={() => onResponseModeChange('fast')}
+            disabled={disabled || isStreaming}
+            aria-pressed={responseMode === 'fast'}
+            className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${responseMode === 'fast' ? 'bg-[var(--bg-3)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
+            title={t('fastResponseDescription', lang)}
+          >
+            <Zap size={14} aria-hidden="true" />
+            {t('fastResponse', lang)}
+          </button>
+          <button
+            type="button"
+            onClick={() => onResponseModeChange('thinking')}
+            disabled={disabled || isStreaming}
+            aria-pressed={responseMode === 'thinking'}
+            className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${responseMode === 'thinking' ? 'bg-violet-400/15 text-violet-200 shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
+            title={t('thinkingResponseDescription', lang)}
+          >
+            <Brain size={14} aria-hidden="true" />
+            {t('thinkingMode', lang)}
+          </button>
+        </div>
+      </div>
 
       <div className="relative group">
         {/* Glow behind input when focused */}

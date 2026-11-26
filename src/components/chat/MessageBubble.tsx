@@ -5,10 +5,21 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/cjs/styles/prism';
-import { Copy, Check, ThumbsUp, ThumbsDown, RefreshCw, User, Zap } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, RefreshCw, Brain, ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { ChatMessage, UserSettings } from '@/lib/types';
 import { formatTimestamp, estimateTokens } from '@/lib/utils';
+import { t } from '@/lib/i18n';
+
+function parseAssistantContent(content: string) {
+  const summaryMatch = content.match(/<mody-summary>([\s\S]*?)(?:<\/mody-summary>|$)/i);
+  const answerContent = content
+    .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '')
+    .replace(/<mody-summary>[\s\S]*?(?:<\/mody-summary>|$)/i, '')
+    .trim();
+
+  return { answerContent, approachSummary: summaryMatch?.[1].trim() || '' };
+}
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -22,12 +33,14 @@ interface MessageBubbleProps {
 
 export default memo(function MessageBubble({ message, isStreaming, onRegenerate, onLike, onDislike, isLast, settings }: MessageBubbleProps) {
   const [copiedMessage, setCopiedMessage] = useState(false);
+  const [isThinkingExpanded, setIsThinkingExpanded] = useState(false);
   const isUser = message.role === 'user';
-  const tokens = estimateTokens(message.content);
+  const { answerContent, approachSummary } = parseAssistantContent(message.content || '');
+  const tokens = estimateTokens(isUser ? message.content : answerContent);
   const fontSize = settings.fontSize === 'small' ? '13px' : settings.fontSize === 'large' ? '16px' : '14px';
 
   const handleCopyMessage = async () => {
-    await navigator.clipboard.writeText(message.content);
+    await navigator.clipboard.writeText(answerContent);
     setCopiedMessage(true);
     setTimeout(() => setCopiedMessage(false), 2000);
   };
@@ -84,27 +97,34 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
                         return <code className="bg-[var(--bg-3)] text-[var(--text)] border border-[var(--border)] rounded-md px-1.5 py-0.5 text-[0.9em]" {...props}>{children}</code>;
                       },
                     }}>
-                      {(() => {
-                        const text = message.content || '';
-                        if (!text.includes('<think>')) return text;
-                        let result = '';
-                        const parts = text.split('<think>');
-                        result += parts[0];
-                        for (let i = 1; i < parts.length; i++) {
-                          const splitByEnd = parts[i].split('</think>');
-                          const thinkContent = splitByEnd[0];
-                          const normalContent = splitByEnd.slice(1).join('</think>');
-                          
-                          const formattedThink = '> 💭 **Processing...**\n' + thinkContent.split('\n').map(line => '> ' + line).join('\n');
-                          result += '\n\n' + formattedThink + '\n\n' + normalContent;
-                        }
-                        return result;
-                      })()}
+                      {answerContent}
                     </ReactMarkdown>
                     
                     {/* Blinking Cursor */}
                     {isStreaming && (
                       <span className="inline-block w-2.5 h-[1.2em] ml-1 align-middle bg-[var(--text)] animate-pulse rounded-sm opacity-70" />
+                    )}
+                    {message.responseMode === 'thinking' && (
+                      <div className="mt-4 max-w-xl">
+                        <button
+                          type="button"
+                          aria-expanded={isThinkingExpanded}
+                          aria-controls={`mody-approach-${message.id}`}
+                          onClick={() => setIsThinkingExpanded((expanded) => !expanded)}
+                          className="flex min-h-10 items-center gap-2 rounded-xl border border-violet-300/15 bg-violet-300/[0.06] px-3 py-2 text-xs font-medium text-violet-100/80 transition-colors hover:bg-violet-300/10"
+                        >
+                          <Brain size={14} aria-hidden="true" />
+                          <span>{t('thinkingSummary', settings.language)}</span>
+                          <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${isThinkingExpanded ? 'rotate-180' : ''}`} />
+                        </button>
+                        {isThinkingExpanded && (
+                          <div id={`mody-approach-${message.id}`} role="region" className="mt-2 rounded-xl border border-white/5 bg-white/[0.025] px-3 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {approachSummary
+                              ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{approachSummary}</ReactMarkdown>
+                              : <p>{isStreaming ? t('thinkingSummaryStreaming', settings.language) : t('thinkingSummaryFallback', settings.language)}</p>}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}

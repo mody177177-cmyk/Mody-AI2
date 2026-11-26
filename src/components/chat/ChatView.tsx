@@ -14,7 +14,7 @@ import SettingsView from './SettingsView';
 import TokenPopup from './TokenPopup';
 import TokenLiquid from '@/components/ui/TokenLiquid';
 import TopNav from './TopNav';
-import type { ChatThread, ChatMessage, UserSettings } from '@/lib/types';
+import type { ChatThread, ChatMessage, UserSettings, ResponseMode } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
 import { getSettings, saveSettings } from '@/lib/settingsStore';
 import { t } from '@/lib/i18n';
@@ -34,6 +34,7 @@ export default function ChatView() {
   const [isWaiting, setIsWaiting] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeMode, setActiveMode] = useState<AppMode>('chat');
+  const [responseMode, setResponseMode] = useState<ResponseMode>('fast');
   const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [showTokenPopup, setShowTokenPopup] = useState(false);
@@ -125,12 +126,12 @@ export default function ChatView() {
     setThreads(prev => prev.map(t => t.id !== threadId ? t : { ...t, messages: t.messages.map(m => m.id !== msgId ? m : { ...m, disliked: !m.disliked, liked: false }) }));
   }, []);
 
-  const sendMessage = useCallback(async (content: string, threadId: string, images?: string[]) => {
-    const userMessage: ChatMessage = { id: generateId(), role: 'user', content, images, timestamp: Date.now() };
+  const sendMessage = useCallback(async (content: string, threadId: string, images?: string[], mode: ResponseMode = responseMode) => {
+    const userMessage: ChatMessage = { id: generateId(), role: 'user', content, images, responseMode: mode, timestamp: Date.now() };
     setThreads(prev => addMessageToThread(prev, threadId, userMessage));
     setInput('');
     setIsWaiting(true);
-    const assistantMessage: ChatMessage = { id: generateId(), role: 'assistant', content: '', timestamp: Date.now() };
+    const assistantMessage: ChatMessage = { id: generateId(), role: 'assistant', content: '', responseMode: mode, timestamp: Date.now() };
     const currentThread = threads.find(t => t.id === threadId);
     let safeResponseError: string | null = null;
     const allMessages = [
@@ -143,7 +144,7 @@ export default function ChatView() {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: allMessages, personality: settings.personality || 'balanced' }),
+        body: JSON.stringify({ messages: allMessages, personality: settings.personality || 'balanced', responseMode: mode }),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -196,7 +197,7 @@ export default function ChatView() {
       setIsWaiting(false);
       abortControllerRef.current = null;
     }
-  }, [threads, consumeTokens, settings]);
+  }, [threads, consumeTokens, settings, responseMode]);
 
   const handleSubmit = useCallback((images?: string[], content?: string) => {
     const trimmed = (content ?? input).trim();
@@ -208,8 +209,8 @@ export default function ChatView() {
       setThreads(prev => [newThread, ...prev]);
       setActiveThreadId(threadId);
     }
-    sendMessage(trimmed, threadId, images);
-  }, [input, isStreaming, activeThreadId, sendMessage, settings]);
+    sendMessage(trimmed, threadId, images, responseMode);
+  }, [input, isStreaming, activeThreadId, sendMessage, responseMode]);
 
   const handleStop = useCallback(() => {
     abortControllerRef.current?.abort();
@@ -227,15 +228,15 @@ export default function ChatView() {
       if (msgs[msgs.length - 1]?.role === 'assistant') msgs.pop();
       return { ...t, messages: msgs };
     }));
-    sendMessage(lastUserMsg.content, activeThread.id);
-  }, [activeThread, sendMessage]);
+    sendMessage(lastUserMsg.content, activeThread.id, lastUserMsg.images, lastUserMsg.responseMode ?? responseMode);
+  }, [activeThread, sendMessage, responseMode]);
 
   const handlePromptClick = useCallback((prompt: string) => {
     const newThread = createThread();
     setThreads(prev => [newThread, ...prev]);
     setActiveThreadId(newThread.id);
     setTimeout(() => sendMessage(prompt, newThread.id), 50);
-  }, [sendMessage, settings]);
+  }, [sendMessage]);
 
   if (!mounted) return <div className="flex h-dvh" style={{ background: '#000' }} />;
 
@@ -297,7 +298,7 @@ export default function ChatView() {
           </div>
           {showInput && (
             <div className="shrink-0 bg-gradient-to-t from-black via-black/80 to-transparent px-1 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:px-0 sm:py-8">
-              <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} language={lang} />
+              <ChatInput value={input} onChange={setInput} onSubmit={handleSubmit} onStop={handleStop} isStreaming={isStreaming} responseMode={responseMode} onResponseModeChange={setResponseMode} language={lang} />
             </div>
           )}
         </div>
