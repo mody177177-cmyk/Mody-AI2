@@ -203,16 +203,22 @@ export async function POST(request: NextRequest) {
       .filter(Boolean);
     const preferredModels = responseMode === 'thinking'
       ? [...xkiroModels.filter((model) => model.supportsReasoning), ...xkiroModels.filter((model) => !model.supportsReasoning)]
-      : [...xkiroModels.filter((model) => !model.supportsReasoning), ...xkiroModels.filter((model) => model.supportsReasoning)];
+      : [];
+    const fastNvidiaModels = nvidiaModels.filter((model) => /(?:mistral|ministral).*(?:3b|7b|8b)/i.test(model));
+    const selectedNvidiaModels = responseMode === 'thinking'
+      ? nvidiaModels
+      : fastNvidiaModels.length
+        ? fastNvidiaModels
+        : ['mistralai/mistral-7b-instruct-v0.3'];
     const configs = [
       ...preferredModels.map((model) => ({
         provider: 'xkiro',
         model: model.id,
-        temperature: responseMode === 'thinking' ? 0.5 : 0.7,
+        temperature: 0.5,
         max_tokens: 8192,
-        ...(responseMode === 'thinking' && model.supportsReasoning ? { reasoning: { effort: 'medium' as const } } : {}),
+        ...(model.supportsReasoning ? { reasoning: { effort: 'medium' as const } } : {}),
       })),
-      ...nvidiaModels.map((model) => ({ provider: 'nvidia', model, temperature: 0.7, max_tokens: 8192 })),
+      ...selectedNvidiaModels.map((model) => ({ provider: 'nvidia', model, temperature: 0.7, max_tokens: 8192 })),
     ];
 
     try {
