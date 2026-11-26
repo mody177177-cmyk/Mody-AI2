@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { freeChatModelIds } from '@/lib/xkiro-models';
+
+test('returns every free chat model and excludes paid or non-chat models', () => {
+  const models = freeChatModelIds({
+    data: [
+      { id: 'cohere/command-a', modality: 'chat', access_tier: 'free', pricing: { input: 0, output: 0 } },
+      { id: 'cohere/command-r', modality: 'chat', pricing: { input: '0', output: '0' } },
+      { id: 'openai/paid', modality: 'chat', access_tier: 'paid', pricing: { input: 2, output: 10 } },
+      { id: 'cohere/vision', modality: 'image', access_tier: 'free', pricing: { input: 0, output: 0 } },
+      { modality: 'chat', access_tier: 'free', pricing: { input: 0, output: 0 } },
+    ],
+  });
+
+  assert.deepEqual(models, ['cohere/command-a', 'cohere/command-r']);
+});
+
+test('returns an empty list for an invalid model catalog', () => {
+  assert.deepEqual(freeChatModelIds(null), []);
+  assert.deepEqual(freeChatModelIds({ data: 'not-an-array' }), []);
+});
