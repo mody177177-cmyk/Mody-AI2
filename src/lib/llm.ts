@@ -50,8 +50,8 @@ export class ProviderFailoverError extends Error {
   }
 }
 
-const PROVIDER_UNAVAILABLE_MESSAGE = 'AI services are temporarily unavailable. Please try again shortly.';
-const PROVIDER_CONFIGURATION_MESSAGE = 'AI provider configuration is unavailable. Please contact support.';
+const PROVIDER_UNAVAILABLE_MESSAGE = 'MODY AI hit a snag. Please try again in a moment.';
+const PROVIDER_CONFIGURATION_MESSAGE = 'MODY AI is temporarily unavailable. Please try again soon.';
 
 function retryDelayMs(value: string | null): number {
   if (!value) return 500;

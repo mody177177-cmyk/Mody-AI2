@@ -207,9 +207,7 @@ export async function POST(request: NextRequest) {
     const fastNvidiaModels = nvidiaModels.filter((model) => /(?:mistral|ministral).*(?:3b|7b|8b)/i.test(model));
     const selectedNvidiaModels = responseMode === 'thinking'
       ? nvidiaModels
-      : fastNvidiaModels.length
-        ? fastNvidiaModels
-        : ['mistralai/mistral-7b-instruct-v0.3'];
+      : ['nvidia/nemotron-3.5-bolt-e4b', ...fastNvidiaModels.filter((model) => model !== 'nvidia/nemotron-3.5-bolt-e4b')];
     const configs = [
       ...preferredModels.map((model) => ({
         provider: 'xkiro',

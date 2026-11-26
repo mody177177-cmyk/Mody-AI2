@@ -152,7 +152,7 @@ test('invalid provider keys produce a safe configuration error when all configur
       new Response('secret invalid-key detail', { status: String(input).includes('xkiro') ? 401 : 403 }),
     )),
     (error: unknown) => error instanceof ProviderFailoverError
-      && error.message === 'AI provider configuration is unavailable. Please contact support.'
+      && error.message === 'MODY AI is temporarily unavailable. Please try again soon.'
       && !error.message.includes('secret'),
   );
 });
@@ -203,7 +203,7 @@ test('a partially emitted provider stream is discarded before the fallback respo
 test('clear safe error is returned when all configured providers fail', async () => {
   await assert.rejects(
     executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async () => new Response('down', { status: 503 }))),
-    (error: unknown) => error instanceof ProviderFailoverError && error.message === 'AI services are temporarily unavailable. Please try again shortly.',
+    (error: unknown) => error instanceof ProviderFailoverError && error.message === 'MODY AI hit a snag. Please try again in a moment.',
   );
 });
 
