@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { ArrowUp, Square, Copy, Check, RefreshCw, Skull, User } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, RefreshCw, Square } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -20,50 +20,150 @@ interface EvilChatViewProps {
   onConsumeTokens: (text: string) => boolean;
 }
 
-export default function EvilChatView({ settings, threads, setThreads, activeThreadId, setActiveThreadId, onTokensEmpty, onConsumeTokens }: EvilChatViewProps) {
+export default function EvilChatView({
+  settings,
+  threads,
+  setThreads,
+  activeThreadId,
+  setActiveThreadId,
+  onTokensEmpty,
+  onConsumeTokens,
+}: EvilChatViewProps) {
   const lang = settings.language;
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesViewportRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamContentRef = useRef('');
+  const shouldFollowRef = useRef(true);
 
-  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [threads, isWaiting]);
-  useEffect(() => { const ta = textareaRef.current; if (!ta) return; ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`; }, [input]);
+  const activeThread = threads.find((thread) => thread.id === activeThreadId) || null;
 
-  const activeThread = threads.find((th) => th.id === activeThreadId) || null;
+  useEffect(() => {
+    shouldFollowRef.current = true;
+  }, [activeThreadId]);
+
+  useEffect(() => {
+    const viewport = messagesViewportRef.current;
+    if (!activeThread?.messages.length || !viewport || !shouldFollowRef.current) return;
+    viewport.scrollTop = viewport.scrollHeight;
+  }, [activeThread?.messages, isWaiting]);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`;
+  }, [input]);
+
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
 
   const createNewThread = useCallback(() => {
-    const nt: ChatThread = { id: generateId(), title: 'Dark chat', messages: [], createdAt: Date.now(), updatedAt: Date.now() };
-    setThreads((p) => [nt, ...p]); setActiveThreadId(nt.id); return nt.id;
-  }, [setThreads, setActiveThreadId]);
+    const thread: ChatThread = {
+      id: generateId(),
+      title: 'New conversation',
+      messages: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    setThreads((previous) => [thread, ...previous]);
+    setActiveThreadId(thread.id);
+    shouldFollowRef.current = true;
+    setShowJumpToLatest(false);
+    return thread.id;
+  }, [setActiveThreadId, setThreads]);
 
   const sendMessage = useCallback(async (content: string, threadId: string) => {
-    const userMsg: ChatMessage = { id: generateId(), role: 'user', content, timestamp: Date.now() };
-    setThreads((p) => p.map((th) => th.id !== threadId ? th : { ...th, messages: [...th.messages, userMsg], title: th.messages.length === 0 ? generateChatTitle(content) : th.title, updatedAt: Date.now() }));
-    setInput(''); setIsWaiting(true);
+    const userMessage: ChatMessage = {
+      id: generateId(),
+      role: 'user',
+      content,
+      timestamp: Date.now(),
+    };
+    const assistantMessage: ChatMessage = {
+      id: generateId(),
+      role: 'assistant',
+      content: '',
+      timestamp: Date.now(),
+    };
+    const thread = threads.find((item) => item.id === threadId);
+    const messages = [
+      ...(thread?.messages || []).map((message) => ({ role: message.role, content: message.content })),
+      { role: 'user' as const, content },
+    ];
 
-    const asstMsg: ChatMessage = { id: generateId(), role: 'assistant', content: '', timestamp: Date.now() };
-    const cur = threads.find((th) => th.id === threadId);
-    const allMsgs = [...(cur?.messages || []).map((m) => ({ role: m.role, content: m.content })), { role: 'user' as const, content }];
+    shouldFollowRef.current = true;
+    setShowJumpToLatest(false);
+    setThreads((previous) => previous.map((item) => item.id !== threadId ? item : {
+      ...item,
+      messages: [...item.messages, userMessage],
+      title: item.messages.length === 0 ? generateChatTitle(content) : item.title,
+      updatedAt: Date.now(),
+    }));
+    setInput('');
+    setIsWaiting(true);
+    streamContentRef.current = '';
 
     let failureMessage = t('evilError', lang);
+    let streamFrame: number | null = null;
+
+    const publishStream = () => {
+      if (streamFrame !== null) cancelAnimationFrame(streamFrame);
+      streamFrame = null;
+      const streamedContent = streamContentRef.current;
+      if (!streamedContent) return;
+
+      setThreads((previous) => previous.map((item) => {
+        if (item.id !== threadId) return item;
+        const messageIndex = item.messages.findIndex((message) => message.id === assistantMessage.id);
+        if (messageIndex === -1) return item;
+        const nextMessages = [...item.messages];
+        nextMessages[messageIndex] = { ...nextMessages[messageIndex], content: streamedContent };
+        return { ...item, messages: nextMessages, updatedAt: Date.now() };
+      }));
+    };
+
+    const scheduleStreamPublish = () => {
+      if (streamFrame !== null) return;
+      streamFrame = requestAnimationFrame(() => {
+        streamFrame = null;
+        publishStream();
+      });
+    };
+
     try {
-      const ctrl = new AbortController(); abortControllerRef.current = ctrl;
-      const res = await fetch('/api/chat-evil', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: allMsgs }), signal: ctrl.signal });
-      if (!res.ok) {
-        const payload = await res.json().catch(() => null) as { error?: unknown } | null;
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const response = await fetch('/api/chat-evil', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: unknown } | null;
         if (typeof payload?.error === 'string' && payload.error.length <= 240) failureMessage = payload.error;
         throw new Error('Shadow request failed');
       }
-      setIsWaiting(false); setIsStreaming(true);
-      setThreads((p) => p.map((th) => th.id !== threadId ? th : { ...th, messages: [...th.messages, asstMsg], updatedAt: Date.now() }));
-      const reader = res.body?.getReader(); if (!reader) throw new Error('Missing response stream');
-      const decoder = new TextDecoder(); streamContentRef.current = '';
+
+      setIsWaiting(false);
+      setIsStreaming(true);
+      setThreads((previous) => previous.map((item) => item.id !== threadId ? item : {
+        ...item,
+        messages: [...item.messages, assistantMessage],
+        updatedAt: Date.now(),
+      }));
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('Missing response stream');
+      const decoder = new TextDecoder();
       let pending = '';
+
       const processLine = (line: string) => {
         const trimmed = line.trim();
         if (!trimmed.startsWith('data: ')) return;
@@ -73,15 +173,10 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
           const payload = JSON.parse(data);
           if (typeof payload.content !== 'string' || !payload.content) return;
           streamContentRef.current += payload.content;
-          setThreads((prev) => prev.map((th) => {
-            if (th.id !== threadId) return th;
-            const nextMessages = [...th.messages];
-            if (nextMessages[nextMessages.length - 1]?.role === 'assistant') {
-              nextMessages[nextMessages.length - 1] = { ...nextMessages[nextMessages.length - 1], content: streamContentRef.current };
-            }
-            return { ...th, messages: nextMessages, updatedAt: Date.now() };
-          }));
-        } catch {}
+          scheduleStreamPublish();
+        } catch {
+          // Ignore incomplete or non-JSON server-sent events.
+        }
       };
 
       while (true) {
@@ -92,33 +187,81 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
         pending = lines.pop() || '';
         lines.forEach(processLine);
       }
+
       pending += decoder.decode();
       if (pending.trim()) processLine(pending);
+      publishStream();
       if (!streamContentRef.current.trim()) throw new Error('Shadow returned an empty response');
       onConsumeTokens(streamContentRef.current);
-    } catch (err) {
-      if (!(err instanceof Error && err.name === 'AbortError')) {
-        const errMsg: ChatMessage = { id: generateId(), role: 'assistant', content: failureMessage, timestamp: Date.now() };
-        setThreads((p) => p.map((th) => { if (th.id !== threadId) return th; const ms = th.messages.filter((m) => m.content !== ''); return { ...th, messages: [...ms, errMsg], updatedAt: Date.now() }; }));
+    } catch (error) {
+      publishStream();
+      if (!(error instanceof Error && error.name === 'AbortError')) {
+        const errorMessage: ChatMessage = {
+          id: generateId(),
+          role: 'assistant',
+          content: failureMessage,
+          timestamp: Date.now(),
+        };
+        setThreads((previous) => previous.map((item) => {
+          if (item.id !== threadId) return item;
+          const messagesWithoutEmpty = item.messages.filter((message) => message.content !== '');
+          return { ...item, messages: [...messagesWithoutEmpty, errorMessage], updatedAt: Date.now() };
+        }));
       }
-    } finally { setIsStreaming(false); setIsWaiting(false); abortControllerRef.current = null; }
-  }, [threads, setThreads, onConsumeTokens, lang]);
+    } finally {
+      if (streamFrame !== null) cancelAnimationFrame(streamFrame);
+      setIsStreaming(false);
+      setIsWaiting(false);
+      abortControllerRef.current = null;
+    }
+  }, [lang, onConsumeTokens, setThreads, threads]);
 
   const handleSubmit = useCallback(() => {
-    const tr = input.trim(); if (!tr || isStreaming || isWaiting) return;
-    let tid = activeThreadId; if (!tid) tid = createNewThread();
-    sendMessage(tr, tid);
-  }, [input, isStreaming, isWaiting, activeThreadId, createNewThread, sendMessage]);
+    const trimmedInput = input.trim();
+    if (!trimmedInput || isStreaming || isWaiting) return;
+    const threadId = activeThreadId || createNewThread();
+    void sendMessage(trimmedInput, threadId);
+  }, [activeThreadId, createNewThread, input, isStreaming, isWaiting, sendMessage]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.nativeEvent.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); } };
-  const handlePromptClick = useCallback((prompt: string) => { const tid = createNewThread(); setTimeout(() => sendMessage(prompt, tid), 50); }, [createNewThread, sendMessage]);
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      handleSubmit();
+    }
+  };
+
+  const handlePromptClick = useCallback((prompt: string) => {
+    const threadId = createNewThread();
+    window.setTimeout(() => void sendMessage(prompt, threadId), 0);
+  }, [createNewThread, sendMessage]);
+
   const handleRegenerate = useCallback(() => {
-    if (!activeThread || activeThread.messages.length < 2) return;
-    const last = [...activeThread.messages].reverse().find((m) => m.role === 'user'); if (!last) return;
-    setThreads((p) => p.map((th) => { if (th.id !== activeThread.id) return th; const ms = [...th.messages]; if (ms[ms.length - 1]?.role === 'assistant') ms.pop(); return { ...th, messages: ms }; }));
-    sendMessage(last.content, activeThread.id);
-  }, [activeThread, sendMessage, setThreads]);
-  const handleStop = useCallback(() => { abortControllerRef.current?.abort(); setIsStreaming(false); setIsWaiting(false); }, []);
+    if (!activeThread || activeThread.messages.length < 2 || isStreaming || isWaiting) return;
+    const latestUserMessage = [...activeThread.messages].reverse().find((message) => message.role === 'user');
+    if (!latestUserMessage) return;
+    setThreads((previous) => previous.map((thread) => {
+      if (thread.id !== activeThread.id) return thread;
+      const messages = [...thread.messages];
+      if (messages[messages.length - 1]?.role === 'assistant') messages.pop();
+      return { ...thread, messages };
+    }));
+    void sendMessage(latestUserMessage.content, activeThread.id);
+  }, [activeThread, isStreaming, isWaiting, sendMessage, setThreads]);
+
+  const handleStop = useCallback(() => {
+    abortControllerRef.current?.abort();
+    setIsStreaming(false);
+    setIsWaiting(false);
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    const viewport = messagesViewportRef.current;
+    if (!viewport) return;
+    const nearLatest = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 88;
+    shouldFollowRef.current = nearLatest;
+    setShowJumpToLatest(!nearLatest);
+  }, []);
 
   const evilPrompts = [
     { title: t('evilPrompt1Title', lang), sub: t('evilPrompt1Sub', lang), text: t('evilPrompt1Text', lang) },
@@ -128,120 +271,263 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
   ];
 
   return (
-    <div className="flex flex-col h-full relative bg-transparent overflow-hidden">
-      
-      {/* Dark Crimson Liquid Ambient Blobs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0 bg-black/60">
-        <div className="absolute top-[-20%] right-[-10%] w-[900px] h-[900px] liquid-morph bg-red-600/[0.06] blur-[120px] aurora" style={{ animationDuration: '25s' }} />
-        <div className="absolute bottom-[-20%] left-[-10%] w-[700px] h-[700px] liquid-morph bg-red-900/[0.1] blur-[100px] aurora" style={{ animationDelay: '5s', animationDuration: '30s' }} />
-        <div className="absolute top-[20%] left-[20%] w-[600px] h-[600px] liquid-morph bg-orange-700/[0.04] blur-[90px] aurora" style={{ animationDelay: '2s', animationDuration: '22s' }} />
-        <div className="absolute bottom-[30%] right-[20%] w-[500px] h-[500px] liquid-morph bg-rose-800/[0.05] blur-[80px] aurora" style={{ animationDelay: '7s', animationDuration: '28s' }} />
-
-        {/* Shadow Vignette overlay to make it darker */}
-        <div className="absolute inset-0 bg-black/50 pointer-events-none" />
-        <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.015] pointer-events-none mix-blend-overlay" />
-      </div>
-
-      <div className="h-[52px] px-4 flex items-center justify-between border-b border-red-900/40 flex-shrink-0 relative z-10 evil-glass" style={{ borderRadius: 0, borderTop: 'none', borderLeft: 'none', borderRight: 'none' }}>
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center shadow-md shadow-red-900/40"><Skull size={14} className="text-red-100" /></div>
-          <span className="text-red-100 font-medium text-sm">SHADOW</span>
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#100607] text-[#f2f0eb] selection:bg-[#ef4444]/30">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(153,27,27,0.34),transparent_58%),radial-gradient(ellipse_at_0%_80%,rgba(127,29,29,0.16),transparent_48%)]" />
+      <header className="relative z-10 flex h-[58px] shrink-0 items-center justify-between border-b border-red-200/[0.08] bg-[#100607]/85 px-4 backdrop-blur-xl sm:px-7">
+        <div className="flex items-center gap-3">
+          <div aria-hidden="true" className="flex size-8 items-center justify-center rounded-md bg-gradient-to-br from-[#fb4b4b] to-[#9f1239] text-sm font-bold text-white shadow-[0_0_22px_rgba(239,68,68,0.32)]">M</div>
+          <div>
+            <p className="text-[13px] font-semibold tracking-[0.16em] text-white">MODY AI</p>
+            <p className="text-[10px] tracking-wide text-red-100/45">SHADOW MODE</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-800/40 font-medium">DIRECT</span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-900/30 text-red-400 border border-red-800/40 font-medium">Beta</span>
+        <div className="flex items-center gap-2 text-[10px] font-medium tracking-[0.13em] text-white/45">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ef4444]" />
+          READY
         </div>
-      </div>
+      </header>
 
-      <div className="flex-1 overflow-y-auto relative z-10">
+      <div
+        ref={messagesViewportRef}
+        onScroll={handleScroll}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        role="log"
+        aria-label="SHADOW conversation"
+        aria-live="off"
+      >
         {!activeThread || activeThread.messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full px-4">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mb-5 shadow-[0_0_40px_rgba(220,38,38,0.4)]"><Skull size={30} className="text-red-100" /></div>
-            <h1 className="text-2xl font-semibold text-red-100 mb-2">{t('evilWelcome', lang)}</h1>
-            <p className="text-red-400/70 text-sm text-center mb-8 max-w-md">{t('evilSubtitle', lang)}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl">
-              {evilPrompts.map((item, idx) => (
-                <button key={idx} onClick={() => handlePromptClick(item.text)} className="text-left px-5 py-4 rounded-xl evil-glass border border-red-900/30 hover:border-red-500/50 hover:bg-red-950/20 transition-all group">
-                  <div className="text-sm font-semibold text-red-100 group-hover:text-white transition-colors">{item.title}</div>
-                  <div className="text-[13px] mt-1 text-red-500/50 group-hover:text-red-400/80 transition-colors">{item.sub}</div>
+          <section className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-start px-5 py-8 sm:justify-center sm:px-8" aria-labelledby="shadow-welcome">
+            <p className="mb-4 text-[10px] font-medium tracking-[0.24em] text-[#ef4444]">SHADOW / DIRECT</p>
+            <h1 id="shadow-welcome" className="shadow-chat-title max-w-xl text-[clamp(2.15rem,8vw,3.9rem)] font-semibold leading-[1.02] tracking-[-0.055em] text-[#f4f1ec]">
+              {t('evilWelcome', lang)}
+            </h1>
+            <p className="mt-4 max-w-lg text-[13px] leading-6 text-white/55 sm:text-[15px]">
+              {t('evilSubtitle', lang)}
+            </p>
+
+            <div className="mt-7 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-3" aria-label="Conversation starters">
+              {evilPrompts.map((item, index) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => handlePromptClick(item.text)}
+                  className="group min-h-[82px] rounded-lg border border-white/[0.09] bg-white/[0.025] px-3 py-3 text-left transition-colors hover:border-[#ef4444]/45 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444] sm:min-h-[96px] sm:px-4"
+                >
+                  <span className="mb-2 block text-[9px] font-medium tracking-[0.18em] text-white/35">0{index + 1}</span>
+                  <span className="block text-[12px] font-semibold text-white/90 transition-colors group-hover:text-white sm:text-[13px]">{item.title}</span>
+                  <span className="mt-1 block text-[10px] leading-4 text-white/45 sm:text-[11px]">{item.sub}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-8 text-xs text-red-500/40">{t('evilFooter', lang)}</p>
-          </div>
+            <p className="mt-5 text-[10px] tracking-wide text-white/35">{t('evilFooter', lang)}</p>
+          </section>
         ) : (
-          <div className="pb-4">
-            {activeThread.messages.map((message, idx) => (
-              <EvilMsg key={message.id} message={message} isStreaming={isStreaming && idx === activeThread.messages.length - 1 && message.role === 'assistant'} isLast={idx === activeThread.messages.length - 1 && message.role === 'assistant'} onRegenerate={handleRegenerate} settings={settings} />
+          <div className="mx-auto w-full max-w-3xl py-3 sm:py-6">
+            {activeThread.messages.map((message, index) => (
+              <EvilMsg
+                key={message.id}
+                message={message}
+                isStreaming={isStreaming && index === activeThread.messages.length - 1 && message.role === 'assistant'}
+                isLast={index === activeThread.messages.length - 1 && message.role === 'assistant'}
+                onRegenerate={handleRegenerate}
+                settings={settings}
+              />
             ))}
-            {isWaiting && <div className="py-4"><div className="max-w-3xl mx-auto px-4 md:px-0"><div className="flex gap-3"><div className="w-7 h-7 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mt-0.5 flex-shrink-0"><Skull size={14} className="text-red-100" /></div><div className="flex items-center gap-1.5 pt-2"><span className="typing-dot w-2 h-2 rounded-full bg-red-500" /><span className="typing-dot w-2 h-2 rounded-full bg-red-500" /><span className="typing-dot w-2 h-2 rounded-full bg-red-500" /></div></div></div></div>}
-            <div ref={messagesEndRef} />
+            {isWaiting && (
+              <div className="flex items-center gap-2.5 px-5 py-4 text-[11px] tracking-wide text-white/45 sm:px-8" role="status" aria-live="polite">
+                <span className="flex items-center gap-1" aria-hidden="true">
+                  <span className="shadow-typing-dot size-1.5 rounded-full bg-[#ef4444]" />
+                  <span className="shadow-typing-dot size-1.5 rounded-full bg-[#ef4444] [animation-delay:120ms]" />
+                  <span className="shadow-typing-dot size-1.5 rounded-full bg-[#ef4444] [animation-delay:240ms]" />
+                </span>
+                {t('evilThinking', lang)}
+              </div>
+            )}
           </div>
         )}
+
+        {showJumpToLatest && activeThread?.messages.length ? (
+          <button
+            type="button"
+            onClick={() => {
+              shouldFollowRef.current = true;
+              setShowJumpToLatest(false);
+              const viewport = messagesViewportRef.current;
+              if (viewport) viewport.scrollTop = viewport.scrollHeight;
+            }}
+            className="sticky bottom-4 left-1/2 z-10 mx-auto flex min-h-9 -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#22211f] px-3 text-[11px] text-white/80 shadow-lg transition-colors hover:bg-[#302d29] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ef4444]"
+            aria-label="Jump to latest message"
+          >
+            <ArrowDown size={14} aria-hidden="true" />
+            Latest message
+          </button>
+        ) : null}
       </div>
 
-      <div className="flex-shrink-0 p-2.5 sm:p-3 pt-2 relative z-10">
-        <div className="max-w-3xl mx-auto">
-          <div className="relative flex items-end rounded-2xl border border-red-900/30 evil-glass focus-within:border-red-500/60 focus-within:shadow-[0_0_30px_rgba(220,38,38,0.1)] transition-all">
-            <textarea ref={textareaRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder={t('evilPlaceholder', lang)} rows={1} className="flex-1 min-w-0 bg-transparent py-3.5 sm:py-4 pl-3.5 sm:pl-5 pr-12 text-[15px] text-red-100 placeholder:text-red-600/40 focus:outline-none resize-none leading-relaxed" style={{ maxHeight: 200 }} />
-            <div className="absolute right-2 bottom-2">
-              {isStreaming || isWaiting ? (
-                <button onClick={handleStop} aria-label="Stop response" className="p-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors"><Square size={16} fill="currentColor" /></button>
-              ) : (
-                <button onClick={handleSubmit} aria-label="Send message" disabled={!input.trim()} className={`p-2 rounded-lg transition-all ${input.trim() ? 'bg-red-700 text-white hover:bg-red-600 shadow-[0_0_15px_rgba(220,38,38,0.5)]' : 'bg-red-900/20 text-red-700/40 cursor-not-allowed'}`}><ArrowUp size={16} /></button>
-              )}
-            </div>
+      <footer className="relative z-10 shrink-0 border-t border-red-200/[0.08] bg-[#100607]/90 px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-3 backdrop-blur-xl sm:px-7 sm:pb-4 sm:pt-4">
+        <div className="mx-auto w-full max-w-3xl">
+          <div className="flex items-end gap-2 rounded-xl border border-white/[0.11] bg-[#171715] px-3 py-2 transition-colors focus-within:border-[#ef4444]/65">
+            <textarea
+              ref={textareaRef}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t('evilPlaceholder', lang)}
+              aria-label={t('evilPlaceholder', lang)}
+              rows={1}
+              disabled={isWaiting || isStreaming}
+              className="max-h-[180px] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[13px] leading-5 text-[#f2f0eb] outline-none placeholder:text-white/35 disabled:opacity-60 sm:text-[14px]"
+            />
+            {isStreaming || isWaiting ? (
+              <button
+                type="button"
+                onClick={handleStop}
+                aria-label="Stop response"
+                title="Stop response"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444]"
+              >
+                <Square size={14} fill="currentColor" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                aria-label="Send message"
+                title="Send message"
+                disabled={!input.trim()}
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-all hover:scale-[1.03] hover:bg-[#f07b60] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:scale-100"
+              >
+                <ArrowUp size={17} aria-hidden="true" />
+              </button>
+            )}
           </div>
-          <p className="text-center text-[11px] mt-2 pb-1 text-red-500/40">{t('evilDisclaimer', lang)}</p>
+          <p className="mt-2 px-1 text-center text-[10px] text-white/35">{t('evilDisclaimer', lang)}</p>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
 
-function EvilMsg({ message, isStreaming, isLast, onRegenerate, settings }: { message: ChatMessage; isStreaming?: boolean; isLast?: boolean; onRegenerate?: () => void; settings: UserSettings }) {
+function EvilMsg({
+  message,
+  isStreaming,
+  isLast,
+  onRegenerate,
+  settings,
+}: {
+  message: ChatMessage;
+  isStreaming?: boolean;
+  isLast?: boolean;
+  onRegenerate?: () => void;
+  settings: UserSettings;
+}) {
   const [copied, setCopied] = useState(false);
   const isUser = message.role === 'user';
-  const handleCopy = async () => { await navigator.clipboard.writeText(message.content); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(message.content);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
 
   return (
-    <div className="py-4"><div className="max-w-3xl mx-auto px-4 md:px-0"><div className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}>
-      {!isUser && <div className="w-7 h-7 rounded-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center mt-0.5 flex-shrink-0"><Skull size={14} className="text-red-100" /></div>}
-      <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[75%]`}>
-        <div className={`evil-glass rounded-2xl px-5 py-3.5 border ${isUser ? 'border-red-800/40 text-red-100 shadow-[0_0_25px_rgba(220,38,38,0.15)] bg-red-950/20' : 'border-red-900/20 text-red-100 shadow-[0_5px_20px_rgba(0,0,0,0.5)]'}`}>
-          {isUser ? <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{message.content}</p> : (
-            <div className="prose-chat text-[15px]">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
-                code({ className, children, ...props }) { const match = /language-(\w+)/.exec(className || ''); const cs = String(children).replace(/\n$/, ''); if (match) return <EvilCode code={cs} language={match[1]} />; return <code className={`${className || ''} bg-red-900/30 px-1.5 py-0.5 rounded text-red-200 text-[0.875em]`} {...props}>{children}</code>; },
-              }}>{message.content}</ReactMarkdown>
-              {isStreaming && <span className="inline-flex ml-0.5"><span className="w-2 h-4 bg-red-500 animate-pulse rounded-sm" /></span>}
+    <article className="shadow-message-enter px-5 py-4 sm:px-8 sm:py-5" aria-label={isUser ? 'Your message' : 'SHADOW response'}>
+      <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+        <div className={`flex max-w-[92%] flex-col sm:max-w-[82%] ${isUser ? 'items-end' : 'items-start'}`}>
+          <div className={`mb-2 flex items-center gap-2 text-[9px] font-medium tracking-[0.18em] ${isUser ? 'text-white/40' : 'text-[#ef4444]'}`}>
+            <span>{isUser ? 'YOU' : 'SHADOW'}</span>
+            {isStreaming && <span className="text-white/35">WRITING</span>}
+          </div>
+          <div className={isUser
+            ? 'rounded-xl rounded-tr-sm border border-white/[0.09] bg-white/[0.045] px-3.5 py-3 text-white/90 sm:px-4'
+            : 'w-full text-[#eeece7]'}
+          >
+            {isUser ? (
+              <p className="whitespace-pre-wrap text-[13px] leading-6 sm:text-[14px]">{message.content}</p>
+            ) : (
+              <div className="prose-chat text-[14px] leading-7 sm:text-[15px]">
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    code({ className, children, ...props }) {
+                      const match = /language-(\w+)/.exec(className || '');
+                      const code = String(children).replace(/\n$/, '');
+                      if (match) return <EvilCode code={code} language={match[1]} />;
+                      return <code className="rounded bg-white/[0.07] px-1.5 py-0.5 text-[0.9em] text-[#f29a83]" {...props}>{children}</code>;
+                    },
+                  }}
+                >
+                  {message.content}
+                </ReactMarkdown>
+                {isStreaming && <span aria-hidden="true" className="ml-1 inline-block h-4 w-[2px] translate-y-[2px] animate-pulse bg-[#ef4444]" />}
+              </div>
+            )}
+          </div>
+          {!isUser && !isStreaming && message.content && (
+            <div className="mt-2 flex items-center gap-1.5 text-white/35">
+              {settings.showTimestamps && <span className="mr-1 text-[10px]">{formatTimestamp(message.timestamp)}</span>}
+              {settings.showTokenCount && <span className="mr-1 text-[10px]">~{estimateTokens(message.content)} tokens</span>}
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label={copied ? 'Copied response' : 'Copy response'}
+                title={copied ? 'Copied' : 'Copy response'}
+                className="rounded p-1.5 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ef4444]"
+              >
+                {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+              </button>
+              {isLast && onRegenerate && (
+                <button
+                  type="button"
+                  onClick={onRegenerate}
+                  aria-label="Regenerate response"
+                  title="Regenerate response"
+                  className="rounded p-1.5 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ef4444]"
+                >
+                  <RefreshCw size={13} aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
         </div>
-        {!isStreaming && message.content && !isUser && (
-          <div className="flex items-center gap-1 mt-1.5">
-            {settings.showTimestamps && <span className="text-[11px] text-red-500/40">{formatTimestamp(message.timestamp)}</span>}
-            {settings.showTokenCount && <span className="text-[11px] text-red-500/40">· ~{estimateTokens(message.content)} tokens</span>}
-            <button onClick={handleCopy} className="p-1 rounded text-red-500/40 hover:text-red-300 transition-colors">{copied ? <Check size={13} /> : <Copy size={13} />}</button>
-            {isLast && onRegenerate && <button onClick={onRegenerate} className="p-1 rounded text-red-500/40 hover:text-red-300 transition-colors"><RefreshCw size={13} /></button>}
-          </div>
-        )}
       </div>
-      {isUser && <div className="w-7 h-7 rounded-full bg-red-900/30 flex items-center justify-center mt-0.5 flex-shrink-0"><User size={14} className="text-red-400/70" /></div>}
-    </div></div></div>
+    </article>
   );
 }
 
 function EvilCode({ code, language }: { code: string; language: string }) {
   const [copied, setCopied] = useState(false);
-  const handleCopy = async () => { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(code);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
   return (
-    <div className="rounded-lg overflow-hidden my-3 border border-red-900/40">
-      <div className="flex items-center justify-between px-4 py-2 bg-[#150505]">
-        <span className="text-xs font-medium text-red-400/70">{language}</span>
-        <button onClick={handleCopy} className="flex items-center gap-1.5 text-xs text-red-500/60 hover:text-red-300 transition-colors">{copied ? <Check size={12} /> : <Copy size={12} />}{copied ? 'Copied' : 'Copy'}</button>
+    <div className="my-4 overflow-hidden rounded-lg border border-white/10 bg-[#151513]">
+      <div className="flex items-center justify-between border-b border-white/[0.08] px-3 py-2">
+        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/45">{language || 'text'}</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={copied ? 'Copied code' : 'Copy code'}
+          className="flex min-h-8 items-center gap-1.5 rounded px-2 text-[10px] text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ef4444]"
+        >
+          {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
       </div>
-      <SyntaxHighlighter language={language} style={oneDark} customStyle={{ margin: 0, padding: '16px', background: '#0d0505', fontSize: '13px', lineHeight: '1.6', borderRadius: 0 }} wrapLongLines>{code}</SyntaxHighlighter>
+      <div className="overflow-x-auto p-3 text-[12px] leading-6 sm:p-4 sm:text-[13px]">
+        <SyntaxHighlighter
+          language={language || 'text'}
+          style={oneDark}
+          customStyle={{ margin: 0, padding: 0, background: 'transparent' }}
+          wrapLongLines={false}
+        >
+          {code}
+        </SyntaxHighlighter>
+      </div>
     </div>
   );
 }
