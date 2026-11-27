@@ -25,14 +25,12 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamContentRef = useRef('');
 
-  useEffect(() => { setMounted(true); }, []);
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [threads, isWaiting]);
   useEffect(() => { const ta = textareaRef.current; if (!ta) return; ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`; }, [input]);
 
@@ -52,49 +50,75 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
     const cur = threads.find((th) => th.id === threadId);
     const allMsgs = [...(cur?.messages || []).map((m) => ({ role: m.role, content: m.content })), { role: 'user' as const, content }];
 
+    let failureMessage = t('evilError', lang);
     try {
       const ctrl = new AbortController(); abortControllerRef.current = ctrl;
       const res = await fetch('/api/chat-evil', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: allMsgs }), signal: ctrl.signal });
-      if (!res.ok) throw new Error('Failed');
+      if (!res.ok) {
+        const payload = await res.json().catch(() => null) as { error?: unknown } | null;
+        if (typeof payload?.error === 'string' && payload.error.length <= 240) failureMessage = payload.error;
+        throw new Error('Shadow request failed');
+      }
       setIsWaiting(false); setIsStreaming(true);
       setThreads((p) => p.map((th) => th.id !== threadId ? th : { ...th, messages: [...th.messages, asstMsg], updatedAt: Date.now() }));
-      const reader = res.body?.getReader(); if (!reader) throw new Error('No reader');
+      const reader = res.body?.getReader(); if (!reader) throw new Error('Missing response stream');
       const decoder = new TextDecoder(); streamContentRef.current = '';
+      let pending = '';
+      const processLine = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data: ')) return;
+        const data = trimmed.slice(6);
+        if (!data || data === '[DONE]') return;
+        try {
+          const payload = JSON.parse(data);
+          if (typeof payload.content !== 'string' || !payload.content) return;
+          streamContentRef.current += payload.content;
+          setThreads((prev) => prev.map((th) => {
+            if (th.id !== threadId) return th;
+            const nextMessages = [...th.messages];
+            if (nextMessages[nextMessages.length - 1]?.role === 'assistant') {
+              nextMessages[nextMessages.length - 1] = { ...nextMessages[nextMessages.length - 1], content: streamContentRef.current };
+            }
+            return { ...th, messages: nextMessages, updatedAt: Date.now() };
+          }));
+        } catch {}
+      };
 
       while (true) {
-        const { done, value } = await reader.read(); if (done) break;
-        for (const line of decoder.decode(value, { stream: true }).split('\n')) {
-          const tr = line.trim(); if (!tr || !tr.startsWith('data: ')) continue;
-          const d = tr.slice(6); if (d === '[DONE]') continue;
-          try { const p = JSON.parse(d); if (p.content) { streamContentRef.current += p.content; setThreads((prev) => prev.map((th) => { if (th.id !== threadId) return th; const ms = [...th.messages]; if (ms[ms.length - 1]?.role === 'assistant') ms[ms.length - 1] = { ...ms[ms.length - 1], content: streamContentRef.current }; return { ...th, messages: ms, updatedAt: Date.now() }; })); } } catch {}
-        }
+        const { done, value } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split('\n');
+        pending = lines.pop() || '';
+        lines.forEach(processLine);
       }
+      pending += decoder.decode();
+      if (pending.trim()) processLine(pending);
+      if (!streamContentRef.current.trim()) throw new Error('Shadow returned an empty response');
       onConsumeTokens(streamContentRef.current);
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
-        const errMsg: ChatMessage = { id: generateId(), role: 'assistant', content: t('evilError', lang), timestamp: Date.now() };
+        const errMsg: ChatMessage = { id: generateId(), role: 'assistant', content: failureMessage, timestamp: Date.now() };
         setThreads((p) => p.map((th) => { if (th.id !== threadId) return th; const ms = th.messages.filter((m) => m.content !== ''); return { ...th, messages: [...ms, errMsg], updatedAt: Date.now() }; }));
       }
     } finally { setIsStreaming(false); setIsWaiting(false); abortControllerRef.current = null; }
-  }, [threads, settings, onTokensEmpty, onConsumeTokens, lang]);
+  }, [threads, setThreads, onConsumeTokens, lang]);
 
   const handleSubmit = useCallback(() => {
-    const tr = input.trim(); if (!tr || isStreaming) return;
+    const tr = input.trim(); if (!tr || isStreaming || isWaiting) return;
     let tid = activeThreadId; if (!tid) tid = createNewThread();
     sendMessage(tr, tid);
-  }, [input, isStreaming, activeThreadId, createNewThread, sendMessage, settings, onTokensEmpty]);
+  }, [input, isStreaming, isWaiting, activeThreadId, createNewThread, sendMessage]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); } };
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.nativeEvent.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); } };
   const handlePromptClick = useCallback((prompt: string) => { const tid = createNewThread(); setTimeout(() => sendMessage(prompt, tid), 50); }, [createNewThread, sendMessage]);
   const handleRegenerate = useCallback(() => {
     if (!activeThread || activeThread.messages.length < 2) return;
     const last = [...activeThread.messages].reverse().find((m) => m.role === 'user'); if (!last) return;
     setThreads((p) => p.map((th) => { if (th.id !== activeThread.id) return th; const ms = [...th.messages]; if (ms[ms.length - 1]?.role === 'assistant') ms.pop(); return { ...th, messages: ms }; }));
     sendMessage(last.content, activeThread.id);
-  }, [activeThread, sendMessage]);
+  }, [activeThread, sendMessage, setThreads]);
   const handleStop = useCallback(() => { abortControllerRef.current?.abort(); setIsStreaming(false); setIsWaiting(false); }, []);
-
-  if (!mounted) return <div className="flex-1 bg-transparent" />;
 
   const evilPrompts = [
     { title: t('evilPrompt1Title', lang), sub: t('evilPrompt1Sub', lang), text: t('evilPrompt1Text', lang) },
@@ -161,10 +185,10 @@ export default function EvilChatView({ settings, threads, setThreads, activeThre
           <div className="relative flex items-end rounded-2xl border border-red-900/30 evil-glass focus-within:border-red-500/60 focus-within:shadow-[0_0_30px_rgba(220,38,38,0.1)] transition-all">
             <textarea ref={textareaRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder={t('evilPlaceholder', lang)} rows={1} className="flex-1 min-w-0 bg-transparent py-3.5 sm:py-4 pl-3.5 sm:pl-5 pr-12 text-[15px] text-red-100 placeholder:text-red-600/40 focus:outline-none resize-none leading-relaxed" style={{ maxHeight: 200 }} />
             <div className="absolute right-2 bottom-2">
-              {isStreaming ? (
-                <button onClick={handleStop} className="p-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors"><Square size={16} fill="currentColor" /></button>
+              {isStreaming || isWaiting ? (
+                <button onClick={handleStop} aria-label="Stop response" className="p-2 rounded-lg bg-red-600 text-white hover:bg-red-500 transition-colors"><Square size={16} fill="currentColor" /></button>
               ) : (
-                <button onClick={handleSubmit} disabled={!input.trim()} className={`p-2 rounded-lg transition-all ${input.trim() ? 'bg-red-700 text-white hover:bg-red-600 shadow-[0_0_15px_rgba(220,38,38,0.5)]' : 'bg-red-900/20 text-red-700/40 cursor-not-allowed'}`}><ArrowUp size={16} /></button>
+                <button onClick={handleSubmit} aria-label="Send message" disabled={!input.trim()} className={`p-2 rounded-lg transition-all ${input.trim() ? 'bg-red-700 text-white hover:bg-red-600 shadow-[0_0_15px_rgba(220,38,38,0.5)]' : 'bg-red-900/20 text-red-700/40 cursor-not-allowed'}`}><ArrowUp size={16} /></button>
               )}
             </div>
           </div>
