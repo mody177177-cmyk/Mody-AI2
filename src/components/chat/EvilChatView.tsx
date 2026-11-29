@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Image from 'next/image';
 import { ArrowDown, ArrowUp, Check, Copy, RefreshCw, Square } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -275,9 +276,16 @@ export default function EvilChatView({
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(153,27,27,0.34),transparent_58%),radial-gradient(ellipse_at_0%_80%,rgba(127,29,29,0.16),transparent_48%)]" />
       <header className="relative z-10 flex h-[58px] shrink-0 items-center justify-between border-b border-red-200/[0.08] bg-[#100607]/85 px-4 backdrop-blur-xl sm:px-7">
         <div className="flex items-center gap-3">
-          <div aria-hidden="true" className="flex size-8 items-center justify-center rounded-md bg-gradient-to-br from-[#fb4b4b] to-[#9f1239] text-sm font-bold text-white shadow-[0_0_22px_rgba(239,68,68,0.32)]">M</div>
+          <Image
+            src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/file_00000000dbf4821093be204221b4092c-uV0xqEzR6Plcc4gXyndWcPtYPXI5mz.png"
+            alt="Evil Mody profile"
+            width={36}
+            height={36}
+            priority
+            className="size-9 rounded-lg border border-red-400/50 object-cover shadow-[0_0_22px_rgba(239,68,68,0.32)]"
+          />
           <div>
-            <p className="text-[13px] font-semibold tracking-[0.16em] text-white">MODY AI</p>
+            <p className="text-[13px] font-semibold tracking-[0.16em] text-white">EVIL MODY</p>
             <p className="text-[10px] tracking-wide text-red-100/45">SHADOW MODE</p>
           </div>
         </div>
@@ -292,12 +300,12 @@ export default function EvilChatView({
         onScroll={handleScroll}
         className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
         role="log"
-        aria-label="SHADOW conversation"
+        aria-label="Evil Mody conversation"
         aria-live="off"
       >
         {!activeThread || activeThread.messages.length === 0 ? (
           <section className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-start px-5 py-8 sm:justify-center sm:px-8" aria-labelledby="shadow-welcome">
-            <p className="mb-4 text-[10px] font-medium tracking-[0.24em] text-[#ef4444]">SHADOW / DIRECT</p>
+            <p className="mb-4 text-[10px] font-medium tracking-[0.24em] text-[#ef4444]">EVIL MODY / DIRECT</p>
             <h1 id="shadow-welcome" className="shadow-chat-title max-w-xl text-[clamp(2.15rem,8vw,3.9rem)] font-semibold leading-[1.02] tracking-[-0.055em] text-[#f4f1ec]">
               {t('evilWelcome', lang)}
             </h1>
@@ -431,11 +439,11 @@ function EvilMsg({
   };
 
   return (
-    <article className="shadow-message-enter px-5 py-4 sm:px-8 sm:py-5" aria-label={isUser ? 'Your message' : 'SHADOW response'}>
+    <article className="shadow-message-enter px-5 py-4 sm:px-8 sm:py-5" aria-label={isUser ? 'Your message' : 'EVIL MODY response'}>
       <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
         <div className={`flex max-w-[92%] flex-col sm:max-w-[82%] ${isUser ? 'items-end' : 'items-start'}`}>
           <div className={`mb-2 flex items-center gap-2 text-[9px] font-medium tracking-[0.18em] ${isUser ? 'text-white/40' : 'text-[#ef4444]'}`}>
-            <span>{isUser ? 'YOU' : 'SHADOW'}</span>
+            <span>{isUser ? 'YOU' : 'EVIL MODY'}</span>
             {isStreaming && <span className="text-white/35">WRITING</span>}
           </div>
           <div className={isUser
