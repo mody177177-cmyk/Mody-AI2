@@ -61,7 +61,7 @@ const translations = {
 
     // Evil
     evilWelcome: 'No theater. Just the answer.',
-    evilSubtitle: "I'm SHADOW. Ask the hard question; I'll give it to you straight.",
+    evilSubtitle: "I'm Evil Mody. Ask the hard question; I'll give it to you straight.",
     evilFooter: 'Direct by design. No performance.',
     evilPlaceholder: 'Write what you actually want to ask…',
     evilDisclaimer: 'Enter to send · Shift + Enter for a new line',
@@ -201,7 +201,7 @@ const translations = {
 
     // Evil
     evilWelcome: 'Kein Theater. Nur die Antwort.',
-    evilSubtitle: 'Ich bin SHADOW. Stell die schwierige Frage; ich sage es dir direkt.',
+    evilSubtitle: 'Ich bin Evil Mody. Stell die schwierige Frage; ich sage es dir direkt.',
     evilFooter: 'Direkt aus Prinzip. Ohne Show.',
     evilPlaceholder: 'Was möchtest du wirklich fragen …',
     evilDisclaimer: 'Enter zum Senden · Shift + Enter für einen Zeilenumbruch',
