@@ -5,7 +5,7 @@ export const faqItems = [
   {
     question: 'What is a free AI chatbot?',
     answer:
-      'A free AI chatbot is a conversational assistant you can use online without paying to start. MODY AI provides browser-based chat with configured AI models, plus dedicated coding and image-generation modes. Provider availability and usage limits can vary.',
+      'A free AI chatbot is a conversational assistant you can use online without paying to start. MODY AI brings chat, image generation, and a dedicated coding mode together in one browser-based assistant. Usage limits may apply.',
   },
   {
     question: 'How do I chat with AI online using MODY AI?',
@@ -13,19 +13,19 @@ export const faqItems = [
       'Open the MODY AI chat from this page, type a question or task, and send it. You can begin in your browser without creating an account or installing the optional Windows app.',
   },
   {
-    question: 'Can I use multiple AI models with MODY AI?',
+    question: 'What is MODY AI?',
     answer:
-      'MODY AI is connected to multiple configured AI models and providers. The service routes requests through currently available models, including fallback options; it does not promise that every model is always available or expose every provider choice as a manual selector.',
+      'MODY AI is our browser-based AI assistant for questions, writing, ideas, and image generation. Its dedicated MODY Code mode is designed to help explain code, debug problems, and work through programming tasks.',
   },
   {
     question: 'Is MODY AI a free ChatGPT alternative?',
     answer:
-      'MODY AI is an independent AI chat service that is currently free to access without registration. It uses models configured for MODY AI, so its features, model availability, and answers are different from ChatGPT and may change over time.',
+      'MODY AI is an independent AI chat service that is currently free to access without registration. It offers its own chat experience, coding help, and image-generation tools; its answers can differ from ChatGPT.',
   },
   {
     question: 'Is MODY AI free to use?',
     answer:
-      'The browser chat is currently free to access and does not require registration. Model access, usage limits, and provider uptime may vary, and the current offer can change.',
+      'The browser chat is currently free to access and does not require registration. Usage limits and service availability may vary, and the current offer can change.',
   },
   {
     question: 'Can I use MODY AI for coding and programming?',
