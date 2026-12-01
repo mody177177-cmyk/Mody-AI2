@@ -222,6 +222,12 @@ export default function SettingsView({ settings, onSettingsChange, onUnlockToken
                     desc={lang === 'de' ? 'Zeige generierte Tokens' : 'Show tokens on responses'}
                     enabled={settings.showTokenCount}
                     onChange={(v) => update({ showTokenCount: v })}
+                  />
+                  <ToggleItem
+                    label={lang === 'de' ? 'Leiser Antwortton' : 'Quiet completion sound'}
+                    desc={lang === 'de' ? 'Kurzer Ton, wenn die Antwort fertig ist' : 'Play a soft tone when a reply is complete'}
+                    enabled={settings.completionSound}
+                    onChange={(v) => update({ completionSound: v })}
                     isLast
                   />
                 </div>
@@ -346,7 +352,10 @@ function ToggleItem({ label, desc, enabled, onChange, isLast }: { label: string;
         <div className="text-xs font-medium mt-0.5 text-[var(--text-secondary)]">{desc}</div>
       </div>
       <button
+        type="button"
         onClick={() => onChange(!enabled)}
+        aria-label={label}
+        aria-pressed={enabled}
         className={`relative w-12 h-6 rounded-full transition-all duration-300 ${enabled ? 'bg-gradient-to-r from-purple-500 to-blue-500 shadow-md shadow-purple-500/20' : 'bg-[var(--bg-3)] border border-[var(--border)]'}`}
       >
         <motion.div 
