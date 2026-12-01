@@ -64,66 +64,12 @@ function retryDelayMs(value: string | null): number {
   return Math.min(Math.max(requestedMs, MIN_RETRY_AFTER_MS), MAX_RETRY_AFTER_MS);
 }
 
-async function readCompleteProviderStream(source: ReadableStream<Uint8Array>): Promise<ReadableStream<Uint8Array>> {
-  const reader = source.getReader();
-  const decoder = new TextDecoder();
-  const chunks: Uint8Array[] = [];
-  let pending = '';
-  let receivedDone = false;
+const MAX_PROVIDER_EXECUTION_MS = 45_000;
 
-  const inspectLines = (lines: string[]) => {
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('data:')) continue;
-      const data = trimmed.slice(5).trimStart();
-      if (data === '[DONE]') {
-        receivedDone = true;
-        continue;
-      }
-      if (receivedDone || !data) continue;
-      let event: unknown;
-      try {
-        event = JSON.parse(data);
-      } catch {
-        throw new Error('Provider returned an invalid streaming response.');
-      }
-      if (!event || typeof event !== 'object') {
-        throw new Error('Provider returned an invalid streaming event.');
-      }
-      const payload = event as { error?: unknown; type?: unknown; message?: unknown; choices?: unknown };
-      if ('error' in payload || payload.type === 'error' || (typeof payload.message === 'string' && !Array.isArray(payload.choices))) {
-        throw new Error('Provider reported a streaming error.');
-      }
-    }
-  };
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      pending += decoder.decode(value, { stream: true });
-      const lines = pending.split('\n');
-      pending = lines.pop() || '';
-      inspectLines(lines);
-    }
-    pending += decoder.decode();
-    if (pending) inspectLines(pending.split('\n'));
-    if (!receivedDone) throw new Error('Provider stream ended before completion.');
-  } catch (error) {
-    try { await reader.cancel(error); } catch {}
-    throw error;
-  } finally {
-    reader.releaseLock();
-  }
-
-  return new ReadableStream<Uint8Array>({
-    start(controller) {
-      for (const chunk of chunks) controller.enqueue(chunk);
-      controller.close();
-    },
-  });
-}
+type SanitizedStreamOptions = {
+  onClose?: () => void;
+  onCancel?: () => void;
+};
 
 export async function executeWithFailover(
   configs: LLMConfig[],
@@ -135,6 +81,7 @@ export async function executeWithFailover(
   const admitProviderAttempt = dependencies.recordProviderAttempt ?? recordProviderAttempt;
   const sleep = dependencies.sleepImpl ?? ((milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
   const timeoutMs = dependencies.timeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS;
+  const executionDeadline = Date.now() + MAX_PROVIDER_EXECUTION_MS;
   let sawProviderFailure = false;
   let sawAuthenticationFailure = false;
   let sawConfigurationFailure = false;
@@ -204,10 +151,13 @@ export async function executeWithFailover(
     }
 
     for (let attempt = 0; attempt < keys.length; attempt++) {
+      const remainingMs = executionDeadline - Date.now();
+      if (remainingMs <= 0) break;
       const keyIndex = (currentIndex + attempt) % keys.length;
       const key = keys[keyIndex];
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      const timeout = setTimeout(() => controller.abort(), Math.min(timeoutMs, remainingMs));
+      let streamOwnsTimeout = false;
 
       try {
         try {
@@ -303,7 +253,11 @@ export async function executeWithFailover(
           continue;
         }
 
-        const completeStream = await readCompleteProviderStream(response.body);
+        const stream = createSanitizedStream(response.body, {
+          onClose: () => clearTimeout(timeout),
+          onCancel: () => controller.abort(),
+        });
+        streamOwnsTimeout = true;
         if (config.provider === 'xkiro') xkiroIndex = keyIndex;
         if (config.provider === 'freemodel') freemodelIndex = keyIndex;
         if (config.provider === 'nvidia') nvidiaIndex = keyIndex;
@@ -316,13 +270,13 @@ export async function executeWithFailover(
         if (config.provider === 'sambanova') sambanovaIndex = keyIndex;
         if (config.provider === 'aimlapi') aimlapiIndex = keyIndex;
         if (config.provider === 'experiential') experientialIndex = keyIndex;
-        return new Response(createSanitizedStream(completeStream), { headers: streamHeaders() });
+        return new Response(stream, { headers: streamHeaders() });
       } catch (error) {
         if (error instanceof ProviderAdmissionError) throw error;
         sawProviderFailure = true;
         console.warn(`Provider attempt failed for ${config.provider}/${config.model}; trying the next configured option.`);
       } finally {
-        clearTimeout(timeout);
+        if (!streamOwnsTimeout) clearTimeout(timeout);
       }
     }
   }
@@ -345,22 +299,32 @@ export function streamHeaders() {
   };
 }
 
-export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
+export function createSanitizedStream(
+  sourceStream: ReadableStream<Uint8Array>,
+  options: SanitizedStreamOptions = {},
+): ReadableStream<Uint8Array> {
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
   let buffer = '';
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  let cleanedUp = false;
   const state = { isDone: false };
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    options.onClose?.();
+  };
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = sourceStream.getReader();
+      reader = sourceStream.getReader();
       try {
         while (true) {
           const { done, value } = await reader.read();
           if (done) {
             buffer += decoder.decode();
             if (buffer.trim()) processLines(buffer.split('\n'), controller, encoder, state);
-            if (!state.isDone) controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+            if (!state.isDone) throw new Error('Provider stream ended before completion.');
             controller.close();
             break;
           }
@@ -369,11 +333,17 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
           buffer = lines.pop() || '';
           processLines(lines, controller, encoder, state);
         }
-      } catch (error) {
-        controller.error(error);
+      } catch {
+        try { controller.error(new Error('Provider stream failed.')); } catch {}
       } finally {
         reader.releaseLock();
+        cleanup();
       }
+    },
+    async cancel(reason) {
+      options.onCancel?.();
+      try { await reader?.cancel(reason); } catch {}
+      cleanup();
     },
   });
 }
@@ -381,25 +351,26 @@ export function createSanitizedStream(sourceStream: ReadableStream<Uint8Array>):
 function processLines(lines: string[], controller: ReadableStreamDefaultController<Uint8Array>, encoder: TextEncoder, state: { isDone: boolean }) {
   for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed) continue;
+    if (!trimmed || state.isDone || trimmed.startsWith(':')) continue;
     if (trimmed === 'data: [DONE]') {
-      if (state.isDone) continue;
       state.isDone = true;
       controller.enqueue(encoder.encode('data: [DONE]\n\n'));
       continue;
     }
-    if (trimmed.startsWith(':')) continue;
     if (!trimmed.startsWith('data: ')) continue;
     const data = trimmed.slice(6);
+    let parsed: { error?: unknown; type?: unknown; message?: unknown; choices?: Array<{ delta?: { content?: unknown } }> };
     try {
-      const parsed = JSON.parse(data);
-      const delta = parsed.choices?.[0]?.delta;
-      if (!delta) continue;
-
-      const outputContent = typeof delta.content === 'string' ? delta.content : '';
-      if (outputContent) {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: outputContent })}\n\n`));
-      }
-    } catch {}
+      parsed = JSON.parse(data);
+    } catch {
+      throw new Error('Provider returned invalid streaming data.');
+    }
+    if ('error' in parsed || parsed.type === 'error' || (typeof parsed.message === 'string' && !Array.isArray(parsed.choices))) {
+      throw new Error('Provider reported a streaming error.');
+    }
+    const outputContent = parsed.choices?.[0]?.delta?.content;
+    if (typeof outputContent === 'string' && outputContent) {
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: outputContent })}\n\n`));
+    }
   }
 }

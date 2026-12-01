@@ -73,34 +73,38 @@ export default function CodeAIView({ language }: CodeAIViewProps) {
 
       if (!response.ok) throw new Error('Request failed');
 
-      setIsWaiting(false);
       setIsStreaming(true);
       setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: '' }]);
 
       const reader = response.body?.getReader();
       if (!reader) throw new Error('No reader');
       const decoder = new TextDecoder();
+      let pending = '';
+      const processLine = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data: ') || trimmed === 'data: [DONE]') return;
+        try {
+          const parsed = JSON.parse(trimmed.slice(6));
+          if (typeof parsed.content === 'string' && parsed.content) {
+            setIsWaiting(false);
+            streamRef.current += parsed.content;
+            setMessages(prev => prev.map(m =>
+              m.id === assistantId ? { ...m, content: streamRef.current } : m
+            ));
+          }
+        } catch {}
+      };
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        for (const line of chunk.split('\n')) {
-          const trimmed = line.trim();
-          if (!trimmed || !trimmed.startsWith('data: ')) continue;
-          const data = trimmed.slice(6);
-          if (data === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(data);
-            if (parsed.content) {
-              streamRef.current += parsed.content;
-              setMessages(prev => prev.map(m =>
-                m.id === assistantId ? { ...m, content: streamRef.current } : m
-              ));
-            }
-          } catch {}
-        }
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split('\n');
+        pending = lines.pop() || '';
+        lines.forEach(processLine);
       }
+      pending += decoder.decode();
+      if (pending.trim()) processLine(pending);
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
         setMessages(prev => {

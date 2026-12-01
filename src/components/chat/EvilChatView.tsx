@@ -155,7 +155,6 @@ export default function EvilChatView({
         throw new Error('Shadow request failed');
       }
 
-      setIsWaiting(false);
       setIsStreaming(true);
       setThreads((previous) => previous.map((item) => item.id !== threadId ? item : {
         ...item,
@@ -176,6 +175,7 @@ export default function EvilChatView({
         try {
           const payload = JSON.parse(data);
           if (typeof payload.content !== 'string' || !payload.content) return;
+          setIsWaiting(false);
           streamContentRef.current += payload.content;
           scheduleStreamPublish();
         } catch {

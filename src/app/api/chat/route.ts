@@ -204,25 +204,26 @@ export async function POST(request: NextRequest) {
     const preferredModels = responseMode === 'thinking'
       ? [...xkiroModels.filter((model) => model.supportsReasoning), ...xkiroModels.filter((model) => !model.supportsReasoning)]
       : [];
+    const thinkingModel = preferredModels.slice(0, 1);
     const selectedNvidiaModels = responseMode === 'thinking'
       ? nvidiaModels
       : ['nvidia/nemotron-3.5-bolt-e4b'];
-    const configs = [
-      ...(hasImages ? [] : [{
-        provider: 'freemodel',
-        model: process.env.FREEMODEL_CHAT_MODEL || 'deepseek-v4.1-flash-1017',
-        temperature: responseMode === 'thinking' ? 0.5 : 0.7,
-        max_tokens: 8192,
-      }]),
-      ...preferredModels.map((model) => ({
-        provider: 'xkiro',
-        model: model.id,
-        temperature: 0.5,
-        max_tokens: 8192,
-        ...(model.supportsReasoning ? { reasoning: { effort: 'medium' as const } } : {}),
-      })),
-      ...selectedNvidiaModels.map((model) => ({ provider: 'nvidia', model, temperature: 0.7, max_tokens: 8192 })),
-    ];
+    const freeModelConfig = hasImages ? [] : [{
+      provider: 'freemodel',
+      model: process.env.FREEMODEL_CHAT_MODEL || 'deepseek-v4.1-flash-1017',
+      temperature: responseMode === 'thinking' ? 0.5 : 0.7,
+      max_tokens: 8192,
+    }];
+    const xkiroConfigs = thinkingModel.map((model) => ({
+      provider: 'xkiro',
+      model: model.id,
+      temperature: 0.5,
+      max_tokens: 8192,
+      ...(model.supportsReasoning ? { reasoning: { effort: 'medium' as const } } : {}),
+    }));
+    const configs = responseMode === 'thinking'
+      ? [...xkiroConfigs, ...freeModelConfig, ...selectedNvidiaModels.map((model) => ({ provider: 'nvidia', model, temperature: 0.7, max_tokens: 8192 }))]
+      : [...freeModelConfig, ...selectedNvidiaModels.map((model) => ({ provider: 'nvidia', model, temperature: 0.7, max_tokens: 8192 }))];
 
     try {
       const response = await executeWithFailover(configs, systemPrompt, contextMessages);

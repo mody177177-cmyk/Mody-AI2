@@ -181,47 +181,48 @@ test('invalid provider keys produce a safe configuration error when all configur
   );
 });
 
-test('a streaming HTTP error event retries without exposing its provider text', async () => {
-  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
-    String(input).includes('xkiro')
-      ? new Response('data: {"error":{"message":"Server, we are on it"}}\n\n', { status: 200 })
-      : new Response(successStream('clean fallback'), { status: 200 }),
-  ));
+test('provider streaming errors are sanitized before they reach the client', async () => {
+  const response = await executeWithFailover(
+    [{ provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 }],
+    'system',
+    [{ role: 'user', content: 'hello' }],
+    dependencies(async () => new Response('data: {"error":{"message":"Server, we are on it"}}\n\n', { status: 200 })),
+  );
 
-  const streamed = await response.text();
-  assert.match(streamed, /clean fallback/);
-  assert.doesNotMatch(streamed, /Server, we are on it/);
+  await assert.rejects(response.text(), /Provider stream failed/);
 });
 
-test('plain server-error messages in a successful HTTP stream trigger fallback', async () => {
-  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
-    String(input).includes('xkiro')
-      ? new Response('data: {"message":"Server, we are on it"}\n\ndata: [DONE]\n\n', { status: 200 })
-      : new Response(successStream('fallback after provider error'), { status: 200 }),
-  ));
+test('plain provider error messages are sanitized in successful HTTP streams', async () => {
+  const response = await executeWithFailover(
+    [{ provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 }],
+    'system',
+    [{ role: 'user', content: 'hello' }],
+    dependencies(async () => new Response('data: {"message":"Server, we are on it"}\n\ndata: [DONE]\n\n', { status: 200 })),
+  );
 
-  const streamed = await response.text();
-  assert.match(streamed, /fallback after provider error/);
-  assert.doesNotMatch(streamed, /Server, we are on it/);
+  await assert.rejects(response.text(), /Provider stream failed/);
 });
 
-test('a partially emitted provider stream is discarded before the fallback response', async () => {
+test('a mid-stream provider failure preserves only already-streamed content and stays sanitized', async () => {
+  let upstream: ReadableStreamDefaultController<Uint8Array> | null = null;
   const partialStream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(new TextEncoder().encode(successStream('incomplete XKIRO text').replace('data: [DONE]\n\n', '')));
-      controller.error(new Error('connection dropped during stream'));
-    },
+    start(controller) { upstream = controller; },
   });
-  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) =>
-    String(input).includes('xkiro')
+  const attempts: string[] = [];
+  const response = await executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async (input) => {
+    attempts.push(String(input));
+    return String(input).includes('xkiro')
       ? new Response(partialStream, { status: 200 })
-      : new Response(successStream('complete NVIDIA text'), { status: 200 }),
-  ));
+      : new Response(successStream('complete NVIDIA text'), { status: 200 });
+  }));
 
-  const streamed = await response.text();
-  assert.match(streamed, /complete NVIDIA text/);
-  assert.doesNotMatch(streamed, /incomplete XKIRO text/);
-  assert.equal(streamed.split('[DONE]').length - 1, 1);
+  const reader = response.body!.getReader();
+  upstream!.enqueue(new TextEncoder().encode(successStream('incomplete XKIRO text').replace('data: [DONE]\n\n', '')));
+  const firstChunk = await reader.read();
+  assert.match(new TextDecoder().decode(firstChunk.value), /incomplete XKIRO text/);
+  upstream!.error(new Error('connection dropped during stream'));
+  await assert.rejects(reader.read(), /Provider stream failed/);
+  assert.deepEqual(attempts, ['https://api.xkiro.com/v1/chat/completions']);
 });
 
 test('clear safe error is returned when all configured providers fail', async () => {
@@ -229,6 +230,27 @@ test('clear safe error is returned when all configured providers fail', async ()
     executeWithFailover(configs, 'system', [{ role: 'user', content: 'hello' }], dependencies(async () => new Response('down', { status: 503 }))),
     (error: unknown) => error instanceof ProviderFailoverError && error.message === 'MODY AI hit a snag. Please try again in a moment.',
   );
+});
+
+test('provider content is forwarded while the upstream stream is still open', async () => {
+  let upstream: ReadableStreamDefaultController<Uint8Array> | null = null;
+  const response = await executeWithFailover(
+    [{ provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 }],
+    'system',
+    [{ role: 'user', content: 'hello' }],
+    dependencies(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) { upstream = controller; },
+    }), { status: 200 })),
+  );
+
+  const reader = response.body!.getReader();
+  upstream!.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: 'first words' } }] })}\n\n`));
+  const firstChunk = await reader.read();
+  assert.match(new TextDecoder().decode(firstChunk.value), /first words/);
+  upstream!.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+  upstream!.close();
+  assert.equal((await reader.read()).done, false);
+  assert.equal((await reader.read()).done, true);
 });
 
 test('one successful SSE stream emits only one completion marker', async () => {
