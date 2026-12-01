@@ -13,6 +13,7 @@ function apiKeysFor(provider: string): string[] {
 }
 
   let xkiroIndex = 0;
+  let freemodelIndex = 0;
   let nvidiaIndex = 0;
   let gatewayIndex = 0;
   let groqIndex = 0;
@@ -161,6 +162,9 @@ export async function executeWithFailover(
     if (config.provider === 'xkiro') {
       keys = apiKeysFor('xkiro'); currentIndex = xkiroIndex;
       endpoint = 'https://api.xkiro.com/v1/chat/completions';
+    } else if (config.provider === 'freemodel') {
+      keys = apiKeysFor('freemodel'); currentIndex = freemodelIndex;
+      endpoint = 'https://freemodel.in/v1/chat/completions';
     } else if (config.provider === 'nvidia') {
       keys = apiKeysFor('nvidia'); currentIndex = nvidiaIndex;
       endpoint = 'https://integrate.api.nvidia.com/v1/chat/completions';
@@ -272,6 +276,7 @@ export async function executeWithFailover(
           await response.body?.cancel();
           await sleep(waitMs);
           if (config.provider === 'xkiro') xkiroIndex = (keyIndex + 1) % keys.length;
+          if (config.provider === 'freemodel') freemodelIndex = (keyIndex + 1) % keys.length;
           if (config.provider === 'nvidia') nvidiaIndex = (keyIndex + 1) % keys.length;
           if (config.provider === 'groq') groqIndex = (keyIndex + 1) % keys.length;
           if (config.provider === 'gemini') geminiIndex = (keyIndex + 1) % keys.length;
@@ -300,6 +305,7 @@ export async function executeWithFailover(
 
         const completeStream = await readCompleteProviderStream(response.body);
         if (config.provider === 'xkiro') xkiroIndex = keyIndex;
+        if (config.provider === 'freemodel') freemodelIndex = keyIndex;
         if (config.provider === 'nvidia') nvidiaIndex = keyIndex;
         if (config.provider === 'groq') groqIndex = keyIndex;
         if (config.provider === 'gemini') geminiIndex = keyIndex;
