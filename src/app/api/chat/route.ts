@@ -208,6 +208,12 @@ export async function POST(request: NextRequest) {
       ? nvidiaModels
       : ['nvidia/nemotron-3.5-bolt-e4b'];
     const configs = [
+      ...(hasImages ? [] : [{
+        provider: 'freemodel',
+        model: process.env.FREEMODEL_CHAT_MODEL || 'deepseek-v4.1-flash-1017',
+        temperature: responseMode === 'thinking' ? 0.5 : 0.7,
+        max_tokens: 8192,
+      }]),
       ...preferredModels.map((model) => ({
         provider: 'xkiro',
         model: model.id,

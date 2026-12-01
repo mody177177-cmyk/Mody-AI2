@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { executeWithFailover, ProviderFailoverError } from '@/lib/llm';
 
-const originalKeys = new Map(['XKIRO_API_KEY', 'XKIRO_API_KEYS', 'NVIDIA_API_KEY', 'NVIDIA_API_KEYS'].map((name) => [name, process.env[name]]));
+const originalKeys = new Map(['XKIRO_API_KEY', 'XKIRO_API_KEYS', 'NVIDIA_API_KEY', 'NVIDIA_API_KEYS', 'FREEMODEL_API_KEY', 'FREEMODEL_API_KEYS'].map((name) => [name, process.env[name]]));
 const configs = [
   { provider: 'xkiro', model: 'xkiro/test-model', temperature: 0.7, max_tokens: 8 },
   { provider: 'nvidia', model: 'nvidia/test-model', temperature: 0.7, max_tokens: 8 },
@@ -19,6 +19,8 @@ test.before(() => {
   process.env.XKIRO_API_KEYS = '';
   process.env.NVIDIA_API_KEY = 'test-nvidia-key';
   process.env.NVIDIA_API_KEYS = '';
+  process.env.FREEMODEL_API_KEY = 'test-freemodel-key';
+  process.env.FREEMODEL_API_KEYS = '';
 });
 test.after(() => {
   for (const [name, value] of originalKeys) {
@@ -41,6 +43,28 @@ test('uses XKIRO when its complete stream succeeds', async () => {
 
   assert.deepEqual(attempts, ['https://api.xkiro.com/v1/chat/completions']);
   assert.match(await response.text(), /"content":"hello"/);
+});
+
+test('uses FreeModel with a server-side bearer key and its OpenAI-compatible endpoint', async () => {
+  let endpoint = '';
+  let authorization = '';
+  let requestBody: { model?: string } | undefined;
+  const response = await executeWithFailover(
+    [{ provider: 'freemodel', model: 'deepseek-v4.1-flash-1017', temperature: 0.2, max_tokens: 8 }],
+    'system',
+    [{ role: 'user', content: 'help me code' }],
+    dependencies(async (input, init) => {
+      endpoint = String(input);
+      authorization = new Headers(init?.headers).get('authorization') || '';
+      requestBody = JSON.parse(String(init?.body));
+      return new Response(successStream('FreeModel response'), { status: 200 });
+    }),
+  );
+
+  assert.equal(endpoint, 'https://freemodel.in/v1/chat/completions');
+  assert.equal(authorization, 'Bearer test-freemodel-key');
+  assert.equal(requestBody?.model, 'deepseek-v4.1-flash-1017');
+  assert.match(await response.text(), /FreeModel response/);
 });
 
 test('reasoning content is never included in the client-visible stream', async () => {

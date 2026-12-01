@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
     }
 
     const configs: any[] = [
+      { provider: 'freemodel', model: process.env.FREEMODEL_CODE_MODEL || 'deepseek-v4.1-flash-1017', temperature: 0.2, max_tokens: 8192 },
       { provider: 'groq', model: 'llama-3.3-70b-versatile', temperature: 0.2, max_tokens: 8192 },
       { provider: 'openrouter', model: 'google/gemini-2.5-pro', temperature: 0.2, max_tokens: 8192 },
       { provider: 'gemini', model: 'gemini-2.5-pro', temperature: 0.2, max_tokens: 8192 },
