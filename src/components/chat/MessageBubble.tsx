@@ -133,14 +133,14 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
 
             {/* AI Action Buttons */}
             {!isStreaming && message.content && !isUser && (
-              <div className="flex items-center gap-2 mt-3 opacity-0 group-hover/msg:opacity-100 transition-opacity duration-300">
+              <div className="flex items-center gap-2 mt-3 opacity-100 transition-opacity duration-300 md:opacity-0 md:group-hover/msg:opacity-100 md:group-focus-within/msg:opacity-100">
                 {settings.showTimestamps && (
-                  <span className="text-[10px] font-mono-code text-[var(--text-muted)] mr-2">
+                  <span className="text-[10px] font-mono-code text-[var(--text-secondary)] mr-2">
                     {formatTimestamp(message.timestamp)}
                   </span>
                 )}
                 {settings.showTokenCount && (
-                  <span className="text-[10px] font-mono-code text-[var(--text-muted)] mr-2">
+                  <span className="text-[10px] font-mono-code text-[var(--text-secondary)] mr-2">
                     ~{tokens} tokens
                   </span>
                 )}
@@ -170,12 +170,14 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
 function ActionBtn({ onClick, active, children, tooltip }: { onClick?: () => void; active?: boolean; children: React.ReactNode, tooltip: string }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-label={tooltip}
       title={tooltip}
-      className={`p-1.5 rounded-lg transition-all duration-200 ${
+      className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg p-1.5 transition-all duration-200 ${
         active 
           ? 'bg-[var(--bg-3)] text-[var(--text)] border border-[var(--border)]' 
-          : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-3)] border border-transparent hover:border-[var(--border)]'
+          : 'text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--bg-3)] border border-transparent hover:border-[var(--border)]'
       }`}
     >
       {children}
