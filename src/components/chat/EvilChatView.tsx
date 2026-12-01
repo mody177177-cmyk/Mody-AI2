@@ -10,6 +10,7 @@ import { oneDark } from 'react-syntax-highlighter/dist/cjs/styles/prism';
 import type { ChatMessage, ChatThread, UserSettings } from '@/lib/types';
 import { generateId, formatTimestamp, estimateTokens, generateChatTitle } from '@/lib/utils';
 import { t } from '@/lib/i18n';
+import { playCompletionSound, prepareCompletionSound } from '@/lib/completionSound';
 
 interface EvilChatViewProps {
   settings: UserSettings;
@@ -79,6 +80,8 @@ export default function EvilChatView({
   }, [setActiveThreadId, setThreads]);
 
   const sendMessage = useCallback(async (content: string, threadId: string) => {
+    if (settings.completionSound) prepareCompletionSound();
+    let responseCompleted = false;
     const userMessage: ChatMessage = {
       id: generateId(),
       role: 'user',
@@ -194,6 +197,7 @@ export default function EvilChatView({
       publishStream();
       if (!streamContentRef.current.trim()) throw new Error('Shadow returned an empty response');
       onConsumeTokens(streamContentRef.current);
+      responseCompleted = true;
     } catch (error) {
       publishStream();
       if (!(error instanceof Error && error.name === 'AbortError')) {
@@ -211,11 +215,12 @@ export default function EvilChatView({
       }
     } finally {
       if (streamFrame !== null) cancelAnimationFrame(streamFrame);
+      if (responseCompleted && settings.completionSound) playCompletionSound();
       setIsStreaming(false);
       setIsWaiting(false);
       abortControllerRef.current = null;
     }
-  }, [lang, onConsumeTokens, setThreads, threads]);
+  }, [lang, onConsumeTokens, setThreads, threads, settings.completionSound]);
 
   const handleSubmit = useCallback(() => {
     const trimmedInput = input.trim();

@@ -33,6 +33,7 @@ export interface UserSettings {
   sendWithEnter: boolean;
   showTimestamps: boolean;
   showTokenCount: boolean;
+  completionSound: boolean;
   personality: 'balanced' | 'professional' | 'friendly' | 'concise' | 'creative';
   temperature?: number;
 }
@@ -47,5 +48,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
   sendWithEnter: true,
   showTimestamps: true,
   showTokenCount: true,
+  completionSound: true,
   personality: 'balanced',
 };

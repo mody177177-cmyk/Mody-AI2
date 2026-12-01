@@ -23,6 +23,7 @@ import {
   updateLastAssistantMessage, deleteThread,
 } from '@/lib/chatStore';
 import { generateId, estimateTokens } from '@/lib/utils';
+import { playCompletionSound, prepareCompletionSound } from '@/lib/completionSound';
 
 export default function ChatView() {
   const [threads, setThreads] = useState<ChatThread[]>([]);
@@ -127,6 +128,8 @@ export default function ChatView() {
   }, []);
 
   const sendMessage = useCallback(async (content: string, threadId: string, images?: string[], mode: ResponseMode = responseMode) => {
+    if (settings.completionSound) prepareCompletionSound();
+    let responseCompleted = false;
     const userMessage: ChatMessage = { id: generateId(), role: 'user', content, images, responseMode: mode, timestamp: Date.now() };
     setThreads(prev => addMessageToThread(prev, threadId, userMessage));
     setInput('');
@@ -180,6 +183,7 @@ export default function ChatView() {
         }
       }
       consumeTokens(streamContentRef.current);
+      responseCompleted = true;
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
         const errorMessage = safeResponseError ?? 'The AI response was interrupted. Please try again.';
@@ -193,6 +197,7 @@ export default function ChatView() {
         ));
       }
     } finally {
+      if (responseCompleted && settings.completionSound) playCompletionSound();
       setIsStreaming(false);
       setIsWaiting(false);
       abortControllerRef.current = null;
