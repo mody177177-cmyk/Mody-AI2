@@ -8,7 +8,7 @@ import { vscDarkPlus } from 'react-syntax-highlighter/dist/cjs/styles/prism';
 import { Copy, Check, ThumbsUp, ThumbsDown, RefreshCw, Brain, ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { ChatMessage, UserSettings } from '@/lib/types';
-import { formatTimestamp, estimateTokens } from '@/lib/utils';
+import { formatTimestamp } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 
 function parseAssistantContent(content: string) {
@@ -36,7 +36,6 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
   const [isThinkingExpanded, setIsThinkingExpanded] = useState(false);
   const isUser = message.role === 'user';
   const { answerContent, approachSummary } = parseAssistantContent(message.content || '');
-  const tokens = estimateTokens(isUser ? message.content : answerContent);
   const fontSize = settings.fontSize === 'small' ? '13px' : settings.fontSize === 'large' ? '16px' : '14px';
 
   const handleCopyMessage = async () => {
@@ -137,11 +136,6 @@ export default memo(function MessageBubble({ message, isStreaming, onRegenerate,
                 {settings.showTimestamps && (
                   <span className="text-[10px] font-mono-code text-[var(--text-secondary)] mr-2">
                     {formatTimestamp(message.timestamp)}
-                  </span>
-                )}
-                {settings.showTokenCount && (
-                  <span className="text-[10px] font-mono-code text-[var(--text-secondary)] mr-2">
-                    ~{tokens} tokens
                   </span>
                 )}
                 <ActionBtn onClick={handleCopyMessage} tooltip="Copy text">

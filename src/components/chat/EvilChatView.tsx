@@ -1,14 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import Image from 'next/image';
-import { ArrowDown, ArrowUp, Check, Copy, RefreshCw, Square } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, Image as ImageIcon, Mic, MicOff, RefreshCw, Square, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/cjs/styles/prism';
 import type { ChatMessage, ChatThread, UserSettings } from '@/lib/types';
-import { generateId, formatTimestamp, estimateTokens, generateChatTitle } from '@/lib/utils';
+import { generateId, formatTimestamp, generateChatTitle } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 import { playCompletionSound, prepareCompletionSound } from '@/lib/completionSound';
 
@@ -18,8 +17,6 @@ interface EvilChatViewProps {
   setThreads: React.Dispatch<React.SetStateAction<ChatThread[]>>;
   activeThreadId: string | null;
   setActiveThreadId: (id: string | null) => void;
-  onTokensEmpty: () => void;
-  onConsumeTokens: (text: string) => boolean;
 }
 
 export default function EvilChatView({
@@ -28,17 +25,20 @@ export default function EvilChatView({
   setThreads,
   activeThreadId,
   setActiveThreadId,
-  onTokensEmpty,
-  onConsumeTokens,
 }: EvilChatViewProps) {
   const lang = settings.language;
   const [input, setInput] = useState('');
+  const [pendingImages, setPendingImages] = useState<string[]>([]);
+  const [isListening, setIsListening] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
 
   const messagesViewportRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const voiceBaseRef = useRef('');
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamContentRef = useRef('');
   const shouldFollowRef = useRef(true);
@@ -62,7 +62,10 @@ export default function EvilChatView({
     textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`;
   }, [input]);
 
-  useEffect(() => () => abortControllerRef.current?.abort(), []);
+  useEffect(() => () => {
+    abortControllerRef.current?.abort();
+    recognitionRef.current?.stop();
+  }, []);
 
   const createNewThread = useCallback(() => {
     const thread: ChatThread = {
@@ -79,13 +82,14 @@ export default function EvilChatView({
     return thread.id;
   }, [setActiveThreadId, setThreads]);
 
-  const sendMessage = useCallback(async (content: string, threadId: string) => {
+  const sendMessage = useCallback(async (content: string, threadId: string, images: string[] = []) => {
     if (settings.completionSound) prepareCompletionSound();
     let responseCompleted = false;
     const userMessage: ChatMessage = {
       id: generateId(),
       role: 'user',
       content,
+      images,
       timestamp: Date.now(),
     };
     const assistantMessage: ChatMessage = {
@@ -96,8 +100,8 @@ export default function EvilChatView({
     };
     const thread = threads.find((item) => item.id === threadId);
     const messages = [
-      ...(thread?.messages || []).map((message) => ({ role: message.role, content: message.content })),
-      { role: 'user' as const, content },
+      ...(thread?.messages || []).map((message) => ({ role: message.role, content: message.content, images: message.images })),
+      { role: 'user' as const, content, images },
     ];
 
     shouldFollowRef.current = true;
@@ -109,6 +113,7 @@ export default function EvilChatView({
       updatedAt: Date.now(),
     }));
     setInput('');
+    setPendingImages([]);
     setIsWaiting(true);
     streamContentRef.current = '';
 
@@ -152,7 +157,7 @@ export default function EvilChatView({
       if (!response.ok) {
         const payload = await response.json().catch(() => null) as { error?: unknown } | null;
         if (typeof payload?.error === 'string' && payload.error.length <= 240) failureMessage = payload.error;
-        throw new Error('Shadow request failed');
+        throw new Error('MODY Evil request failed');
       }
 
       setIsStreaming(true);
@@ -195,8 +200,7 @@ export default function EvilChatView({
       pending += decoder.decode();
       if (pending.trim()) processLine(pending);
       publishStream();
-      if (!streamContentRef.current.trim()) throw new Error('Shadow returned an empty response');
-      onConsumeTokens(streamContentRef.current);
+      if (!streamContentRef.current.trim()) throw new Error('MODY Evil returned an empty response');
       responseCompleted = true;
     } catch (error) {
       publishStream();
@@ -220,14 +224,59 @@ export default function EvilChatView({
       setIsWaiting(false);
       abortControllerRef.current = null;
     }
-  }, [lang, onConsumeTokens, setThreads, threads, settings.completionSound]);
+  }, [lang, setThreads, threads, settings.completionSound]);
 
   const handleSubmit = useCallback(() => {
     const trimmedInput = input.trim();
-    if (!trimmedInput || isStreaming || isWaiting) return;
+    if ((!trimmedInput && pendingImages.length === 0) || isStreaming || isWaiting) return;
     const threadId = activeThreadId || createNewThread();
-    void sendMessage(trimmedInput, threadId);
-  }, [activeThreadId, createNewThread, input, isStreaming, isWaiting, sendMessage]);
+    void sendMessage(trimmedInput, threadId, pendingImages);
+  }, [activeThreadId, createNewThread, input, isStreaming, isWaiting, pendingImages, sendMessage]);
+
+  const handleImageSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    const eligibleFiles = files.filter((file) => file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024);
+    if (eligibleFiles.length) {
+      Promise.all(eligibleFiles.slice(0, Math.max(0, 4 - pendingImages.length)).map((file) => new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read image'));
+        reader.onerror = () => reject(new Error('Could not read image'));
+        reader.readAsDataURL(file);
+      }))).then((loadedImages) => setPendingImages((current) => [...current, ...loadedImages].slice(0, 4))).catch(() => undefined);
+    }
+    event.target.value = '';
+  };
+
+  const toggleVoiceInput = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const browserWindow = window as typeof window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
+    const SpeechRecognition = browserWindow.SpeechRecognition || browserWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      window.alert(lang === 'de' ? 'Spracheingabe wird in diesem Browser nicht unterstützt. Bitte Chrome oder Safari verwenden.' : 'Voice input is not supported in this browser. Try Chrome or Safari.');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = lang === 'de' ? 'de-DE' : 'en-US';
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => {
+      let transcript = '';
+      for (let index = 0; index < event.results.length; index += 1) transcript += event.results[index][0].transcript;
+      setInput(`${voiceBaseRef.current}${voiceBaseRef.current && transcript ? ' ' : ''}${transcript}`);
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+    voiceBaseRef.current = input.trim();
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -252,7 +301,7 @@ export default function EvilChatView({
       if (messages[messages.length - 1]?.role === 'assistant') messages.pop();
       return { ...thread, messages };
     }));
-    void sendMessage(latestUserMessage.content, activeThread.id);
+    void sendMessage(latestUserMessage.content, activeThread.id, latestUserMessage.images);
   }, [activeThread, isStreaming, isWaiting, sendMessage, setThreads]);
 
   const handleStop = useCallback(() => {
@@ -277,62 +326,41 @@ export default function EvilChatView({
   ];
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#100607] text-[#f2f0eb] selection:bg-[#ef4444]/30">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(153,27,27,0.34),transparent_58%),radial-gradient(ellipse_at_0%_80%,rgba(127,29,29,0.16),transparent_48%)]" />
-      <header className="relative z-10 flex h-[58px] shrink-0 items-center justify-between border-b border-red-200/[0.08] bg-[#100607]/85 px-4 backdrop-blur-xl sm:px-7">
-        <div className="flex items-center gap-3">
-          <Image
-            src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/file_00000000dbf4821093be204221b4092c-uV0xqEzR6Plcc4gXyndWcPtYPXI5mz.png"
-            alt="Evil Mody profile"
-            width={36}
-            height={36}
-            priority
-            className="size-9 rounded-lg border border-red-400/50 object-cover shadow-[0_0_22px_rgba(239,68,68,0.32)]"
-          />
-          <div>
-            <p className="text-[13px] font-semibold tracking-[0.16em] text-white">EVIL MODY</p>
-            <p className="text-[10px] tracking-wide text-red-100/45">SHADOW MODE</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 text-[10px] font-medium tracking-[0.13em] text-white/45">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ef4444]" />
-          READY
-        </div>
-      </header>
-
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-black text-white selection:bg-white/20 selection:text-white">
       <div
         ref={messagesViewportRef}
         onScroll={handleScroll}
         className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
         role="log"
-        aria-label="Evil Mody conversation"
+        aria-label="MODY Evil conversation"
         aria-live="off"
       >
         {!activeThread || activeThread.messages.length === 0 ? (
-          <section className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-start px-5 py-8 sm:justify-center sm:px-8" aria-labelledby="shadow-welcome">
-            <p className="mb-4 text-[10px] font-medium tracking-[0.24em] text-[#ef4444]">EVIL MODY / DIRECT</p>
-            <h1 id="shadow-welcome" className="shadow-chat-title max-w-xl text-[clamp(2.15rem,8vw,3.9rem)] font-semibold leading-[1.02] tracking-[-0.055em] text-[#f4f1ec]">
-              {t('evilWelcome', lang)}
-            </h1>
-            <p className="mt-4 max-w-lg text-[13px] leading-6 text-white/55 sm:text-[15px]">
-              {t('evilSubtitle', lang)}
-            </p>
+          <section className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-start px-4 py-4 sm:justify-center sm:px-6 sm:py-10" aria-labelledby="shadow-welcome">
+            <div className="flex w-full flex-col items-start">
+              <p className="mb-3 text-sm text-[var(--text-muted)]">MODY EVIL</p>
+              <h1 id="shadow-welcome" className="font-ui-heading text-3xl font-medium text-[var(--text)] sm:text-4xl">
+                {t('evilWelcome', lang)}
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">
+                {t('evilSubtitle', lang)}
+              </p>
 
-            <div className="mt-7 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-3" aria-label="Conversation starters">
-              {evilPrompts.map((item, index) => (
-                <button
-                  key={item.title}
-                  type="button"
-                  onClick={() => handlePromptClick(item.text)}
-                  className="group min-h-[82px] rounded-lg border border-white/[0.09] bg-white/[0.025] px-3 py-3 text-left transition-colors hover:border-[#ef4444]/45 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444] sm:min-h-[96px] sm:px-4"
-                >
-                  <span className="mb-2 block text-[9px] font-medium tracking-[0.18em] text-white/35">0{index + 1}</span>
-                  <span className="block text-[12px] font-semibold text-white/90 transition-colors group-hover:text-white sm:text-[13px]">{item.title}</span>
-                  <span className="mt-1 block text-[10px] leading-4 text-white/45 sm:text-[11px]">{item.sub}</span>
-                </button>
-              ))}
+              <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4" aria-label="Conversation starters">
+                {evilPrompts.map((item) => (
+                  <button
+                    key={item.title}
+                    type="button"
+                    onClick={() => handlePromptClick(item.text)}
+                    className="group rounded-xl border border-[var(--border)] bg-[var(--bg-2)] p-4 text-left transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-secondary)] sm:p-5"
+                  >
+                    <span className="block font-ui-heading text-sm font-medium text-[var(--text)] sm:text-base">{item.title}</span>
+                    <span className="mt-1 block text-xs leading-5 text-[var(--text-secondary)] sm:text-sm">{item.sub}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-6 text-xs text-[var(--text-muted)] sm:text-sm">{t('evilFooter', lang)}</p>
             </div>
-            <p className="mt-5 text-[10px] tracking-wide text-white/35">{t('evilFooter', lang)}</p>
           </section>
         ) : (
           <div className="mx-auto w-full max-w-3xl py-3 sm:py-6">
@@ -377,44 +405,53 @@ export default function EvilChatView({
         ) : null}
       </div>
 
-      <footer className="relative z-10 shrink-0 border-t border-red-200/[0.08] bg-[#100607]/90 px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-3 backdrop-blur-xl sm:px-7 sm:pb-4 sm:pt-4">
-        <div className="mx-auto w-full max-w-3xl">
-          <div className="flex items-end gap-2 rounded-xl border border-white/[0.11] bg-[#171715] px-3 py-2 transition-colors focus-within:border-[#ef4444]/65">
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={t('evilPlaceholder', lang)}
-              aria-label={t('evilPlaceholder', lang)}
-              rows={1}
-              disabled={isWaiting || isStreaming}
-              className="max-h-[180px] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[13px] leading-5 text-[#f2f0eb] outline-none placeholder:text-white/35 disabled:opacity-60 sm:text-[14px]"
-            />
-            {isStreaming || isWaiting ? (
-              <button
-                type="button"
-                onClick={handleStop}
-                aria-label="Stop response"
-                title="Stop response"
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444]"
-              >
-                <Square size={14} fill="currentColor" aria-hidden="true" />
+      <footer className="shrink-0 bg-gradient-to-t from-black via-black/90 to-transparent px-1 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 sm:px-0 sm:py-8">
+        <div className="mx-auto w-full max-w-3xl px-2.5 sm:px-4">
+          {pendingImages.length > 0 && (
+            <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Images ready to send">
+              {pendingImages.map((image, index) => (
+                <div key={`${index}-${image.slice(-16)}`} className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-white/10">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={image} alt={`Image attachment ${index + 1}`} className="size-full object-cover" />
+                  <button type="button" onClick={() => setPendingImages((current) => current.filter((_, imageIndex) => imageIndex !== index))} aria-label={`Remove image ${index + 1}`} className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-black/75 text-white">
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-2)] px-2.5 py-2.5 transition-colors hover:border-[var(--border-hover)] focus-within:border-[var(--border-hover)] sm:px-5 sm:py-3.5">
+            <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="sr-only" onChange={handleImageSelection} aria-label="Choose images to attach" />
+            <div className="flex items-end gap-1.5 sm:gap-2">
+              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isWaiting || isStreaming || pendingImages.length >= 4} aria-label="Attach image" title="Attach image" className="flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-3)] hover:text-[var(--text)] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-secondary)]">
+                <ImageIcon size={20} aria-hidden="true" />
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                aria-label="Send message"
-                title="Send message"
-                disabled={!input.trim()}
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-all hover:scale-[1.03] hover:bg-[#f07b60] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:scale-100"
-              >
-                <ArrowUp size={17} aria-hidden="true" />
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={t('evilPlaceholder', lang)}
+                aria-label={t('evilPlaceholder', lang)}
+                rows={1}
+                disabled={isWaiting || isStreaming}
+                className="max-h-[180px] min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] disabled:opacity-60 sm:px-3"
+              />
+              <button type="button" onClick={toggleVoiceInput} disabled={isWaiting || isStreaming} aria-label={isListening ? 'Stop voice input' : 'Start voice input'} title={isListening ? 'Stop voice input' : 'Speak to MODY'} className={`flex size-11 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-secondary)] ${isListening ? 'animate-pulse bg-red-500/15 text-red-300' : 'text-[var(--text-muted)] hover:bg-[var(--bg-3)] hover:text-[var(--text)]'}`}>
+                {isListening ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
               </button>
-            )}
+              {isStreaming || isWaiting ? (
+                <button type="button" onClick={handleStop} aria-label="Stop response" title="Stop response" className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg-3)] text-[var(--text)] transition-colors hover:bg-[var(--border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-secondary)]">
+                  <Square size={14} fill="currentColor" aria-hidden="true" />
+                </button>
+              ) : (
+                <button type="button" onClick={handleSubmit} aria-label="Send message" title="Send message" disabled={!input.trim() && pendingImages.length === 0} className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--text)] text-[var(--bg)] transition-all hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-secondary)] disabled:cursor-not-allowed disabled:bg-[var(--bg-3)] disabled:text-[var(--text-muted)]">
+                  <ArrowUp size={18} strokeWidth={3} aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
-          <p className="mt-2 px-1 text-center text-[10px] text-white/35">{t('evilDisclaimer', lang)}</p>
+          <p className="mt-3 px-1 pb-2 text-center text-xs leading-5 text-[var(--text-muted)]">{t('evilDisclaimer', lang)}</p>
         </div>
       </footer>
     </div>
@@ -444,19 +481,29 @@ function EvilMsg({
   };
 
   return (
-    <article className="shadow-message-enter px-5 py-4 sm:px-8 sm:py-5" aria-label={isUser ? 'Your message' : 'EVIL MODY response'}>
-      <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-        <div className={`flex max-w-[92%] flex-col sm:max-w-[82%] ${isUser ? 'items-end' : 'items-start'}`}>
-          <div className={`mb-2 flex items-center gap-2 text-[9px] font-medium tracking-[0.18em] ${isUser ? 'text-white/40' : 'text-[#ef4444]'}`}>
-            <span>{isUser ? 'YOU' : 'EVIL MODY'}</span>
-            {isStreaming && <span className="text-white/35">WRITING</span>}
-          </div>
+    <article className="shadow-message-enter px-3 py-4 sm:px-6 sm:py-6" aria-label={isUser ? 'Your message' : 'MODY EVIL response'}>
+      <div className={`mx-auto flex w-full max-w-3xl ${isUser ? 'justify-end' : 'justify-start gap-3'}`}>
+        {!isUser && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/mody-evil-avatar.png" alt="MODY Evil" className="mt-1 size-8 shrink-0 rounded-xl border border-[var(--border)] object-cover" />
+        )}
+        <div className={`flex max-w-[88%] flex-col sm:max-w-[85%] ${isUser ? 'items-end' : 'items-start'}`}>
           <div className={isUser
-            ? 'rounded-xl rounded-tr-sm border border-white/[0.09] bg-white/[0.045] px-3.5 py-3 text-white/90 sm:px-4'
-            : 'w-full text-[#eeece7]'}
+            ? 'rounded-3xl rounded-tr-sm border border-[var(--border)] bg-[var(--bg-2)] px-4 py-3 text-[var(--text)] sm:px-5 sm:py-3.5'
+            : 'w-full py-1 text-[var(--text)]'}
           >
             {isUser ? (
-              <p className="whitespace-pre-wrap text-[13px] leading-6 sm:text-[14px]">{message.content}</p>
+              <>
+                {message.images?.length ? (
+                  <div className="mb-3 grid grid-cols-2 gap-2">
+                    {message.images.map((image, index) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={`${message.id}-${index}`} src={image} alt={`Attached image ${index + 1}`} className="max-h-56 w-full rounded-lg object-cover" />
+                    ))}
+                  </div>
+                ) : null}
+                {message.content ? <p className="whitespace-pre-wrap text-[13px] leading-6 sm:text-[14px]">{message.content}</p> : null}
+              </>
             ) : (
               <div className="prose-chat text-[14px] leading-7 sm:text-[15px]">
                 <ReactMarkdown
@@ -479,7 +526,6 @@ function EvilMsg({
           {!isUser && !isStreaming && message.content && (
             <div className="mt-2 flex items-center gap-1.5 text-white/35">
               {settings.showTimestamps && <span className="mr-1 text-[10px]">{formatTimestamp(message.timestamp)}</span>}
-              {settings.showTokenCount && <span className="mr-1 text-[10px]">~{estimateTokens(message.content)} tokens</span>}
               <button
                 type="button"
                 onClick={handleCopy}

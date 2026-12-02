@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState } from 'react';
-import { ArrowUp, Square, X, Image as ImageIcon, Sparkles, Mic, MicOff, Brain, Zap } from 'lucide-react';
+import { ArrowUp, Square, X, Image as ImageIcon, Mic, MicOff, Brain, Zap } from 'lucide-react';
 import type { Language, ResponseMode } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -155,7 +155,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
       </AnimatePresence>
 
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <span className="shrink-0 text-[10px] font-mono-code uppercase tracking-wider text-[var(--text-muted)]">
+        <span className="shrink-0 text-xs text-[var(--text-muted)]">
           {t('responseMode', lang)}
         </span>
         <div className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg-2)] p-1" role="group" aria-label={t('responseMode', lang)}>
@@ -175,7 +175,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
             onClick={() => onResponseModeChange('thinking')}
             disabled={disabled || isStreaming}
             aria-pressed={responseMode === 'thinking'}
-            className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${responseMode === 'thinking' ? 'bg-violet-400/15 text-violet-200 shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
+            className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${responseMode === 'thinking' ? 'bg-[var(--bg-3)] text-[var(--text)] shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
             title={t('thinkingResponseDescription', lang)}
           >
             <Brain size={14} aria-hidden="true" />
@@ -184,15 +184,10 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
         </div>
       </div>
 
-      <div className="relative group">
-        {/* Glow behind input when focused */}
-        <div
-          className={`absolute -inset-1 bg-gradient-to-r from-[var(--border)] via-[var(--bg-3)] to-[var(--border)] rounded-3xl blur-md transition-opacity duration-500 pointer-events-none ${isFocused ? 'opacity-100' : 'opacity-0'}`}
-        />
-
+      <div className="relative">
         {/* Input Container */}
         <div
-          className={`glass-panel relative flex w-full items-end gap-1.5 rounded-2xl px-2.5 py-2.5 shadow-sm transition-all duration-300 sm:gap-4 sm:px-5 sm:py-3.5 ${isFocused ? 'border-[var(--border-hover)] shadow-lg' : 'border-[var(--border)] hover:border-[var(--border-hover)] hover:shadow-md'}`}
+          className={`relative flex w-full items-end gap-1.5 rounded-xl border bg-[var(--bg-2)] px-2.5 py-2.5 transition-colors duration-150 sm:gap-4 sm:px-5 sm:py-3.5 ${isFocused ? 'border-[var(--border-hover)]' : 'border-[var(--border)] hover:border-[var(--border-hover)]'}`}
         >
           <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileChange} />
 
@@ -222,7 +217,7 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
               maxHeight: 200,
               resize: 'none',
               color: 'var(--text)',
-              fontFamily: "'Fira Code', monospace",
+              fontFamily: 'Inter, sans-serif',
               fontSize: '14px',
               lineHeight: '1.5',
               caretColor: 'var(--text)',
@@ -268,13 +263,11 @@ export default function ChatInput({ value, onChange, onSubmit, onStop, isStreami
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-2 mt-3 pb-2 opacity-50 hover:opacity-100 transition-opacity">
-        <Sparkles size={10} className="text-[var(--text-secondary)]" />
-        <p className="text-[10px] font-mono-code text-[var(--text-secondary)] tracking-wide uppercase">
-          {t('chatDisclaimer', lang)}
-        </p>
-        <Sparkles size={10} className="text-[var(--text-secondary)]" />
-      </div>
+  <div className="mt-3 flex justify-center pb-2">
+    <p className="text-center text-xs leading-5 text-[var(--text-muted)]">
+      {t('chatDisclaimer', lang)}
+    </p>
+  </div>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { createPageMetadata, DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/seo';
 
 export const metadata: Metadata = createPageMetadata(
   '/',
-  'MODY AI – Free AI Chatbot & Multiple AI Models Online',
+  'MODY AI — Questions, Code, and Ideas',
   DEFAULT_DESCRIPTION,
 );
 
@@ -29,13 +29,7 @@ const applicationSchema = {
   applicationCategory: 'WebApplication',
   operatingSystem: 'Any',
   url: 'https://mody-ai.vercel.app/chat',
-  description: 'Free-to-access online AI chat with configured models, a dedicated coding mode, and image generation.',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-    description: 'The browser chat is currently free to access; model availability and usage limits may vary.',
-  },
+  description: 'An online assistant for questions, coding, writing, and ideas with MODY Fast, MODY Thinking, and MODY Evil.',
 };
 
 export default function LandingPage() {

@@ -15,7 +15,7 @@ interface TopNavProps {
 export default function TopNav({ activeMode, onModeChange, language: lang }: TopNavProps) {
   const TABS = [
     { id: 'chat' as AppMode, label: t('modyChat', lang), icon: MessageSquare, soon: false },
-    { id: 'evil' as AppMode, label: t('shadowMode', lang), icon: Skull, soon: false },
+    { id: 'evil' as AppMode, label: t('evilModel', lang), icon: Skull, soon: false },
     { id: 'video' as AppMode, label: t('videoAi', lang), icon: Video, soon: true },
     { id: 'more' as AppMode, label: t('moreTools', lang), icon: Sparkles, soon: true },
   ];

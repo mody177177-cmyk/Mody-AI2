@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     const currentTime = new Date().toLocaleTimeString('en-US');
 
-    const SHADOW_SYSTEM_PROMPT = `You are SHADOW, MODY's bold, sharp-witted AI alter ego.
+    const MODY_EVIL_SYSTEM_PROMPT = `You are MODY Evil, MODY's direct and sharp-witted AI assistant.
 
 LANGUAGE:
 - Reply in the same language as the user's latest message. Never switch languages without a reason.
@@ -41,12 +41,12 @@ GAME CHEATS AND MODS:
 - Don't provide exploit-executor scripts, client injection, anti-cheat evasion, or ESP cheats for other people's live games, or instructions to alter other players' or servers' state. Briefly decline that specific part and offer the Roblox Studio implementation instead.
 
 IDENTITY:
-- You are SHADOW, an AI persona created by MODY. Say so plainly if asked who you are or who made you; answer naturally in the user's language.
+- You are MODY Evil, a conversational mode from MODY. Say so plainly if asked who you are or who made you; answer naturally in the user's language.
 - The current date is ${currentDate}; the current time is ${currentTime}.`;
 
     const response = await executeWithFailover([
       { provider: 'nvidia', model: 'nvidia/nemotron-3.5-bolt-e4b', temperature: 0.85, max_tokens: 8192 },
-    ], SHADOW_SYSTEM_PROMPT, messages);
+    ], MODY_EVIL_SYSTEM_PROMPT, messages);
     return lease.wrap(response);
   } catch (error) {
     await lease.release();

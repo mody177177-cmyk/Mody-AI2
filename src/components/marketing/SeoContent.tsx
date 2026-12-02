@@ -4,21 +4,21 @@ import { ArrowUpRight, BookOpen, Code2, Lightbulb } from 'lucide-react';
 const useCases = [
   {
     icon: Code2,
-      title: 'Free AI for coding and programming',
+    title: 'MODY AI for coding',
     description:
-      'Use the dedicated code chat to explain unfamiliar code, work through bugs, explore implementation ideas, or get help learning a programming concept.',
+      'Ask MODY AI to explain unfamiliar code, help debug a problem, or work through an implementation one step at a time.',
   },
   {
     icon: BookOpen,
-    title: 'Everyday questions and learning',
+    title: 'Questions and learning',
     description:
-      'Ask for a clear explanation, compare ideas, outline a topic, or get a starting point for research. Check important answers against reliable sources.',
+      'Get a clear explanation, compare ideas, outline a topic, or find a useful starting point for research. Verify important details with reliable sources.',
   },
   {
     icon: Lightbulb,
-    title: 'Writing and brainstorming',
+    title: 'Writing and ideas',
     description:
-      'Draft an outline, improve a passage, generate options, or use a conversation to think through a new idea. You stay in control of the final result.',
+      'Draft an outline, refine a passage, explore options, or use a conversation to develop an idea. You stay in control of the final result.',
   },
 ];
 
@@ -32,19 +32,19 @@ export default function SeoContent() {
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-3xl text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-violet-300">
-            A practical AI workspace
+            MODY AI
           </p>
           <h2
             id="how-it-works-title"
             className="text-3xl font-['Share_Tech_Mono'] leading-tight text-white sm:text-5xl"
           >
-            A free online AI assistant for questions, code, and ideas
+            A clear place for questions, code, and ideas
           </h2>
           <p className="mt-5 text-sm leading-7 text-white/60 sm:text-base sm:leading-8">
-            MODY AI is a free-to-access browser-based AI chatbot and assistant. It brings multiple configured AI models into one workspace, with general chat, a dedicated coding mode, and image generation. The app routes requests to the models currently configured by the service; available models and provider limits can change.
+            MODY AI is an online assistant for conversation, coding help, writing, and problem-solving. Choose MODY Fast for quick replies, MODY Thinking for more careful analysis, or MODY Evil for a more direct voice.
           </p>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/50">
-            Looking for a free ChatGPT alternative? MODY AI is an independent online AI chat. It does not require an OpenAI account, and its model access and answers may differ from other assistants.
+            Use one focused workspace for everyday questions, learning, and creative work. Check important answers against reliable sources.
           </p>
         </div>
 
@@ -65,16 +65,16 @@ export default function SeoContent() {
 
         <div className="mt-8 flex flex-col items-start justify-between gap-5 rounded-2xl border border-violet-300/20 bg-violet-300/[0.05] p-5 sm:mt-10 sm:flex-row sm:items-center sm:p-7">
           <div>
-            <h3 className="text-lg font-semibold text-white">Start chatting online, no account needed</h3>
+            <h3 className="text-lg font-semibold text-white">Start a conversation with MODY AI</h3>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-white/55">
-              Open the web app and send a prompt to begin. The browser chat is currently free to access; you do not need to register or install the optional Windows app. Model availability and usage limits depend on the providers.
+              Open the chat, choose a response style, and tell MODY what you want to work on. You can start in your browser without creating an account.
             </p>
           </div>
           <Link
             href="/chat"
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300"
           >
-            Try free AI chat
+            Open MODY AI
             <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
         </div>

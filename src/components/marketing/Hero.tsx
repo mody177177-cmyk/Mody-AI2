@@ -1,65 +1,91 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowDown, ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 
 const windowsDownloadUrl = 'https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.1/MODY.Agent.Setup.0.2.1.exe';
 
-export default function Hero() {
+function ChatPreview() {
   return (
-    <section className="relative flex min-h-[calc(100svh-5rem)] flex-col justify-center overflow-hidden px-5 pb-14 pt-28 sm:px-8 sm:pb-20 sm:pt-32">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-1/3 size-72 -translate-x-1/2 rounded-full bg-violet-500/[0.08] blur-[100px] sm:size-[500px]" />
+    <div
+      aria-label="Example MODY AI chat conversation"
+      role="img"
+      className="w-full overflow-hidden rounded-2xl border border-white/10 bg-[#090a0a]"
+    >
+      <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <Image src="/logo.jpg" alt="" width={28} height={28} className="size-7 rounded-md object-cover" />
+          <span className="text-sm font-medium text-white/90">MODY AI</span>
+        </div>
+        <span className="text-xs text-white/45">MODY Fast</span>
       </div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 sm:gap-14 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="mx-auto flex max-w-2xl flex-col items-center text-center lg:order-1 lg:items-start lg:text-left">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-medium tracking-[0.12em] text-white/70 sm:mb-8 sm:text-xs">
-            <Sparkles aria-hidden="true" className="size-3.5 text-violet-300" />
-            FREE AI CHAT, ONE WORKSPACE
+      <div className="flex gap-5 border-b border-white/[0.08] px-4 py-3 text-xs text-white/50 sm:px-5">
+        <span className="border-b border-white/70 pb-1 text-white">MODY Fast</span>
+        <span>MODY Thinking</span>
+        <span>MODY Evil</span>
+      </div>
+
+      <div className="space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <p className="ml-auto max-w-[82%] rounded-xl bg-white/[0.07] px-4 py-3 text-sm leading-6 text-white/90">
+          How do I center a div?
+        </p>
+        <div className="max-w-[92%]">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white/65">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-[#a9c8b2]" />
+            MODY AI
           </div>
+          <p className="text-sm leading-6 text-white/80">
+            Use Flexbox for a single row or column. Choose Grid when you need to control both rows and columns.
+          </p>
+        </div>
+      </div>
 
-          <h1 className="max-w-4xl text-[clamp(2.25rem,8vw,5.25rem)] font-['Share_Tech_Mono'] leading-[1.08] tracking-[-0.04em] text-white">
-            <span className="block">Free AI Chat</span>
-            <span className="mt-2 block text-white/75">for ideas, code, and questions</span>
+      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+        <div className="flex min-h-11 items-center justify-between rounded-lg border border-white/10 px-3.5 text-sm text-white/35">
+          <span>Ask a question</span>
+          <ArrowUpRight aria-hidden="true" className="size-4 text-white/45" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Hero() {
+  return (
+    <section className="flex min-h-[calc(100svh-5rem)] items-center px-5 pb-12 pt-28 sm:px-8 sm:pb-16 sm:pt-32">
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+        <div className="flex max-w-xl flex-col items-start text-left">
+          <p className="mb-5 text-sm text-white/55 sm:mb-6">MODY AI</p>
+          <h1 className="font-ui-heading text-[clamp(2.25rem,5vw,3.75rem)] font-medium leading-[1.08] text-white">
+            Ask clearly. Make progress.
           </h1>
-
-          <p className="mt-5 max-w-xl text-sm leading-6 text-white/60 sm:mt-7 sm:text-lg sm:leading-8">
-            Explore multiple configured AI models in one online workspace. Ask everyday questions, get coding help, write, or brainstorm with MODY AI.
+          <p className="mt-5 max-w-lg text-base leading-7 text-white/60 sm:mt-6 sm:text-lg sm:leading-8">
+            Work through questions, explore ideas, and solve coding problems with MODY AI. Choose MODY Fast for quick replies, MODY Thinking for careful analysis, or MODY Evil for a more direct voice.
           </p>
 
-          <div className="mt-7 flex w-full flex-col gap-3 sm:mt-9 sm:w-auto sm:flex-row">
+          <div className="mt-7 flex w-full flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row">
             <Link
               href="/chat"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-black transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300 sm:w-auto sm:text-base"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-white px-5 py-3 text-sm font-medium text-black transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto"
             >
-              Start free AI chat
+              Open MODY AI
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </Link>
             <a
               href={windowsDownloadUrl}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white/[0.03] px-6 py-3 text-sm font-medium text-white transition-colors hover:border-white/30 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300 sm:w-auto sm:text-base"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-white/15 px-5 py-3 text-sm font-medium text-white/85 transition-colors hover:border-white/30 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto"
             >
-              Windows app
+              MODY for Windows
               <ArrowDown aria-hidden="true" className="size-4" />
             </a>
           </div>
           <p className="mt-4 max-w-md text-xs leading-5 text-white/45">
-            Free to access with no account required. Model availability and usage limits depend on the provider.
+            Start a conversation in your browser. No account required.
           </p>
         </div>
 
-        <div className="order-first mx-auto w-full max-w-[88px] sm:max-w-[240px] lg:order-2 lg:max-w-[360px]">
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.03] p-3 shadow-[0_0_80px_rgba(139,92,246,0.12)] sm:rounded-[2.5rem] sm:p-4">
-            <Image
-              src="/logo.jpg"
-              alt="MODY AI app icon"
-              width={512}
-              height={512}
-              priority
-              sizes="(max-width: 640px) 196px, (max-width: 1024px) 268px, 328px"
-              className="size-full rounded-[1.5rem] object-cover sm:rounded-[2rem]"
-            />
-          </div>
+        <div className="w-full lg:pl-2">
+          <ChatPreview />
         </div>
       </div>
     </section>

@@ -44,7 +44,7 @@ export default function AdminDashboard({ onClose, token }: { onClose: () => void
           <div className="flex items-center gap-3">
             <ShieldAlert size={32} className="text-red-500 animate-pulse" />
             <div>
-              <h1 className="text-2xl font-bold text-white tracking-widest uppercase">MODY Shadow Command</h1>
+              <h1 className="text-2xl font-bold text-white tracking-widest uppercase">MODY Admin Console</h1>
               <div className="text-xs text-green-500/60">SYS.ADMIN // ENCRYPTED CONNECTION ESTABLISHED</div>
             </div>
           </div>
