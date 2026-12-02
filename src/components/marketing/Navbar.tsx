@@ -27,10 +27,7 @@ export default function Navbar() {
 
   return (
     <motion.nav
-      initial={{ y: -100, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-black/70 backdrop-blur-md transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-black/70 backdrop-blur-md transition-[padding] duration-200 ${
         isScrolled ? 'py-4' : 'py-6'
       }`}
     >
@@ -49,12 +46,12 @@ export default function Navbar() {
             <Link
               key={link.name}
               href={link.href}
-              className="text-white/60 hover:text-white transition-colors text-sm font-medium tracking-wide"
+              className="text-sm font-medium text-white/60 transition-colors hover:text-white"
             >
               {link.name}
             </Link>
           ))}
-          <a href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.1/MODY.Agent.Setup.0.2.1.exe" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-black shadow-[0_0_20px_rgba(255,255,255,0.2)] transition-all hover:scale-105 hover:bg-white/90 active:scale-95">
+          <a href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.1/MODY.Agent.Setup.0.2.1.exe" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
             Download App
           </a>
         </div>

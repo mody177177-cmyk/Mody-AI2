@@ -76,6 +76,12 @@ h1, h2, h3, h4, .font-mono-heading {
   letter-spacing: 0.02em;
 }
 
+/* Design direction informed by unslop by Damir Sokolovsky, CC BY 4.0. */
+.font-ui-heading {
+  font-family: 'Inter', sans-serif !important;
+  letter-spacing: -0.025em !important;
+}
+
 .font-mono-code {
   font-family: 'Fira Code', monospace;
 }
