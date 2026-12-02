@@ -482,7 +482,11 @@ function EvilMsg({
 
   return (
     <article className="shadow-message-enter px-3 py-4 sm:px-6 sm:py-6" aria-label={isUser ? 'Your message' : 'MODY EVIL response'}>
-      <div className={`mx-auto flex w-full max-w-3xl ${isUser ? 'justify-end' : 'justify-start'}`}>
+      <div className={`mx-auto flex w-full max-w-3xl ${isUser ? 'justify-end' : 'justify-start gap-3'}`}>
+        {!isUser && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/mody-evil-avatar.png" alt="MODY Evil" className="mt-1 size-8 shrink-0 rounded-xl border border-[var(--border)] object-cover" />
+        )}
         <div className={`flex max-w-[88%] flex-col sm:max-w-[85%] ${isUser ? 'items-end' : 'items-start'}`}>
           <div className={isUser
             ? 'rounded-3xl rounded-tr-sm border border-[var(--border)] bg-[var(--bg-2)] px-4 py-3 text-[var(--text)] sm:px-5 sm:py-3.5'
