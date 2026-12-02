@@ -8,7 +8,7 @@ import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/cjs/styles/prism';
 import type { ChatMessage, ChatThread, UserSettings } from '@/lib/types';
-import { generateId, formatTimestamp, estimateTokens, generateChatTitle } from '@/lib/utils';
+import { generateId, formatTimestamp, generateChatTitle } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 import { playCompletionSound, prepareCompletionSound } from '@/lib/completionSound';
 
@@ -18,8 +18,6 @@ interface EvilChatViewProps {
   setThreads: React.Dispatch<React.SetStateAction<ChatThread[]>>;
   activeThreadId: string | null;
   setActiveThreadId: (id: string | null) => void;
-  onTokensEmpty: () => void;
-  onConsumeTokens: (text: string) => boolean;
 }
 
 export default function EvilChatView({
@@ -28,8 +26,6 @@ export default function EvilChatView({
   setThreads,
   activeThreadId,
   setActiveThreadId,
-  onTokensEmpty,
-  onConsumeTokens,
 }: EvilChatViewProps) {
   const lang = settings.language;
   const [input, setInput] = useState('');
@@ -152,7 +148,7 @@ export default function EvilChatView({
       if (!response.ok) {
         const payload = await response.json().catch(() => null) as { error?: unknown } | null;
         if (typeof payload?.error === 'string' && payload.error.length <= 240) failureMessage = payload.error;
-        throw new Error('Shadow request failed');
+        throw new Error('MODY Evil request failed');
       }
 
       setIsStreaming(true);
@@ -195,8 +191,7 @@ export default function EvilChatView({
       pending += decoder.decode();
       if (pending.trim()) processLine(pending);
       publishStream();
-      if (!streamContentRef.current.trim()) throw new Error('Shadow returned an empty response');
-      onConsumeTokens(streamContentRef.current);
+      if (!streamContentRef.current.trim()) throw new Error('MODY Evil returned an empty response');
       responseCompleted = true;
     } catch (error) {
       publishStream();
@@ -220,7 +215,7 @@ export default function EvilChatView({
       setIsWaiting(false);
       abortControllerRef.current = null;
     }
-  }, [lang, onConsumeTokens, setThreads, threads, settings.completionSound]);
+  }, [lang, setThreads, threads, settings.completionSound]);
 
   const handleSubmit = useCallback(() => {
     const trimmedInput = input.trim();
@@ -283,15 +278,15 @@ export default function EvilChatView({
         <div className="flex items-center gap-3">
           <Image
             src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/file_00000000dbf4821093be204221b4092c-uV0xqEzR6Plcc4gXyndWcPtYPXI5mz.png"
-            alt="Evil Mody profile"
+            alt="MODY Evil profile"
             width={36}
             height={36}
             priority
             className="size-9 rounded-lg border border-red-400/50 object-cover shadow-[0_0_22px_rgba(239,68,68,0.32)]"
           />
           <div>
-            <p className="text-[13px] font-semibold tracking-[0.16em] text-white">EVIL MODY</p>
-            <p className="text-[10px] tracking-wide text-red-100/45">SHADOW MODE</p>
+            <p className="text-[13px] font-semibold tracking-[0.16em] text-white">MODY EVIL</p>
+            <p className="text-[10px] tracking-wide text-red-100/45">DIRECT MODE</p>
           </div>
         </div>
         <div className="flex items-center gap-2 text-[10px] font-medium tracking-[0.13em] text-white/45">
@@ -305,12 +300,12 @@ export default function EvilChatView({
         onScroll={handleScroll}
         className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
         role="log"
-        aria-label="Evil Mody conversation"
+        aria-label="MODY Evil conversation"
         aria-live="off"
       >
         {!activeThread || activeThread.messages.length === 0 ? (
           <section className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-start px-5 py-8 sm:justify-center sm:px-8" aria-labelledby="shadow-welcome">
-            <p className="mb-4 text-[10px] font-medium tracking-[0.24em] text-[#ef4444]">EVIL MODY / DIRECT</p>
+            <p className="mb-4 text-[10px] font-medium tracking-[0.24em] text-[#ef4444]">MODY EVIL / DIRECT</p>
             <h1 id="shadow-welcome" className="shadow-chat-title max-w-xl text-[clamp(2.15rem,8vw,3.9rem)] font-semibold leading-[1.02] tracking-[-0.055em] text-[#f4f1ec]">
               {t('evilWelcome', lang)}
             </h1>
@@ -444,11 +439,11 @@ function EvilMsg({
   };
 
   return (
-    <article className="shadow-message-enter px-5 py-4 sm:px-8 sm:py-5" aria-label={isUser ? 'Your message' : 'EVIL MODY response'}>
+    <article className="shadow-message-enter px-5 py-4 sm:px-8 sm:py-5" aria-label={isUser ? 'Your message' : 'MODY EVIL response'}>
       <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
         <div className={`flex max-w-[92%] flex-col sm:max-w-[82%] ${isUser ? 'items-end' : 'items-start'}`}>
           <div className={`mb-2 flex items-center gap-2 text-[9px] font-medium tracking-[0.18em] ${isUser ? 'text-white/40' : 'text-[#ef4444]'}`}>
-            <span>{isUser ? 'YOU' : 'EVIL MODY'}</span>
+            <span>{isUser ? 'YOU' : 'MODY EVIL'}</span>
             {isStreaming && <span className="text-white/35">WRITING</span>}
           </div>
           <div className={isUser
@@ -479,7 +474,6 @@ function EvilMsg({
           {!isUser && !isStreaming && message.content && (
             <div className="mt-2 flex items-center gap-1.5 text-white/35">
               {settings.showTimestamps && <span className="mr-1 text-[10px]">{formatTimestamp(message.timestamp)}</span>}
-              {settings.showTokenCount && <span className="mr-1 text-[10px]">~{estimateTokens(message.content)} tokens</span>}
               <button
                 type="button"
                 onClick={handleCopy}

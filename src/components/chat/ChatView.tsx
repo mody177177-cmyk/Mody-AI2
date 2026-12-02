@@ -11,8 +11,6 @@ import TypingIndicator from './TypingIndicator';
 import EvilChatView from './EvilChatView';
 import ComingSoon from './ComingSoon';
 import SettingsView from './SettingsView';
-import TokenPopup from './TokenPopup';
-import TokenLiquid from '@/components/ui/TokenLiquid';
 import TopNav from './TopNav';
 import type { ChatThread, ChatMessage, UserSettings, ResponseMode } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
@@ -22,7 +20,7 @@ import {
   getThreads, saveThreads, getEvilThreads, saveEvilThreads, createThread, addMessageToThread,
   updateLastAssistantMessage, deleteThread,
 } from '@/lib/chatStore';
-import { generateId, estimateTokens } from '@/lib/utils';
+import { generateId } from '@/lib/utils';
 import { playCompletionSound, prepareCompletionSound } from '@/lib/completionSound';
 
 export default function ChatView() {
@@ -33,12 +31,11 @@ export default function ChatView() {
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeMode, setActiveMode] = useState<AppMode>('chat');
   const [responseMode, setResponseMode] = useState<ResponseMode>('fast');
   const [mounted, setMounted] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
-  const [showTokenPopup, setShowTokenPopup] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -49,7 +46,7 @@ export default function ChatView() {
     setEvilThreads(getEvilThreads());
     setSettings(getSettings());
 
-    if (typeof window !== 'undefined' && window.innerWidth < 768) setSidebarOpen(false);
+    if (window.innerWidth >= 768) setSidebarOpen(true);
   }, []);
 
   useEffect(() => { if (mounted) saveThreads(threads); }, [threads, mounted]);
@@ -77,10 +74,6 @@ export default function ChatView() {
   const lang = settings.language;
 
   const handleSettingsChange = useCallback((s: UserSettings) => setSettings(s), []);
-  const handleUnlockTokens = useCallback(() => setSettings(p => ({ ...p, unlimitedTokens: true, tokensRemaining: 999999 })), []);
-
-  const consumeTokens = useCallback((_text: string) => true, []);
-
   const handleNewChat = useCallback(() => {
     if (activeMode === 'evil') {
       const t = createThread();
@@ -186,7 +179,6 @@ export default function ChatView() {
       }
       pending += decoder.decode();
       if (pending.trim()) processLine(pending);
-      consumeTokens(streamContentRef.current);
       responseCompleted = true;
     } catch (err) {
       if (!(err instanceof Error && err.name === 'AbortError')) {
@@ -206,7 +198,7 @@ export default function ChatView() {
       setIsWaiting(false);
       abortControllerRef.current = null;
     }
-  }, [threads, consumeTokens, settings, responseMode]);
+  }, [threads, settings, responseMode]);
 
   const handleSubmit = useCallback((images?: string[], content?: string) => {
     const trimmed = (content ?? input).trim();
@@ -304,7 +296,6 @@ export default function ChatView() {
             </div>
           )}
         </div>
-        <TokenPopup isOpen={showTokenPopup} onClose={() => setShowTokenPopup(false)} onUnlock={handleUnlockTokens} language={lang} />
       </div>
     </>
   );
@@ -315,7 +306,7 @@ export default function ChatView() {
   }
 
   if (activeMode === 'settings') {
-    return shell(<SettingsView settings={settings} onSettingsChange={handleSettingsChange} onUnlockTokens={handleUnlockTokens} />);
+    return shell(<SettingsView settings={settings} onSettingsChange={handleSettingsChange} />);
   }
 
   if (activeMode === 'evil') {
@@ -326,8 +317,6 @@ export default function ChatView() {
         setThreads={setEvilThreads}
         activeThreadId={activeEvilThreadId}
         setActiveThreadId={setActiveEvilThreadId}
-        onTokensEmpty={() => setShowTokenPopup(true)} 
-        onConsumeTokens={consumeTokens} 
       />
     );
   }

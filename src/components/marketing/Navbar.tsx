@@ -10,7 +10,7 @@ const navLinks = [
   { name: 'Features', href: '#features' },
   { name: 'How it works', href: '#how-it-works' },
   { name: 'FAQ', href: '#faq' },
-  { name: 'Free AI chat', href: '/chat' },
+  { name: 'Open MODY AI', href: '/chat' }
 ];
 
 export default function Navbar() {

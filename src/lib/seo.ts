@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const SITE_URL = 'https://mody-ai.vercel.app';
 export const SITE_NAME = 'MODY AI';
 export const DEFAULT_DESCRIPTION =
-  'Chat with AI for free using MODY AI. Explore multiple configured AI models in one workspace, get coding help, ask questions, write, and brainstorm online.';
+  'MODY AI is an online assistant for questions, coding, writing, and ideas. Choose MODY Fast, MODY Thinking, or MODY Evil to match the task.';
 export const SOCIAL_IMAGE = '/og-mody-ai.png';
 
 export function createPageMetadata(

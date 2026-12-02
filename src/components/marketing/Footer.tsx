@@ -22,8 +22,7 @@ export default function Footer() {
               <span className="font-['Share_Tech_Mono'] text-lg font-bold tracking-wider text-white">MODY AI</span>
             </Link>
             <p className="text-white/40 max-w-sm text-sm leading-relaxed">
-              The next generation of artificial intelligence interfaces. 
-              Designed for speed, built for the future.
+              A focused assistant for questions, code, writing, and ideas. Choose the MODY response style that fits the task.
             </p>
           </div>
           
@@ -32,7 +31,7 @@ export default function Footer() {
             <ul className="space-y-4">
               <li><Link href="#features" className="text-white/50 hover:text-white transition-colors text-sm">Features</Link></li>
               <li><Link href="#how-it-works" className="text-white/50 hover:text-white transition-colors text-sm">How it works</Link></li>
-              <li><Link href="/chat" className="text-white/50 hover:text-white transition-colors text-sm">Start free AI chat</Link></li>
+              <li><Link href="/chat" className="text-white/50 hover:text-white transition-colors text-sm">Open MODY AI</Link></li>
             </ul>
           </div>
 

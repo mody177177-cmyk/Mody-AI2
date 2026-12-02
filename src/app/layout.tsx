@@ -5,7 +5,7 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_IMAGE } from '@/lib/seo';
 import './globals.css';
 
-const pageTitle = 'MODY AI – Free AI Chatbot & Multiple AI Models Online';
+const pageTitle = 'MODY AI — Questions, Code, and Ideas';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
         url: SOCIAL_IMAGE,
         width: 1200,
         height: 630,
-        alt: 'MODY AI — free online AI chat for questions, coding, and ideas',
+        alt: 'MODY AI — an online assistant for questions, coding, and ideas',
       },
     ],
   },

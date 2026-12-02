@@ -5,8 +5,8 @@ import { createPageMetadata } from '@/lib/seo';
 export const metadata: Metadata = {
   ...createPageMetadata(
     '/chat',
-    'AI Chat | MODY AI',
-    'Use MODY AI chat online. This interactive application is not included in the public search index.',
+    'MODY AI Chat',
+    'Open MODY AI to ask questions, work through code, and explore ideas.'
   ),
   robots: {
     index: false,

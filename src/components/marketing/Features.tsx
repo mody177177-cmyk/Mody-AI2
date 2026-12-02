@@ -3,18 +3,18 @@ import { MessageCircle, MonitorDown, Workflow } from 'lucide-react';
 const features = [
   {
     icon: MessageCircle,
-    title: 'Chat in your browser',
-    description: 'Start a conversation from the web app without installing the Windows version.',
+    title: 'MODY AI in your browser',
+    description: 'Start a conversation, ask a question, or work through an idea from one focused workspace.',
   },
   {
     icon: Workflow,
-    title: 'Multiple configured models',
-    description: 'MODY AI routes requests through the models currently configured for the service. Availability and provider limits can vary.',
+    title: 'MODY Fast and MODY Thinking',
+    description: 'Choose quick replies for everyday tasks or more deliberate reasoning for complex questions.',
   },
   {
     icon: MonitorDown,
-    title: 'Windows app available',
-    description: 'Prefer a desktop app? Download the Windows version, or keep using MODY AI in your browser.',
+    title: 'MODY Evil',
+    description: 'Switch to a more direct voice when you want candid feedback and clear answers.',
   },
 ];
 
@@ -24,10 +24,10 @@ export default function Features() {
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-14">
           <h2 id="features-title" className="text-3xl font-['Share_Tech_Mono'] text-white sm:text-5xl">
-            A simple place to start
+            One assistant. Three ways to work.
           </h2>
           <p className="mt-4 text-sm leading-6 text-white/55 sm:text-base">
-            Use the web app, get help with code, and start a conversation with an available model.
+            Pick a MODY model that fits the task, then keep the conversation focused on what matters.
           </p>
         </div>
 

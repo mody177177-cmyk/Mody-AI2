@@ -3,15 +3,12 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  MessageSquare, Plus, Trash2, Moon, Sun, PanelLeftClose,
-  Skull, Code, Video, Sparkles, Settings, Coins, Zap, Download,
+  MessageSquare, Plus, Trash2, PanelLeftClose, Skull, Settings, Download,
 } from 'lucide-react';
-import { useTheme } from '@/components/providers/ThemeProvider';
 import type { ChatThread, UserSettings } from '@/lib/types';
 import { truncateText } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 import AdminDashboard from '../admin/AdminDashboard';
-import TokenLiquid from '@/components/ui/TokenLiquid';
 
 export type AppMode = 'chat' | 'evil' | 'image' | 'video' | 'code' | 'more' | 'settings';
 
@@ -32,7 +29,6 @@ export default function Sidebar({
   threads, activeThreadId, onSelectThread, onNewChat, onDeleteThread,
   isOpen, onClose, activeMode, onModeChange, settings,
 }: SidebarProps) {
-  const { theme, toggleTheme } = useTheme();
   const [hoveredThread, setHoveredThread] = useState<string | null>(null);
   const lang = settings.language;
   const [clickCount, setClickCount] = useState(0);
@@ -198,10 +194,6 @@ export default function Sidebar({
           {(activeMode !== 'chat' && activeMode !== 'evil') && <div className="flex-1" />}
 
           <div className="flex shrink-0 flex-col gap-1.5 border-t border-[var(--border)] bg-[var(--sidebar-bg)] p-3 sm:gap-2 sm:p-5">
-            <div className="mb-1 hidden justify-center sm:flex sm:mb-2">
-              <TokenLiquid />
-            </div>
-
             <a
               href="https://github.com/mody177177-cmyk/Mody-agent-download/releases/download/v0.2.2/MODY.Agent.Setup.0.2.2.exe"
               className="group flex items-center justify-between w-full px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--bg-2)] hover:bg-[var(--bg-3)] hover:border-[var(--border-hover)] transition-all"

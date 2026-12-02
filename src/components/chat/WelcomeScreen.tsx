@@ -18,7 +18,7 @@ export default function WelcomeScreen({ onPromptClick, language: lang }: Welcome
   ];
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 sm:px-6 sm:py-10">
+    <div className="flex flex-1 flex-col items-center justify-start overflow-y-auto px-4 py-4 sm:justify-center sm:px-6 sm:py-10">
       <div className="flex w-full max-w-3xl flex-col items-start">
         <p className="mb-3 text-sm text-[var(--text-muted)]">MODY AI</p>
         <h1 className="font-ui-heading text-3xl font-medium text-[var(--text)] sm:text-4xl">
