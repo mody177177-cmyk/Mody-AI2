@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
-import { ArrowDown, ArrowUp, Check, Copy, RefreshCw, Square } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, Image as ImageIcon, Mic, MicOff, RefreshCw, Square, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -29,12 +29,17 @@ export default function EvilChatView({
 }: EvilChatViewProps) {
   const lang = settings.language;
   const [input, setInput] = useState('');
+  const [pendingImages, setPendingImages] = useState<string[]>([]);
+  const [isListening, setIsListening] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
 
   const messagesViewportRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const voiceBaseRef = useRef('');
   const abortControllerRef = useRef<AbortController | null>(null);
   const streamContentRef = useRef('');
   const shouldFollowRef = useRef(true);
@@ -58,7 +63,10 @@ export default function EvilChatView({
     textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`;
   }, [input]);
 
-  useEffect(() => () => abortControllerRef.current?.abort(), []);
+  useEffect(() => () => {
+    abortControllerRef.current?.abort();
+    recognitionRef.current?.stop();
+  }, []);
 
   const createNewThread = useCallback(() => {
     const thread: ChatThread = {
@@ -75,13 +83,14 @@ export default function EvilChatView({
     return thread.id;
   }, [setActiveThreadId, setThreads]);
 
-  const sendMessage = useCallback(async (content: string, threadId: string) => {
+  const sendMessage = useCallback(async (content: string, threadId: string, images: string[] = []) => {
     if (settings.completionSound) prepareCompletionSound();
     let responseCompleted = false;
     const userMessage: ChatMessage = {
       id: generateId(),
       role: 'user',
       content,
+      images,
       timestamp: Date.now(),
     };
     const assistantMessage: ChatMessage = {
@@ -92,8 +101,8 @@ export default function EvilChatView({
     };
     const thread = threads.find((item) => item.id === threadId);
     const messages = [
-      ...(thread?.messages || []).map((message) => ({ role: message.role, content: message.content })),
-      { role: 'user' as const, content },
+      ...(thread?.messages || []).map((message) => ({ role: message.role, content: message.content, images: message.images })),
+      { role: 'user' as const, content, images },
     ];
 
     shouldFollowRef.current = true;
@@ -105,6 +114,7 @@ export default function EvilChatView({
       updatedAt: Date.now(),
     }));
     setInput('');
+    setPendingImages([]);
     setIsWaiting(true);
     streamContentRef.current = '';
 
@@ -219,10 +229,55 @@ export default function EvilChatView({
 
   const handleSubmit = useCallback(() => {
     const trimmedInput = input.trim();
-    if (!trimmedInput || isStreaming || isWaiting) return;
+    if ((!trimmedInput && pendingImages.length === 0) || isStreaming || isWaiting) return;
     const threadId = activeThreadId || createNewThread();
-    void sendMessage(trimmedInput, threadId);
-  }, [activeThreadId, createNewThread, input, isStreaming, isWaiting, sendMessage]);
+    void sendMessage(trimmedInput, threadId, pendingImages);
+  }, [activeThreadId, createNewThread, input, isStreaming, isWaiting, pendingImages, sendMessage]);
+
+  const handleImageSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    const eligibleFiles = files.filter((file) => file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024);
+    if (eligibleFiles.length) {
+      Promise.all(eligibleFiles.slice(0, Math.max(0, 4 - pendingImages.length)).map((file) => new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read image'));
+        reader.onerror = () => reject(new Error('Could not read image'));
+        reader.readAsDataURL(file);
+      }))).then((loadedImages) => setPendingImages((current) => [...current, ...loadedImages].slice(0, 4))).catch(() => undefined);
+    }
+    event.target.value = '';
+  };
+
+  const toggleVoiceInput = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const browserWindow = window as typeof window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
+    const SpeechRecognition = browserWindow.SpeechRecognition || browserWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      window.alert(lang === 'de' ? 'Spracheingabe wird in diesem Browser nicht unterstützt. Bitte Chrome oder Safari verwenden.' : 'Voice input is not supported in this browser. Try Chrome or Safari.');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = lang === 'de' ? 'de-DE' : 'en-US';
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => {
+      let transcript = '';
+      for (let index = 0; index < event.results.length; index += 1) transcript += event.results[index][0].transcript;
+      setInput(`${voiceBaseRef.current}${voiceBaseRef.current && transcript ? ' ' : ''}${transcript}`);
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+    voiceBaseRef.current = input.trim();
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -247,7 +302,7 @@ export default function EvilChatView({
       if (messages[messages.length - 1]?.role === 'assistant') messages.pop();
       return { ...thread, messages };
     }));
-    void sendMessage(latestUserMessage.content, activeThread.id);
+    void sendMessage(latestUserMessage.content, activeThread.id, latestUserMessage.images);
   }, [activeThread, isStreaming, isWaiting, sendMessage, setThreads]);
 
   const handleStop = useCallback(() => {
@@ -374,40 +429,49 @@ export default function EvilChatView({
 
       <footer className="relative z-10 shrink-0 border-t border-red-200/[0.08] bg-[#100607]/90 px-3 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-3 backdrop-blur-xl sm:px-7 sm:pb-4 sm:pt-4">
         <div className="mx-auto w-full max-w-3xl">
-          <div className="flex items-end gap-2 rounded-xl border border-white/[0.11] bg-[#171715] px-3 py-2 transition-colors focus-within:border-[#ef4444]/65">
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={t('evilPlaceholder', lang)}
-              aria-label={t('evilPlaceholder', lang)}
-              rows={1}
-              disabled={isWaiting || isStreaming}
-              className="max-h-[180px] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[13px] leading-5 text-[#f2f0eb] outline-none placeholder:text-white/35 disabled:opacity-60 sm:text-[14px]"
-            />
-            {isStreaming || isWaiting ? (
-              <button
-                type="button"
-                onClick={handleStop}
-                aria-label="Stop response"
-                title="Stop response"
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444]"
-              >
-                <Square size={14} fill="currentColor" aria-hidden="true" />
+          {pendingImages.length > 0 && (
+            <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Images ready to send">
+              {pendingImages.map((image, index) => (
+                <div key={`${index}-${image.slice(-16)}`} className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-white/10">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={image} alt={`Image attachment ${index + 1}`} className="size-full object-cover" />
+                  <button type="button" onClick={() => setPendingImages((current) => current.filter((_, imageIndex) => imageIndex !== index))} aria-label={`Remove image ${index + 1}`} className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-black/75 text-white">
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="rounded-xl border border-white/[0.11] bg-[#171715] transition-colors focus-within:border-[#ef4444]/65">
+            <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="sr-only" onChange={handleImageSelection} aria-label="Choose images to attach" />
+            <div className="flex items-end gap-1.5 px-2 py-2 sm:gap-2 sm:px-3">
+              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isWaiting || isStreaming || pendingImages.length >= 4} aria-label="Attach image" title="Attach image" className="flex size-10 shrink-0 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ef4444]">
+                <ImageIcon size={18} aria-hidden="true" />
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                aria-label="Send message"
-                title="Send message"
-                disabled={!input.trim()}
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-all hover:scale-[1.03] hover:bg-[#f07b60] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:scale-100"
-              >
-                <ArrowUp size={17} aria-hidden="true" />
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={t('evilPlaceholder', lang)}
+                aria-label={t('evilPlaceholder', lang)}
+                rows={1}
+                disabled={isWaiting || isStreaming}
+                className="max-h-[180px] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[13px] leading-5 text-[#f2f0eb] outline-none placeholder:text-white/35 disabled:opacity-60 sm:text-[14px]"
+              />
+              <button type="button" onClick={toggleVoiceInput} disabled={isWaiting || isStreaming} aria-label={isListening ? 'Stop voice input' : 'Start voice input'} title={isListening ? 'Stop voice input' : 'Speak to MODY'} className={`flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ef4444] ${isListening ? 'bg-[#ef4444]/15 text-[#ff8a70]' : 'text-white/55 hover:bg-white/[0.06] hover:text-white'}`}>
+                {isListening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
               </button>
-            )}
+              {isStreaming || isWaiting ? (
+                <button type="button" onClick={handleStop} aria-label="Stop response" title="Stop response" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444]">
+                  <Square size={14} fill="currentColor" aria-hidden="true" />
+                </button>
+              ) : (
+                <button type="button" onClick={handleSubmit} aria-label="Send message" title="Send message" disabled={!input.trim() && pendingImages.length === 0} className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#ef4444] text-[#1b100d] transition-all hover:bg-[#f07b60] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4444] disabled:cursor-not-allowed disabled:opacity-35">
+                  <ArrowUp size={17} aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
           <p className="mt-2 px-1 text-center text-[10px] text-white/35">{t('evilDisclaimer', lang)}</p>
         </div>
@@ -451,7 +515,17 @@ function EvilMsg({
             : 'w-full text-[#eeece7]'}
           >
             {isUser ? (
-              <p className="whitespace-pre-wrap text-[13px] leading-6 sm:text-[14px]">{message.content}</p>
+              <>
+                {message.images?.length ? (
+                  <div className="mb-3 grid grid-cols-2 gap-2">
+                    {message.images.map((image, index) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={`${message.id}-${index}`} src={image} alt={`Attached image ${index + 1}`} className="max-h-56 w-full rounded-lg object-cover" />
+                    ))}
+                  </div>
+                ) : null}
+                {message.content ? <p className="whitespace-pre-wrap text-[13px] leading-6 sm:text-[14px]">{message.content}</p> : null}
+              </>
             ) : (
               <div className="prose-chat text-[14px] leading-7 sm:text-[15px]">
                 <ReactMarkdown
