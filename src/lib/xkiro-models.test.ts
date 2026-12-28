@@ -8,12 +8,14 @@ test('returns every free chat model and excludes paid or non-chat models', () =>
       { id: 'cohere/command-a', modality: 'chat', access_tier: 'free', pricing: { input: 0, output: 0 } },
       { id: 'cohere/command-r', modality: 'chat', pricing: { input: '0', output: '0' } },
       { id: 'openai/paid', modality: 'chat', access_tier: 'paid', pricing: { input: 2, output: 10 } },
+      { id: 'openai/promotional', modality: 'chat', access_tier: 'premium', pricing: { input: 0, output: 0 }, access: { available: false } },
+      { id: 'qwen/available', modality: 'chat', access_tier: 'free', pricing: { input: 0, output: 0 }, access: { available: true } },
       { id: 'cohere/vision', modality: 'image', access_tier: 'free', pricing: { input: 0, output: 0 } },
       { modality: 'chat', access_tier: 'free', pricing: { input: 0, output: 0 } },
     ],
   });
 
-  assert.deepEqual(models, ['cohere/command-a', 'cohere/command-r']);
+  assert.deepEqual(models, ['cohere/command-a', 'cohere/command-r', 'qwen/available']);
 });
 
 test('keeps reasoning capability metadata for free chat models', () => {
