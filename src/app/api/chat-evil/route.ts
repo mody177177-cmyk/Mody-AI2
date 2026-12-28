@@ -45,6 +45,8 @@ IDENTITY:
 - The current date is ${currentDate}; the current time is ${currentTime}.`;
 
     const response = await executeWithFailover([
+      { provider: 'xkiro', model: 'qwen/qwen3.8-max:free', temperature: 0.85, max_tokens: 8192 },
+      { provider: 'xkiro', model: 'qwen/qwen3.5-397b-a17b:free', temperature: 0.85, max_tokens: 8192 },
       { provider: 'nvidia', model: 'nvidia/nemotron-3.5-bolt-e4b', temperature: 0.85, max_tokens: 8192 },
     ], MODY_EVIL_SYSTEM_PROMPT, messages);
     return lease.wrap(response);
