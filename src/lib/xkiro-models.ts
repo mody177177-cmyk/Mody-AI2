@@ -10,6 +10,8 @@ type XkiroModel = {
   id?: unknown;
   modality?: unknown;
   access_tier?: unknown;
+  billing?: unknown;
+  access?: { available?: unknown };
   capabilities?: { reasoning?: unknown };
   pricing?: {
     input?: unknown;
@@ -28,8 +30,10 @@ export function freeChatModels(payload: unknown): XkiroFreeModel[] {
   return models.flatMap((value) => {
     if (!value || typeof value !== 'object') return [];
     const model = value as XkiroModel;
-    const hasFreePricing = Number(model.pricing?.input) === 0 && Number(model.pricing?.output) === 0;
-    const isFreeChatModel = model.modality === 'chat' && (model.access_tier === 'free' || hasFreePricing);
+    const hasFreePricing = !model.pricing || (Number(model.pricing?.input) === 0 && Number(model.pricing?.output) === 0);
+    // Promotional "free" models can still require a paid plan; the catalog marks those as unavailable.
+    const notPremium = model.access_tier !== 'premium' && model.access?.available !== false;
+    const isFreeChatModel = model.modality === 'chat' && hasFreePricing && notPremium;
     if (!isFreeChatModel || typeof model.id !== 'string' || !model.id.trim()) return [];
     return [{ id: model.id.trim(), supportsReasoning: model.capabilities?.reasoning === true }];
   });

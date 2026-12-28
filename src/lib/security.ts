@@ -132,13 +132,30 @@ export function getSessionIdFromRequest(request: Request) {
 }
 
 let redisClient: Redis | null = null;
+let redisClientKey = '';
+
+function resolveUpstashRestConfig() {
+  const rawUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!rawUrl || !token || token.startsWith('sk-')) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.upstash.io')) return null;
+    return { url: parsed.origin, token };
+  } catch {
+    return null;
+  }
+}
 
 export function getSecurityRedis() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  const upstash = resolveUpstashRestConfig();
+  const url = upstash?.url || process.env.KV_REST_API_URL;
+  const token = upstash?.token || process.env.KV_REST_API_TOKEN;
   if (!url || !token) throw new Error('Shared security storage is not configured.');
-  if (!redisClient) {
+  const clientKey = `${url}|${token}`;
+  if (!redisClient || redisClientKey !== clientKey) {
     redisClient = new Redis({ url, token, enableTelemetry: false });
+    redisClientKey = clientKey;
   }
   return redisClient;
 }
@@ -171,14 +188,91 @@ function globalWindowKey(kind: string, seconds: number, now = Date.now()) {
   return `${RATE_LIMIT_PREFIX}:global:${kind}:${Math.floor(now / (seconds * 1000))}`;
 }
 
-export async function recordGlobalApiRequest(redis = getSecurityRedis()) {
+// Instance-local limiter used only while shared security storage rejects commands
+// (for example after the Upstash monthly request quota is exhausted).
+const memoryCounters = new Map<string, { count: number; expiresAt: number }>();
+const memoryReservations = new Map<string, number>();
+const memorySessionLeases = new Map<string, { token: string; expiresAt: number }>();
+const memoryGlobalLeases = new Map<string, number>();
+let memoryCircuitUntil = 0;
+
+function pruneMemoryState(now: number) {
+  if (memoryCounters.size > 2_000) {
+    for (const [key, entry] of memoryCounters) if (entry.expiresAt <= now) memoryCounters.delete(key);
+  }
+  if (memoryReservations.size > 2_000) {
+    for (const [key, expiresAt] of memoryReservations) if (expiresAt <= now) memoryReservations.delete(key);
+  }
+  if (memorySessionLeases.size > 2_000) {
+    for (const [key, lease] of memorySessionLeases) if (lease.expiresAt <= now) memorySessionLeases.delete(key);
+  }
+  if (memoryGlobalLeases.size > 2_000) {
+    for (const [token, expiresAt] of memoryGlobalLeases) if (expiresAt <= now) memoryGlobalLeases.delete(token);
+  }
+}
+
+function memoryIncrement(key: string, ttlMs: number, now: number) {
+  const entry = memoryCounters.get(key);
+  if (!entry || entry.expiresAt <= now) {
+    memoryCounters.set(key, { count: 1, expiresAt: now + ttlMs });
+    return 1;
+  }
+  entry.count += 1;
+  return entry.count;
+}
+
+function memoryReserve(key: string, ttlMs: number, now: number) {
+  const existing = memoryReservations.get(key);
+  if (existing && existing > now) return false;
+  memoryReservations.set(key, now + ttlMs);
+  return true;
+}
+
+function memoryReserved(key: string, now: number) {
+  const expiresAt = memoryReservations.get(key);
+  if (expiresAt === undefined) return false;
+  if (expiresAt <= now) {
+    memoryReservations.delete(key);
+    return false;
+  }
+  return true;
+}
+
+function memoryNoteAbusiveAttempt(sessionKey: string, ipKey: string, now: number) {
+  const sessionViolations = memoryIncrement(`violations:session:${sessionKey}:${Math.floor(now / 60_000)}`, 62_000, now);
+  const ipViolations = memoryIncrement(`violations:ip:${ipKey}:${Math.floor(now / 60_000)}`, 62_000, now);
+  if (sessionViolations >= 10) memoryReservations.set(`cooldown:session:${sessionKey}`, now + COOLDOWN_MS);
+  if (ipViolations >= 60) memoryReservations.set(`cooldown:ip:${ipKey}`, now + COOLDOWN_MS);
+}
+
+function memoryGlobalAdmission(kind: 'requests' | 'providers', now: number) {
+  if (memoryCircuitUntil > now) return 0;
+  const thresholds = globalThresholds();
+  const limit10s = kind === 'requests' ? thresholds.requests10s : thresholds.providers10s;
+  const limit60s = kind === 'requests' ? thresholds.requests60s : thresholds.providers60s;
+  const count10s = memoryIncrement(`global:${kind}:10s:${Math.floor(now / 10_000)}`, 12_000, now);
+  const count60s = memoryIncrement(`global:${kind}:60s:${Math.floor(now / 60_000)}`, 62_000, now);
+  if (count10s > limit10s || count60s > limit60s) {
+    memoryCircuitUntil = now + thresholds.circuitSeconds * 1000;
+    return -1;
+  }
+  return 1;
+}
+
+export async function recordGlobalApiRequest(redis?: Redis) {
   const now = Date.now();
   const thresholds = globalThresholds();
-  return runLua<number>(redis, GLOBAL_REQUESTS_LUA, [
-    globalWindowKey('requests:10s', 10, now),
-    globalWindowKey('requests:60s', 60, now),
-    GLOBAL_CIRCUIT_KEY,
-  ], [thresholds.requests10s, thresholds.requests60s, now, thresholds.circuitSeconds]);
+  try {
+    const client = redis ?? getSecurityRedis();
+    return await runLua<number>(client, GLOBAL_REQUESTS_LUA, [
+      globalWindowKey('requests:10s', 10, now),
+      globalWindowKey('requests:60s', 60, now),
+      GLOBAL_CIRCUIT_KEY,
+    ], [thresholds.requests10s, thresholds.requests60s, now, thresholds.circuitSeconds]);
+  } catch {
+    pruneMemoryState(now);
+    return memoryGlobalAdmission('requests', now);
+  }
 }
 
 export class ProviderAdmissionError extends Error {
@@ -188,14 +282,20 @@ export class ProviderAdmissionError extends Error {
   }
 }
 
-export async function recordProviderAttempt(redis = getSecurityRedis()) {
+export async function recordProviderAttempt(redis?: Redis) {
   const now = Date.now();
   const thresholds = globalThresholds();
-  return runLua<number>(redis, PROVIDER_ATTEMPTS_LUA, [
-    globalWindowKey('providers:10s', 10, now),
-    globalWindowKey('providers:60s', 60, now),
-    GLOBAL_CIRCUIT_KEY,
-  ], [thresholds.providers10s, thresholds.providers60s, now, thresholds.circuitSeconds]);
+  try {
+    const client = redis ?? getSecurityRedis();
+    return await runLua<number>(client, PROVIDER_ATTEMPTS_LUA, [
+      globalWindowKey('providers:10s', 10, now),
+      globalWindowKey('providers:60s', 60, now),
+      GLOBAL_CIRCUIT_KEY,
+    ], [thresholds.providers10s, thresholds.providers60s, now, thresholds.circuitSeconds]);
+  } catch {
+    pruneMemoryState(now);
+    return memoryGlobalAdmission('providers', now);
+  }
 }
 
 export async function acquireGlobalConcurrencySlot(redis: Redis, token: string) {
@@ -453,24 +553,92 @@ export function wrapResponseWithLease(response: Response, hasLease: boolean, rel
   });
 }
 
+type InMemoryProtectionInput = {
+  sessionId: string;
+  sessionKey: string;
+  ipKey: string;
+  kind: ProtectionKind;
+  options: { lightLimit?: number; escalateLightRateLimit?: boolean };
+  globalAccounted: boolean;
+};
+
+function protectApiRequestInMemory(input: InMemoryProtectionInput): ProtectionResult {
+  const now = Date.now();
+  pruneMemoryState(now);
+  const thresholds = globalThresholds();
+
+  if (!input.globalAccounted) {
+    const globalState = memoryGlobalAdmission('requests', now);
+    if (input.kind !== 'light' && globalState !== 1) return { response: securityResponse(503) };
+  }
+
+  const sessionCooldownKey = `cooldown:session:${input.sessionKey}`;
+  const ipCooldownKey = `cooldown:ip:${input.ipKey}`;
+  if (memoryReserved(sessionCooldownKey, now) || memoryReserved(ipCooldownKey, now)) {
+    return { response: securityResponse(429) };
+  }
+
+  const ipRequests = memoryIncrement(`requests:ip:${input.ipKey}:${Math.floor(now / 60_000)}`, 62_000, now);
+  if (ipRequests > 600) {
+    memoryReservations.set(ipCooldownKey, now + COOLDOWN_MS);
+    return { response: securityResponse(429) };
+  }
+
+  if (input.kind === 'light') {
+    const sessionRequests = memoryIncrement(`requests:light:${input.sessionKey}:${Math.floor(now / 60_000)}`, 62_000, now);
+    if (sessionRequests > (input.options.lightLimit ?? 90)) {
+      if (input.options.escalateLightRateLimit !== false) memoryNoteAbusiveAttempt(input.sessionKey, input.ipKey, now);
+      return { response: securityResponse(429) };
+    }
+    return { lease: { sessionId: input.sessionId, release: async () => {}, wrap: (response) => response } };
+  }
+
+  if (!memoryReserve(`cadence:${input.sessionKey}`, MESSAGE_INTERVAL_MS, now)) {
+    memoryNoteAbusiveAttempt(input.sessionKey, input.ipKey, now);
+    return { response: securityResponse(429) };
+  }
+
+  const existingLease = memorySessionLeases.get(input.sessionKey);
+  if (existingLease && existingLease.expiresAt > now) {
+    memoryNoteAbusiveAttempt(input.sessionKey, input.ipKey, now);
+    return { response: securityResponse(429) };
+  }
+
+  for (const [activeToken, expiresAt] of memoryGlobalLeases) {
+    if (expiresAt <= now) memoryGlobalLeases.delete(activeToken);
+  }
+  if (memoryGlobalLeases.size >= thresholds.concurrency) {
+    memoryCircuitUntil = Math.max(memoryCircuitUntil, now + thresholds.circuitSeconds * 1000);
+    memoryNoteAbusiveAttempt(input.sessionKey, input.ipKey, now);
+    return { response: securityResponse(503) };
+  }
+
+  const token = randomBytes(18).toString('base64url');
+  memorySessionLeases.set(input.sessionKey, { token, expiresAt: now + ACTIVE_REQUEST_TTL_SECONDS * 1000 });
+  memoryGlobalLeases.set(token, now + GLOBAL_SLOT_LEASE_MS);
+
+  let released = false;
+  const release = async () => {
+    if (released) return;
+    released = true;
+    memoryGlobalLeases.delete(token);
+    if (memorySessionLeases.get(input.sessionKey)?.token === token) memorySessionLeases.delete(input.sessionKey);
+  };
+
+  return {
+    lease: {
+      sessionId: input.sessionId,
+      release,
+      wrap: (response: Response) => wrapResponseWithLease(response, true, release),
+    },
+  };
+}
+
 export async function protectApiRequest(
   request: Request,
   kind: ProtectionKind = 'ai',
   options: { detectBots?: boolean; lightLimit?: number; escalateLightRateLimit?: boolean } = {},
 ): Promise<ProtectionResult> {
-  let redis: Redis;
-  let globalRequestState: number;
-  try {
-    redis = getSecurityRedis();
-    globalRequestState = await recordGlobalApiRequest(redis);
-  } catch {
-    return { response: securityResponse(503) };
-  }
-
-  if (kind !== 'light' && globalRequestState !== 1) {
-    return { response: securityResponse(503) };
-  }
-
   const sessionId = getSessionIdFromRequest(request);
   if (!sessionId) return { response: securityResponse(429) };
 
@@ -489,6 +657,19 @@ export async function protectApiRequest(
     sessionKey = digestKey(`session:${sessionId}`);
     ipKey = digestKey(`ip:${getClientIp(request)}`);
   } catch {
+    return { response: securityResponse(503) };
+  }
+
+  let redis: Redis;
+  let globalRequestState: number;
+  try {
+    redis = getSecurityRedis();
+    globalRequestState = await recordGlobalApiRequest(redis);
+  } catch {
+    return protectApiRequestInMemory({ sessionId, sessionKey, ipKey, kind, options, globalAccounted: false });
+  }
+
+  if (kind !== 'light' && globalRequestState !== 1) {
     return { response: securityResponse(503) };
   }
 
@@ -556,7 +737,7 @@ export async function protectApiRequest(
     if (globalLeaseAcquired && activeToken) {
       await runLua<number>(redis, RELEASE_GLOBAL_SLOT_LUA, [GLOBAL_ACTIVE_KEY], [activeToken]).catch(() => 0);
     }
-    return { response: securityResponse(503) };
+    return protectApiRequestInMemory({ sessionId, sessionKey, ipKey, kind, options, globalAccounted: true });
   }
 
   let released = false;
